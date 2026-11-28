@@ -37,11 +37,15 @@ dev = [
     { name = "pytest-cov" },
     { name = "ruff" },
 ]
+extract-ffprobe = [
+    { name = "agoralar-extractor-ffprobe" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "agoralar-analyzer-text", editable = "plugins/analyzer_text" },
     { name = "agoralar-extractor-ffprobe", marker = "extra == 'dev'", editable = "plugins/extractor_ffprobe" },
+    { name = "agoralar-extractor-ffprobe", marker = "extra == 'extract-ffprobe'", editable = "plugins/extractor_ffprobe" },
     { name = "agoralar-source-filesystem", editable = "plugins/source_filesystem" },
     { name = "agoralar-source-http", editable = "plugins/source_http" },
     { name = "agoralar-source-markdown", editable = "plugins/source_markdown" },
@@ -63,7 +67,7 @@ requires-dist = [
     { name = "qtpy", marker = "extra == 'desktop-qt'", specifier = ">=2.4" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
 ]
-provides-extras = ["desktop", "desktop-qt", "dev"]
+provides-extras = ["desktop", "desktop-qt", "extract-ffprobe", "dev"]
 
 [[package]]
 name = "agoralar-analyzer-text"

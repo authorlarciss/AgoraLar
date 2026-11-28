@@ -43,6 +43,8 @@ desktop = ["pywebview>=5.0"]
 # Qt-бэкенд: ставится из PyPI целиком, без системного python. На Wayland
 # QtWebEngine может отрисовать пустое окно — тогда нужен GTK-путь (см. README).
 desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
+# Экстрактор видео: ffprobe → duration/width/height/codec. Нужен ffprobe в PATH.
+extract-ffprobe = ["agoralar-extractor-ffprobe>=0.1,<0.2"]
 dev = [
     # extractor-плагин — только для разработки: в поставку продукта не входит,
     # но нужен, чтобы тесты и `agoralar extract` работали из репозитория.

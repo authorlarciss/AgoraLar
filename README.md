@@ -88,6 +88,19 @@
 pip, а рантайм-проверка остаётся последним рубежом для плагинов,
 поставленных в обход установщика.
 
+## Извлечение фактов из видео
+
+`uv pip install 'agoralar[extract-ffprobe]'` (нужен `ffprobe` в PATH), затем:
+
+```bash
+agoralar extract --id <id> --role media          # dry-run: покажет факты
+agoralar extract --id <id> --role media --apply  # запишет в оси analysis
+```
+
+Оси `duration`, `width`, `height` (measurable) и `codec` (categorical) должны
+быть объявлены в схеме; факты помечаются `owners=analysis` и провенансом
+`derived_by`.
+
 ## Образ для серверного сценария
 
 Готовый образ публикуется в ghcr.io по тегу: `ghcr.io/authorlarciss/agoralar:<версия>`
