@@ -148,3 +148,43 @@ def test_browser_mode_does_not_need_webview(
     desktop.run_desktop(product, port=1234, browser=True)
 
     assert calls == {"host": "127.0.0.1", "port": 1234, "open_browser": True}
+
+
+def test_sigint_handler_destroys_window_and_stops_server(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ctrl+C в терминале должен закрыть окно, а не оставить процесс висеть."""
+    import signal as signal_module
+    import threading
+
+    server = FakeServer(4323)
+    monkeypatch.setattr(desktop, "webview_server", lambda api, host, port: server)
+    destroyed = threading.Event()
+
+    class StoppableWindow(FakeWindow):
+        def destroy(self) -> None:
+            destroyed.set()
+
+    window = StoppableWindow([])
+    module = types.SimpleNamespace(
+        FOLDER_DIALOG="folder",
+        create_window=lambda title, url, js_api: window,
+        start=lambda: None,
+    )
+    monkeypatch.setitem(sys.modules, "webview", module)
+
+    handlers: dict[int, Any] = {}
+
+    def fake_signal(signum: int, handler: Any) -> Any:
+        handlers[signum] = handler
+        return handler
+
+    monkeypatch.setattr("signal.signal", fake_signal)
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+
+    desktop.run_desktop(product)
+
+    assert server.stopped is True
+    handler = handlers[signal_module.SIGINT]
+    handler(signal_module.SIGINT, None)
+    assert destroyed.wait(timeout=2), "обработчик SIGINT закрывает окно"

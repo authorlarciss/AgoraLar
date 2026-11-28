@@ -530,12 +530,20 @@ async function openWizard(force) {
         review.append(wizardMessage(error.message, true));
         return;
       }
-      await loadAxes();
-      await loadStats();
-      await loadRecent();
-
+      // Сначала показываем результат, потом обновляем данные: если обновление
+      // упадёт, экран уже переключён и человек не застревает в превью.
       const done = document.createElement('div');
       done.append(wizardMessage('проект настроен', false));
+      const roots = Object.entries(applied.plugins || {})
+        .filter(([, options]) => options && options.root)
+        .map(([name, options]) => `${name}: ${options.root}`);
+      if (roots.length) {
+        const where = document.createElement('p');
+        where.className = 'hint';
+        where.textContent =
+          `источники ищут файлы здесь (относительно ${applied.base}): ` + roots.join(', ');
+        done.append(where);
+      }
       const doneActions = document.createElement('div');
       doneActions.className = 'dialog-actions';
       const later = document.createElement('button');
@@ -563,6 +571,9 @@ async function openWizard(force) {
       if (applied.axes_to_add.length) {
         done.prepend(wizardMessage(`добавлено осей: ${applied.axes_to_add.length}`, false));
       }
+      void loadAxes();
+      void loadStats();
+      void loadRecent();
     });
   });
 

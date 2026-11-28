@@ -11,6 +11,8 @@ pywebview — необязательная зависимость (`agoralar[des
 
 from __future__ import annotations
 
+import contextlib
+import signal
 import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -104,14 +106,33 @@ def run_desktop(
     bridge = DesktopBridge()
     url = f"http://{host}:{server.server_address[1]}/"
     print(f"agoralar desktop: {url}", flush=True)
+    window = webview.create_window(title, url, js_api=bridge)
+    bridge.window = window
+
+    def stop(_signum: int, _frame: object) -> None:
+        # Ctrl+C и SIGTERM: закрыть окно, иначе `webview.start()` не вернётся.
+        # Из обработчика сигнала нельзя звать destroy напрямую — уводим в поток.
+        threading.Thread(target=_destroy_window, args=(window,), daemon=True).start()
+
+    previous = {sig: signal.signal(sig, stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
-        window = webview.create_window(title, url, js_api=bridge)
-        bridge.window = window
         webview.start()
+    except KeyboardInterrupt:  # pragma: no cover - страховка
+        pass
     finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def _destroy_window(window: object) -> None:
+    """Закрыть окно оболочки, если бэкенд это умеет."""
+    destroy = getattr(window, "destroy", None)
+    if callable(destroy):
+        with contextlib.suppress(Exception):  # окно уже закрыто
+            destroy()
 
 
 def _serve(api: HttpApi, host: str, port: int, *, open_browser: bool) -> None:
