@@ -93,3 +93,6 @@ input.upload { font-size: 0.75rem; max-width: 12rem; }
 .recent { display: flex; flex-direction: column; gap: 0.3rem; }
 .recent-item { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.85rem; }
 .recent-item code { color: #555; }
+
+.dialog .editor { display: flex; flex-direction: column; gap: 0.4rem; }
+.dialog ul { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; }

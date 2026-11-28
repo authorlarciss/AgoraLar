@@ -424,6 +424,170 @@ async function uploadArtifact(card, input) {
   showError(card, conflictMessage(result));
 }
 
+// ------------------------------------------------ мастер проекта (5.5/5.1)
+
+function wizardStep(mask, box, node) {
+  box.replaceChildren(node);
+  mask.hidden = false;
+}
+
+function wizardMessage(text, isError) {
+  const line = document.createElement('p');
+  line.className = isError ? 'err' : 'hint';
+  line.textContent = text;
+  return line;
+}
+
+async function openWizard(force) {
+  let state;
+  try {
+    state = await api('/api/v1/setup');
+  } catch (error) {
+    batchResult(error.message, true);
+    return;
+  }
+  if (!state.needs_setup && !force) return;
+  if (!state.needs_setup && force) {
+    state = { ...state, needs_setup: true };
+  }
+
+  const mask = document.createElement('div');
+  mask.className = 'dialog-mask';
+  const box = document.createElement('div');
+  box.className = 'dialog editor';
+  mask.append(box);
+  document.body.append(mask);
+
+  const choose = document.createElement('div');
+  const heading = document.createElement('p');
+  heading.textContent = `новый проект в ${state.base}`;
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'выберите шаблон: он задаст оси и стартовые настройки источников';
+  const select = document.createElement('select');
+  for (const item of state.templates) {
+    const option = document.createElement('option');
+    option.value = item.name;
+    option.textContent = `${item.name} — ${item.summary}`;
+    select.append(option);
+  }
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.textContent = 'далее';
+  const actions = document.createElement('div');
+  actions.className = 'dialog-actions';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'позже';
+  close.addEventListener('click', () => mask.remove());
+  actions.append(next, close);
+  choose.append(heading, hint, select, actions);
+
+  next.addEventListener('click', async () => {
+    const template = select.value;
+    let preview;
+    try {
+      preview = await postJson('/api/v1/setup/preview', { template });
+    } catch (error) {
+      wizardStep(mask, box, wizardMessage(error.message, true));
+      return;
+    }
+    const review = document.createElement('div');
+    review.append(wizardMessage('что будет добавлено:', false));
+    const list = document.createElement('ul');
+    if (preview.config_exists) {
+      const item = document.createElement('li');
+      item.textContent = 'agoralar.toml уже есть — конфиг менять не будем';
+      list.append(item);
+    } else {
+      const item = document.createElement('li');
+      item.textContent = 'agoralar.toml: ' + Object.keys(preview.plugins).join(', ');
+      list.append(item);
+    }
+    for (const axis of preview.axes_to_add) list.append(listItem(`ось: ${axis}`));
+    for (const scalar of preview.scalars_to_add) list.append(listItem(`скаляр: ${scalar}`));
+    if (!list.children.length) list.append(listItem('всё уже объявлено — добавлять нечего'));
+    review.append(list);
+
+    const applyActions = document.createElement('div');
+    applyActions.className = 'dialog-actions';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.textContent = 'назад';
+    back.addEventListener('click', () => wizardStep(mask, box, choose));
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.textContent = 'применить';
+    applyActions.append(back, apply);
+    review.append(applyActions);
+    wizardStep(mask, box, review);
+
+    apply.addEventListener('click', async () => {
+      let applied;
+      try {
+        applied = await postJson('/api/v1/setup/apply', { template });
+      } catch (error) {
+        review.append(wizardMessage(error.message, true));
+        return;
+      }
+      await loadAxes();
+      await loadStats();
+      await loadRecent();
+
+      const done = document.createElement('div');
+      done.append(wizardMessage('проект настроен', false));
+      const doneActions = document.createElement('div');
+      doneActions.className = 'dialog-actions';
+      const later = document.createElement('button');
+      later.type = 'button';
+      later.textContent = 'закрыть';
+      later.addEventListener('click', () => mask.remove());
+      const syncNow = document.createElement('button');
+      syncNow.type = 'button';
+      syncNow.textContent = 'синхронизировать';
+      syncNow.addEventListener('click', async () => {
+        mask.remove();
+        const sources = await api('/api/v1/sources').then((r) => r.sources);
+        const configured = sources.find((item) => Object.keys(item.options).length);
+        if (!configured) {
+          batchResult('нет настроенных источников — добавьте секцию [plugins.<имя>]', true);
+          return;
+        }
+        const reply = await postJson('/api/v1/sync', { source: configured.name });
+        batchResult('синхронизация запущена', false);
+        await waitJob(reply.job.id);
+      });
+      doneActions.append(later, syncNow);
+      done.append(doneActions);
+      wizardStep(mask, box, done);
+      if (applied.axes_to_add.length) {
+        done.prepend(wizardMessage(`добавлено осей: ${applied.axes_to_add.length}`, false));
+      }
+    });
+  });
+
+  wizardStep(mask, box, choose);
+}
+
+function listItem(text) {
+  const item = document.createElement('li');
+  item.textContent = text;
+  return item;
+}
+
+async function postJson(path, body) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.error?.message || payload.error?.detail || `HTTP ${response.status}`);
+  }
+  return payload;
+}
+
 // ---------------------------------------------------------- граф (4.2)
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1058,6 +1222,9 @@ $('clear').addEventListener('click', () => {
   loadObjects();
 });
 $('create').addEventListener('click', () => openCreate());
+$('setup').addEventListener('click', () => {
+  void openWizard(true);
+});
 $('sync').addEventListener('click', () => {
   void openSync();
 });
@@ -1104,4 +1271,5 @@ renderChips();
 loadAxes();
 loadRecent();
 loadStats();
+void openWizard(false);
 loadObjects();
