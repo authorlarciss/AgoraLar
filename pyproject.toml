@@ -39,6 +39,9 @@ agoralar-analyzer-text = { path = "plugins/analyzer_text", editable = true }
 # Десктоп-оболочка (5.2): окно на системном webview. Необязательная: без неё
 # продукт работает как локальный сервис и в браузере.
 desktop = ["pywebview>=5.0"]
+# Qt-бэкенд: ставится из PyPI целиком, без системного python. На Wayland
+# QtWebEngine может отрисовать пустое окно — тогда нужен GTK-путь (см. README).
+desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
 dev = [
     "pre-commit>=3.6",
     "ruff>=0.6",

@@ -90,12 +90,28 @@ pip, а рантайм-проверка остаётся последним ру
 
 ## Десктоп-оболочка (прототип)
 
-`uv pip install 'agoralar[desktop]'`, затем `agoralar --data ./vault.sqlite3 desktop`.
-На Linux pywebview требует системный WebKitGTK (`gir1.2-webkit2-4.1` в Debian/Ubuntu).
-Без extra продукт работает как локальный сервис и в браузере.
-Если окно пустое (частый случай на Wayland или при проблемах QtWebEngine),
-проверьте интерфейс через `agoralar … desktop --browser`: там тот же UI в
-браузере. Для Qt-пути может помочь `QT_QPA_PLATFORM=xcb`.
+Окно на системном webview через pywebview (extra `agoralar[desktop]`).
+
+GTK-путь (рекомендуется, Linux): pywebview берёт системный WebKitGTK, поэтому
+venv создаётся **от системного** python — у uv-овского интерпретатора `gi`
+из пакета `python-gobject` не виден.
+
+```bash
+# Debian/Ubuntu: sudo apt install python3-gi gir1.2-webkit2-4.1
+# Arch:          sudo pacman -S python-gobject gobject-introspection webkit2gtk-4.1
+uv venv --python /usr/bin/python3 --system-site-packages
+source .venv/bin/activate
+uv pip install 'agoralar[desktop]'
+agoralar --data ./vault.sqlite3 desktop
+```
+
+Qt-путь (`agoralar[desktop-qt]`) ставится из PyPI без системных пакетов, но на
+Wayland QtWebEngine бывает показывает пустое окно: помогает
+`QT_QPA_PLATFORM=xcb` или `QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu"`.
+
+Диагностика: команда печатает URL сервера до открытия окна, а
+`agoralar … desktop --browser` открывает тот же интерфейс в браузере — так
+видно, в чём проблема: в UI или в webview.
 
 ## Быстрый старт
 

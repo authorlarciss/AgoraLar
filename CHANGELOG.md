@@ -7,6 +7,19 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.35.2] - 2026-11-28
+
+### Added
+
+- Extra `agoralar[desktop-qt]` (pywebview + pyside6 + qtpy): Qt-бэкенд ставится
+  из PyPI без системных пакетов. `agoralar[desktop]` остаётся GTK-путём.
+
+### Fixed
+
+- README: рабочий рецепт оболочки на Linux. GTK требует venv от системного
+  python (`uv venv --python /usr/bin/python3 --system-site-packages`), иначе
+  `gi` не виден: uv-овский интерпретатор не смотрит в системный site-packages.
+
 ## [0.35.1] - 2026-11-28
 
 ### Fixed
