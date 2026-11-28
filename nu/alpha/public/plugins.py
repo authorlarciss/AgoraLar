@@ -14,6 +14,7 @@ class PluginKind(StrEnum):
     STORAGE = "storage"
     SOURCE = "source"
     ANALYZER = "analyzer"
+    EXTRACTOR = "extractor"
 
 
 @dataclass(frozen=True, slots=True)

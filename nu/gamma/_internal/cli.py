@@ -325,6 +325,46 @@ async def run_watch(args: argparse.Namespace, product: Product, config: Config) 
         await asyncio.sleep(args.interval)
 
 
+async def run_extract(args: argparse.Namespace, product: Product, config: Config) -> int:
+    """Извлечь факты из артефакта объекта экстрактором (6.1)."""
+    from nu.psi.contracts.alpha import PluginKind
+    from nu.psi.contracts.beta import extract_facts
+
+    extractors = [
+        manifest for manifest in product.registry.available if manifest.kind is PluginKind.EXTRACTOR
+    ]
+    if not extractors:
+        raise CliError("нет установленных экстракторов (вид плагина extractor)")
+    if args.extractor:
+        manifest = product.registry.get(args.extractor)
+        if manifest.kind is not PluginKind.EXTRACTOR:
+            raise CliError(f"plugin {args.extractor!r} не экстрактор")
+    else:
+        manifest = extractors[0]
+
+    extractor = manifest.factory(config.plugin_options_for(manifest.name))
+    result = await extract_facts(
+        product.core.storage,
+        EntityId(args.id),
+        extractor,
+        plugin_name=manifest.name,
+        role=args.role,
+        write=args.apply,
+    )
+    if result.facts:
+        print("факты: " + ", ".join(f"{name}={value}" for name, value in result.facts.items()))
+    if result.applied:
+        print("применено: " + ", ".join(result.applied))
+    for name, reason in result.skipped:
+        print(f"пропущено {name}: {reason}", file=sys.stderr)
+    if result.errors:
+        print_errors(list(result.errors))
+        return 2
+    if not args.apply:
+        print("dry-run: ничего не записано (--apply, чтобы применить)")
+    return 0
+
+
 async def run_analyze(args: argparse.Namespace, product: Product, config: Config) -> int:
     """Производные артефакты: входная роль → роль, названная анализатором."""
     manifest = product.registry.get(args.analyzer)
@@ -953,6 +993,9 @@ async def run(args: argparse.Namespace) -> int:
         resolver.serve(api, args.host, args.port)
         return 0
 
+    if args.command == "extract":
+        return await run_extract(args, product, config)
+
     if args.command == "analyze":
         return await run_analyze(args, product, config)
 
@@ -1080,6 +1123,15 @@ def build_parser() -> argparse.ArgumentParser:
     add_scalar.add_argument("--name", required=True)
     add_scalar.add_argument("--searchable", action="store_true")
     add_scalar.set_defaults(command="schema-add-scalar")
+
+    extract = subparsers.add_parser(
+        "extract", help="извлечь факты из артефакта объекта (extractor-плагин)"
+    )
+    extract.add_argument("--id", required=True)
+    extract.add_argument("--extractor", help="имя плагина; по умолчанию первый найденный")
+    extract.add_argument("--role", help="какую роль артефакта брать")
+    extract.add_argument("--apply", action="store_true", help="записать факты в объект")
+    extract.set_defaults(command="extract")
 
     analyze = subparsers.add_parser("analyze", help="производные артефакты анализатором")
     analyze.add_argument("--analyzer", default="text", help="имя плагина-анализатора")

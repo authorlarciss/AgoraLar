@@ -1,6 +1,9 @@
 """Публичный API модуля beta продукта: реестр плагинов и состояние sync."""
 
 from nu.beta.public.analyzers import IAnalyzer as IAnalyzer
+from nu.beta.public.extractors import ExtractResult as ExtractResult
+from nu.beta.public.extractors import IExtractor as IExtractor
+from nu.beta.public.extractors import extract_facts as extract_facts
 from nu.beta.public.graph import DEFAULT_LIMIT as GRAPH_LIMIT
 from nu.beta.public.graph import GraphEdge as GraphEdge
 from nu.beta.public.graph import GraphNode as GraphNode
@@ -62,6 +65,10 @@ __all__ = [
     "AxisStats",
     "BulkPatchResult",
     "GRAPH_LIMIT",
+    "ExtractResult",
+    "IExtractor",
+    "IExtractor",
+    "extract_facts",
     "PROJECT_MARKER",
     "SetupPreview",
     "TemplateCard",

@@ -22,6 +22,7 @@ ENTRY_GROUPS: dict[PluginKind, str] = {
     PluginKind.STORAGE: "agoralar.storage",
     PluginKind.SOURCE: "agoralar.source",
     PluginKind.ANALYZER: "agoralar.analyzer",
+    PluginKind.EXTRACTOR: "agoralar.extractor",
 }
 
 

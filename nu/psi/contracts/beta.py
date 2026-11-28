@@ -6,10 +6,12 @@ from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public import STATE_VERSION as STATE_VERSION
 from nu.beta.public import AxisStats as AxisStats
 from nu.beta.public import BulkPatchResult as BulkPatchResult
+from nu.beta.public import ExtractResult as ExtractResult
 from nu.beta.public import FacetPatch as FacetPatch
 from nu.beta.public import GraphEdge as GraphEdge
 from nu.beta.public import GraphNode as GraphNode
 from nu.beta.public import IAnalyzer as IAnalyzer
+from nu.beta.public import IExtractor as IExtractor
 from nu.beta.public import Journal as Journal
 from nu.beta.public import JournalEntry as JournalEntry
 from nu.beta.public import JournalError as JournalError
@@ -29,6 +31,7 @@ from nu.beta.public import apply_setup as apply_setup
 from nu.beta.public import bulk_patch as bulk_patch
 from nu.beta.public import discover as discover
 from nu.beta.public import entity_links as entity_links
+from nu.beta.public import extract_facts as extract_facts
 from nu.beta.public import inspect_project as inspect_project
 from nu.beta.public import journal_path_for as journal_path_for
 from nu.beta.public import journaled_patch as journaled_patch
@@ -60,7 +63,9 @@ __all__ = [
     "Journal",
     "JournalEntry",
     "JournalError",
+    "ExtractResult",
     "FacetPatch",
+    "IExtractor",
     "PROJECT_MARKER",
     "GraphEdge",
     "GraphNode",
@@ -71,6 +76,7 @@ __all__ = [
     "ScalarStats",
     "StoreStats",
     "entity_links",
+    "extract_facts",
     "apply_setup",
     "inspect_project",
     "preview_setup",
