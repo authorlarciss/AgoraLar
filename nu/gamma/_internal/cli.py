@@ -488,6 +488,22 @@ async def get_artifact(args: argparse.Namespace, product: Product) -> int:
     return 0
 
 
+async def collect_artifacts(args: argparse.Namespace, product: Product) -> int:
+    """Сборка мусора: удалить артефакты, на которые никто не ссылается."""
+    from nu.psi.contracts.beta import apply_artifact_gc, plan_artifact_gc
+
+    plan = await plan_artifact_gc(product.core.storage)
+    print(f"недостижимых артефактов: {plan.total_to_delete}, освободится: {plan.freed_bytes}B")
+    for content_hash in plan.unreachable[:20]:
+        print(f"  {content_hash}")
+    if not args.apply:
+        print("dry-run: ничего не удалено (--apply, чтобы удалить)")
+        return 0
+    plan, removed = await apply_artifact_gc(product.core.storage)
+    print(f"удалено: {len(removed)}")
+    return 0
+
+
 async def remove_artifact(args: argparse.Namespace, product: Product) -> int:
     """Удалить артефакт, на который никто не ссылается."""
     errors = await product.core.delete_artifact(args.hash)
@@ -1022,6 +1038,9 @@ async def run(args: argparse.Namespace) -> int:
     if args.command == "artifact-remove":
         return await remove_artifact(args, product)
 
+    if args.command == "artifact-gc":
+        return await collect_artifacts(args, product)
+
     raise CliError(f"unknown command {args.command!r}")  # pragma: no cover - защита
 
 
@@ -1158,6 +1177,11 @@ def build_parser() -> argparse.ArgumentParser:
     artifact_rm = artifact_sub.add_parser("rm", help="удалить неиспользуемый артефакт")
     artifact_rm.add_argument("hash")
     artifact_rm.set_defaults(command="artifact-remove")
+    artifact_gc = artifact_sub.add_parser(
+        "gc", help="удалить артефакты, на которые никто не ссылается"
+    )
+    artifact_gc.add_argument("--apply", action="store_true", help="действительно удалить")
+    artifact_gc.set_defaults(command="artifact-gc")
 
     put = subparsers.add_parser("put", help="записать объект")
     put.add_argument("--id", required=True)
