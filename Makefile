@@ -168,7 +168,10 @@ docker-context:
 	cp Dockerfile .dockerignore build/docker/
 	@ls -1 build/docker/wheels
 
+# Локально: воспроизводимая сборка из wheel (без сети) — Dockerfile.wheels.
+# Из PyPI (как в ghcr.io): docker build --build-arg VERSION=x.y.z .
 docker-build: docker-context
+	cp Dockerfile.wheels build/docker/Dockerfile
 	docker build -t $(DOCKER_IMAGE):latest build/docker
 
 # Сквозная проверка «как у пользователя»: артефакты → чистый venv → сценарии.

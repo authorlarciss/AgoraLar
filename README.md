@@ -88,6 +88,20 @@
 pip, а рантайм-проверка остаётся последним рубежом для плагинов,
 поставленных в обход установщика.
 
+## Образ для серверного сценария
+
+Готовый образ публикуется в ghcr.io по тегу: `ghcr.io/authorlarciss/agoralar:<версия>`
+(и `:latest`). Сборка — из PyPI, как у пользователя; локальная сборка без сети
+(из собранных wheel) — `make docker-context docker-build`.
+
+```bash
+docker run -d -p 8000:8000 -e AGORALAR_TOKEN=... \
+  -v "$PWD/data:/data" ghcr.io/authorlarciss/agoralar:0.40.0
+curl -fsS http://127.0.0.1:8000/health
+```
+
+`AGORALAR_TOKEN` обязателен: без токена сервис отказывается слушать `0.0.0.0`.
+
 ## Десктоп-оболочка (прототип)
 
 Окно на системном webview через pywebview (extra `agoralar[desktop]`).

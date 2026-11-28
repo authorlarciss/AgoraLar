@@ -1,21 +1,26 @@
-# Образ продукта AgoraLar: HTTP-сервис с токеном.
+# Образ продукта для ghcr.io: ставится из PyPI, как у пользователя.
 #
-# Ядро и плагины не публикуются на PyPI, поэтому в контекст сборки кладутся
-# готовые wheel (см. `make docker-context`). Внутри — только установка:
-# ни исходников репозитория, ни тулинга разработки.
+# Локальная воспроизводимая сборка без сети — `Dockerfile.wheels`
+# (см. `make docker-context docker-build`).
 FROM python:3.13-slim
+
+# Версия продукта; CI передаёт её из тега (0.39.0).
+ARG VERSION
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-WORKDIR /app
+RUN test -n "$VERSION" || (echo "нужен --build-arg VERSION=x.y.z" >&2; exit 2)
 
-# Все пакеты экосистемы — из локальных артефактов; зависимости ставим отдельно,
-# потому что у продукта и плагинов они не разрешаются через PyPI.
-COPY wheels/ /wheels/
-RUN pip install --no-cache-dir --no-deps /wheels/*.whl \
-    && pip install --no-cache-dir "pydantic>=2.0" "packaging>=24.0" \
-    && rm -rf /wheels
+# PyPI отдаёт новую версию не мгновенно: сборка сразу после публикации
+# должна подождать индекс, а не падать.
+RUN set -eux; \
+    for attempt in 1 2 3 4 5 6; do \
+        if pip install --no-cache-dir "agoralar==$VERSION"; then break; fi; \
+        test "$attempt" -lt 6 || exit 1; \
+        sleep 20; \
+    done; \
+    pip show agoralar
 
 # Непривилегированный пользователь; данные — в его томе /data.
 RUN useradd --create-home --uid 10001 agoralar \

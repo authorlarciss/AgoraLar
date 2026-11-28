@@ -115,6 +115,58 @@ jobs:
           files: dist/*
           generate_release_notes: true
 
+  # Образ для серверного сценария: собирается из PyPI (как у пользователя)
+  # и публикуется в ghcr.io. Идёт после publish, иначе pip в сборке не увидит
+  # только что выпущенную версию.
+  image:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PYPI_OIDC == 'true'
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          build-args: VERSION=${{ steps.version.outputs.value }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/agoralar:${{ steps.version.outputs.value }}
+            ghcr.io/${{ github.repository_owner }}/agoralar:latest
+
+      - name: Smoke test the image
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${{ github.repository_owner }}/agoralar:${{ steps.version.outputs.value }}"
+          docker run -d --name agoralar-smoke -p 18000:8000 \
+            -e AGORALAR_TOKEN=smoke "$image"
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18000/health >/dev/null; then
+              echo "health ok"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs agoralar-smoke || true
+          echo "health не ответил" >&2
+          exit 1
+
   publish:
     name: publish (PyPI, trusted publishing)
     if: startsWith(github.ref, 'refs/tags/v')
