@@ -32,6 +32,7 @@ from nu.beta.public import inspect_project as inspect_project
 from nu.beta.public import journal_path_for as journal_path_for
 from nu.beta.public import journaled_patch as journaled_patch
 from nu.beta.public import list_objects as list_objects
+from nu.beta.public import list_projects as list_projects
 from nu.beta.public import load_recent as load_recent
 from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
@@ -68,6 +69,7 @@ __all__ = [
     "StoreStats",
     "entity_links",
     "inspect_project",
+    "list_projects",
     "load_recent",
     "recent_path",
     "remember_project",

@@ -984,6 +984,40 @@ async function loadStats() {
   }
 }
 
+async function loadRecent() {
+  const box = $('recent');
+  try {
+    const { recent } = await api('/api/v1/recent');
+    box.replaceChildren();
+    if (!recent.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'недавних проектов нет — откройте папку командой agoralar open';
+      box.append(empty);
+      return;
+    }
+    for (const item of recent) {
+      const row = document.createElement('div');
+      row.className = 'recent-item';
+      const name = document.createElement('strong');
+      name.textContent = item.name;
+      const path = document.createElement('code');
+      path.textContent = item.path;
+      const state = document.createElement('span');
+      state.className = 'muted';
+      state.textContent = item.exists
+        ? item.has_config
+          ? 'проект'
+          : 'нет agoralar.toml'
+        : 'папка не найдена';
+      row.append(name, path, state);
+      box.append(row);
+    }
+  } catch (error) {
+    showError(box, error.message);
+  }
+}
+
 async function loadAxes() {
   try {
     const schema = await api('/schema');
@@ -1068,5 +1102,6 @@ readUrl();
 $('limit').value = String(state.limit);
 renderChips();
 loadAxes();
+loadRecent();
 loadStats();
 loadObjects();

@@ -717,3 +717,27 @@ def test_api_contract_lists_endpoints_and_they_exist(server: tuple[int, Any]) ->
             error = reply.get("error") if isinstance(reply, dict) else {}
             message = error.get("message", "") if isinstance(error, dict) else str(error)
             assert "no v1 route" not in message, f"маршрут {endpoint['path']} не подключён"
+
+
+def test_recent_projects_endpoint(
+    server: tuple[int, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """5.4: список недавних — справка; открыть проект по HTTP нельзя."""
+    from nu.psi.contracts.beta import remember_project
+
+    monkeypatch.setenv("AGORALAR_STATE_HOME", str(tmp_path / "state"))
+    folder = tmp_path / "archive"
+    folder.mkdir()
+    (folder / "agoralar.toml").write_text('store = "sqlite"\n', encoding="utf-8")
+    gone = tmp_path / "gone"
+    remember_project(folder)
+    remember_project(gone)
+
+    port, _ = server
+    status, reply, _ = request(port, "GET", "/api/v1/recent")
+    assert status == 200
+    items = {item["name"]: item for item in reply["recent"]}
+    assert items["archive"]["has_config"] is True
+    assert items["archive"]["exists"] is True
+    assert items["gone"]["exists"] is False
+    assert [item["name"] for item in reply["recent"]][0] == "gone", "свежий первым"

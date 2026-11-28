@@ -43,6 +43,16 @@ def recent_path() -> Path:
 
 
 @dataclass(frozen=True, slots=True)
+class RecentProject:
+    """Недавний проект для списка в интерфейсе."""
+
+    path: str
+    name: str
+    exists: bool
+    has_config: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Project:
     """Открытый проект: папка, конфиг и состояние маркера."""
 
@@ -63,6 +73,22 @@ def inspect(path: Path) -> Project:
         has_config=(target / CONFIG_NAME).is_file(),
         has_marker=(target / PROJECT_MARKER).is_file(),
     )
+
+
+def list_projects() -> tuple[RecentProject, ...]:
+    """Недавние проекты с состоянием: существует ли папка и есть ли конфиг."""
+    items: list[RecentProject] = []
+    for raw in load_recent():
+        path = Path(raw)
+        items.append(
+            RecentProject(
+                path=raw,
+                name=path.name or raw,
+                exists=path.is_dir(),
+                has_config=(path / CONFIG_NAME).is_file(),
+            )
+        )
+    return tuple(items)
 
 
 def write_marker(project: Project) -> Path | None:
@@ -112,6 +138,8 @@ __all__ = [
     "PROJECT_MARKER",
     "RECENT_LIMIT",
     "Project",
+    "RecentProject",
+    "list_projects",
     "inspect",
     "load_recent",
     "recent_path",

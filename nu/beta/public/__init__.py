@@ -28,7 +28,9 @@ from nu.beta.public.patch import journaled_patch as journaled_patch
 from nu.beta.public.project import CONFIG_NAME as PROJECT_CONFIG_NAME
 from nu.beta.public.project import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public.project import Project as Project
+from nu.beta.public.project import RecentProject as RecentProject
 from nu.beta.public.project import inspect as inspect_project
+from nu.beta.public.project import list_projects as list_projects
 from nu.beta.public.project import load_recent as load_recent
 from nu.beta.public.project import recent_path as recent_path
 from nu.beta.public.project import remember as remember_project
@@ -58,6 +60,8 @@ __all__ = [
     "PROJECT_MARKER",
     "PROJECT_CONFIG_NAME",
     "Project",
+    "RecentProject",
+    "list_projects",
     "inspect_project",
     "load_recent",
     "recent_path",

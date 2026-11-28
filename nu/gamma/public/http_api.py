@@ -47,6 +47,7 @@ from nu.psi.contracts.beta import (
     entity_links,
     journaled_patch,
     list_objects,
+    list_projects,
     make_entry,
     store_stats,
     subgraph,
@@ -258,6 +259,8 @@ class HttpApi:
             return await self._v1_undo()
         if head == "graph" and len(parts) == 1 and method == "GET":
             return await self._v1_graph(params)
+        if head == "recent" and len(parts) == 1 and method == "GET":
+            return self._v1_recent()
         if head == "sources" and len(parts) == 1 and method == "GET":
             return self._v1_sources()
         if head == "sync" and len(parts) == 1 and method == "POST":
@@ -496,6 +499,25 @@ class HttpApi:
             ],
             "truncated": window.truncated,
             "total": window.total,
+        }
+
+    def _v1_recent(self) -> Response:
+        """Недавние проекты: только чтение.
+
+        Открыть проект по HTTP нельзя (ADR-0020): путь принимает только
+        `agoralar open` или мост оболочки. Поэтому список — справка, а не
+        действие с путём.
+        """
+        return 200, {
+            "recent": [
+                {
+                    "path": item.path,
+                    "name": item.name,
+                    "exists": item.exists,
+                    "has_config": item.has_config,
+                }
+                for item in list_projects()
+            ]
         }
 
     def _v1_sources(self) -> Response:
