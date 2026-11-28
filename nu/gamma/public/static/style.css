@@ -60,39 +60,53 @@ footer { padding: 0 1rem 1.5rem; }
 /* Правка (3.1): форма в карточке и диалог конфликта. Без зависимостей. */
 .editor { display: flex; flex-direction: column; gap: 0.5rem; }
 .field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; }
-.field input { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid #ccc; border-radius: 4px; }
+.field input { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--line);
+  border-radius: 4px; background: Canvas; color: CanvasText; }
 .field-error { color: #b00020; font-size: 0.8rem; }
 .editor-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
 .dialog-mask {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35);
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); padding: 1rem;
   display: flex; align-items: center; justify-content: center; z-index: 10;
 }
+/* Тема наследуется, а не «белое на белом»: при color-scheme: light dark
+   жёсткий #fff давал белый текст на белом фоне в тёмной теме. */
 .dialog {
-  background: #fff; padding: 1rem; border-radius: 6px; max-width: 32rem;
+  background: Canvas; color: CanvasText; border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); padding: 1rem; border-radius: 0.6rem;
+  width: min(32rem, 92vw); max-height: 85vh; overflow: auto;
   display: flex; flex-direction: column; gap: 0.5rem;
 }
-.dialog pre { max-height: 12rem; overflow: auto; font-size: 0.75rem; background: #f6f6f6; }
-.dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.dialog p { margin: 0; }
+.dialog pre {
+  max-height: 12rem; overflow: auto; font-size: 0.75rem;
+  background: color-mix(in srgb, CanvasText 6%, Canvas);
+}
+.dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
 
 .batch {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end;
-  padding: 0.5rem; margin-bottom: 0.5rem; background: #f6f6f6; border-radius: 6px;
+  padding: 0.5rem; margin-bottom: 0.5rem;
+  background: color-mix(in srgb, CanvasText 6%, Canvas); border-radius: 6px;
 }
 .batch label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; }
 .batch label.inline { flex-direction: row; align-items: center; gap: 0.3rem; }
 .batch input[type="text"], .batch select, .batch input:not([type]) {
-  font: inherit; padding: 0.25rem 0.35rem; border: 1px solid #ccc; border-radius: 4px;
+  font: inherit; padding: 0.25rem 0.35rem; border: 1px solid var(--line); border-radius: 4px;
+  background: Canvas; color: CanvasText;
 }
 .pick { margin-right: 0.35rem; }
 .toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
 button.danger { border-color: #b00020; color: #b00020; }
 input.upload { font-size: 0.75rem; max-width: 12rem; }
-#graph { background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px; }
+#graph { background: color-mix(in srgb, CanvasText 3%, Canvas);
+  border: 1px solid var(--line); border-radius: 6px; }
 #graph-axes label.inline { margin-right: 0.6rem; font-size: 0.8rem; }
 
 .recent { display: flex; flex-direction: column; gap: 0.3rem; }
 .recent-item { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.85rem; }
-.recent-item code { color: #555; }
+.recent-item code { opacity: .7; }
 
 .dialog .editor { display: flex; flex-direction: column; gap: 0.4rem; }
+.dialog select { font: inherit; padding: 0.3rem 0.4rem; max-width: 100%;
+  background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 4px; }
 .dialog ul { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; }
