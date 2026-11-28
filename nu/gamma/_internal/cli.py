@@ -747,7 +747,40 @@ async def run_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def _open_project(args: argparse.Namespace) -> Path | None:
+    """Зарегистрировать папку как проект: маркер, недавние, конфиг (5.4)."""
+    from nu.psi.contracts.beta import inspect_project, remember_project, write_marker
+
+    project = inspect_project(Path(args.path))
+    if not project.has_config:
+        print(
+            f"error: в {project.path} нет agoralar.toml — создайте проект: "
+            "agoralar init --template video-archive",
+            file=sys.stderr,
+        )
+        return None
+    marker = write_marker(project)
+    items = remember_project(project.path)
+    print(f"проект: {project.path}")
+    print(f"конфиг: {project.config}")
+    print(f"маркер: {marker if marker is not None else '—'}")
+    print(f"недавних: {len(items)}")
+    return project.config
+
+
 async def run(args: argparse.Namespace) -> int:
+    if args.command == "open-project":
+        config_path = _open_project(args)
+        if config_path is None:
+            return 2
+        if args.no_serve:
+            return 0
+        # Дальше — обычный serve, но с конфигом выбранной папки.
+        args.command = "serve"
+        args.config = config_path
+        args.host = "127.0.0.1"
+        args.token = None
+
     if args.command == "init":
         return await run_init(args)
 
@@ -1103,6 +1136,16 @@ def build_parser() -> argparse.ArgumentParser:
         "Без токена сервер слушает только loopback",
     )
     serve.set_defaults(command="serve")
+
+    open_project = subparsers.add_parser(
+        "open", help="открыть папку-проект (маркер, недавние, запуск сервера)"
+    )
+    open_project.add_argument("path", help="папка с agoralar.toml")
+    open_project.add_argument("--port", type=int, default=8000)
+    open_project.add_argument(
+        "--no-serve", action="store_true", help="только зарегистрировать, сервер не поднимать"
+    )
+    open_project.set_defaults(command="open-project")
 
     desktop = subparsers.add_parser(
         "desktop", help="локальное окно с интерфейсом (нужен agoralar[desktop])"

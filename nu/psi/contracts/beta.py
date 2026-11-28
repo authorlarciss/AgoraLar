@@ -2,6 +2,7 @@
 
 from nu.beta.public import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public import JOURNAL_LIMIT as JOURNAL_LIMIT
+from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public import STATE_VERSION as STATE_VERSION
 from nu.beta.public import AxisStats as AxisStats
 from nu.beta.public import BulkPatchResult as BulkPatchResult
@@ -27,18 +28,23 @@ from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import bulk_patch as bulk_patch
 from nu.beta.public import discover as discover
 from nu.beta.public import entity_links as entity_links
+from nu.beta.public import inspect_project as inspect_project
 from nu.beta.public import journal_path_for as journal_path_for
 from nu.beta.public import journaled_patch as journaled_patch
 from nu.beta.public import list_objects as list_objects
+from nu.beta.public import load_recent as load_recent
 from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
+from nu.beta.public import recent_path as recent_path
 from nu.beta.public import record_sync as record_sync
+from nu.beta.public import remember_project as remember_project
 from nu.beta.public import save_state as save_state
 from nu.beta.public import state_path_for as state_path_for
 from nu.beta.public import store_stats as store_stats
 from nu.beta.public import subgraph as subgraph
 from nu.beta.public import sync_now as sync_now
 from nu.beta.public import undo_last as undo_last
+from nu.beta.public import write_marker as write_marker
 
 __all__ = [
     "LinkRow",
@@ -51,6 +57,7 @@ __all__ = [
     "JournalEntry",
     "JournalError",
     "FacetPatch",
+    "PROJECT_MARKER",
     "GraphEdge",
     "GraphNode",
     "Subgraph",
@@ -60,6 +67,11 @@ __all__ = [
     "ScalarStats",
     "StoreStats",
     "entity_links",
+    "inspect_project",
+    "load_recent",
+    "recent_path",
+    "remember_project",
+    "write_marker",
     "subgraph",
     "journal_path_for",
     "list_objects",

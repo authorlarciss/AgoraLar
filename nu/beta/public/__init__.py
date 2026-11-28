@@ -25,6 +25,14 @@ from nu.beta.public.patch import FacetPatch as FacetPatch
 from nu.beta.public.patch import apply_patches as apply_patches
 from nu.beta.public.patch import bulk_patch as bulk_patch
 from nu.beta.public.patch import journaled_patch as journaled_patch
+from nu.beta.public.project import CONFIG_NAME as PROJECT_CONFIG_NAME
+from nu.beta.public.project import PROJECT_MARKER as PROJECT_MARKER
+from nu.beta.public.project import Project as Project
+from nu.beta.public.project import inspect as inspect_project
+from nu.beta.public.project import load_recent as load_recent
+from nu.beta.public.project import recent_path as recent_path
+from nu.beta.public.project import remember as remember_project
+from nu.beta.public.project import write_marker as write_marker
 from nu.beta.public.registry import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public.registry import PluginRegistry as PluginRegistry
 from nu.beta.public.registry import RegistryState as RegistryState
@@ -47,6 +55,14 @@ __all__ = [
     "AxisStats",
     "BulkPatchResult",
     "GRAPH_LIMIT",
+    "PROJECT_MARKER",
+    "PROJECT_CONFIG_NAME",
+    "Project",
+    "inspect_project",
+    "load_recent",
+    "recent_path",
+    "remember_project",
+    "write_marker",
     "GraphEdge",
     "GraphNode",
     "JOURNAL_LIMIT",
