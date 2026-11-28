@@ -7,6 +7,31 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.41.0] - 2026-11-28
+
+### Added
+
+- **Extractor как вид плагина (6.1)**: `PluginKind.EXTRACTOR`, контракт
+  `IExtractor` (байты + `media_type` → факты «имя → значение»), use-case
+  `extract_facts` пишет факты с `owners=analysis` и провенансом `derived_by`,
+  неизвестные и неподходящие факты возвращаются в `skipped`.
+- **Плагин `agoralar-extractor-ffprobe` 0.1.0**: duration/width/height/codec
+  из ffprobe; ошибки громкие (нет ffprobe, битый JSON, пустые байты).
+  Ставится extra `agoralar[extract-ffprobe]`; в продукт как обязательная
+  зависимость не входит.
+- CLI `agoralar extract --id … [--extractor] [--role] [--apply]` (dry-run по
+  умолчанию).
+- **GC артефактов (6.2, часть 1)**: `plan_artifact_gc`/`apply_artifact_gc`
+  считают достижимость от всех объектов, включая tombstone; `objects_with_artifact`
+  отвечает на «объекты с артефактом роли X».
+
+### Notes
+
+- Покрытие продукта 91%: долг фазы 6, закрываем до 93% до перехода в фазу 7
+  (правило записано в PLAN).
+- Потоковая отдача артефактов (`open_artifact`) требует контракта 7 — отдельное
+  решение (ADR-0027).
+
 ## [0.40.1] - 2026-11-28
 
 ### Fixed
