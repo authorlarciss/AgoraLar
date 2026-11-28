@@ -7,6 +7,7 @@ import json
 import logging
 import signal
 import threading
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -127,8 +128,18 @@ def make_server(api: HttpApi, host: str = "127.0.0.1", port: int = 8000) -> Thre
     return ThreadingHTTPServer((host, port), handler)
 
 
-def serve(api: HttpApi, host: str = "127.0.0.1", port: int = 8000) -> None:
+def serve(
+    api: HttpApi,
+    host: str = "127.0.0.1",
+    port: int = 8000,
+    *,
+    open_browser: bool = False,
+) -> None:
     """Запустить сервер и работать до остановки (Ctrl+C или SIGTERM).
+
+    `open_browser=True` — сразу открыть интерфейс в браузере по умолчанию:
+    так проверяется, что проблема в оболочке, а не в самом UI.
+
 
     Свой обработчик сигналов нужен из-за `asyncio.run` в CLI: он ставит
     `Runner._on_sigint`, который на первый Ctrl+C отменяет главную задачу.
@@ -145,7 +156,9 @@ def serve(api: HttpApi, host: str = "127.0.0.1", port: int = 8000) -> None:
 
     previous = {sig: signal.signal(sig, stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     host_name, port_number = str(server.server_address[0]), server.server_address[1]
-    print(f"agoralar http: http://{host_name}:{port_number}")
+    print(f"agoralar http: http://{host_name}:{port_number}", flush=True)
+    if open_browser:
+        webbrowser.open(f"http://{host_name}:{port_number}/")
     try:
         server.serve_forever()
     except KeyboardInterrupt:  # pragma: no cover - страховка, если сигнал всё же вырвался

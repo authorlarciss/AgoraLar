@@ -78,8 +78,19 @@ def run_desktop(
     host: str = "127.0.0.1",
     port: int = 0,
     title: str = TITLE,
+    browser: bool = False,
 ) -> None:
-    """Поднять сервер и открыть окно; вернуться, когда окно закрыто."""
+    """Поднять сервер и открыть окно; вернуться, когда окно закрыто.
+
+    `browser=True` — не открывать окно, а отдать интерфейс в браузер: так
+    видно, работает ли сам UI, когда webview показывает пустоту (частый
+    случай на Wayland и при проблемах QtWebEngine).
+    """
+    api = HttpResolver().make_http_api(product)
+    if browser:
+        _serve(api, host, port, open_browser=True)
+        return
+
     try:
         import webview
     except ImportError as error:  # pragma: no cover - зависит от установки extra
@@ -87,12 +98,12 @@ def run_desktop(
             "десктоп-оболочка недоступна: установите agoralar[desktop]"
         ) from error
 
-    api = HttpResolver().make_http_api(product)
     server = webview_server(api, host, port)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     bridge = DesktopBridge()
     url = f"http://{host}:{server.server_address[1]}/"
+    print(f"agoralar desktop: {url}", flush=True)
     try:
         window = webview.create_window(title, url, js_api=bridge)
         bridge.window = window
@@ -101,6 +112,13 @@ def run_desktop(
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def _serve(api: HttpApi, host: str, port: int, *, open_browser: bool) -> None:
+    """Отдать интерфейс в браузер (отдельная функция — её подменяют в тестах)."""
+    from nu.gamma.public.http_server import serve
+
+    serve(api, host, port, open_browser=open_browser)
 
 
 def webview_server(api: HttpApi, host: str, port: int) -> ThreadingHTTPServer:

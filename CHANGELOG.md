@@ -7,6 +7,16 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.35.1] - 2026-11-28
+
+### Fixed
+
+- `agoralar desktop` печатает URL сервера до открытия окна: при пустом окне
+  видно, что сервер жив, и можно проверить интерфейс в браузере.
+- `agoralar desktop --browser` — диагностический режим без webview: открывает
+  тот же интерфейс в браузере. Если там всё работает, а в окне пусто, дело в
+  webview (Wayland, QtWebEngine), а не в UI.
+
 ## [0.35.0] - 2026-11-28
 
 ### Added

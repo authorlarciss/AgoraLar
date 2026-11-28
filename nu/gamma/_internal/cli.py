@@ -893,7 +893,7 @@ async def run(args: argparse.Namespace) -> int:
         from nu.gamma._internal.desktop import DesktopUnavailableError, run_desktop
 
         try:
-            run_desktop(product, port=args.port)
+            run_desktop(product, port=args.port, browser=args.browser)
         except DesktopUnavailableError as error:
             raise CliError(str(error)) from error
         return 0
@@ -1108,6 +1108,11 @@ def build_parser() -> argparse.ArgumentParser:
         "desktop", help="локальное окно с интерфейсом (нужен agoralar[desktop])"
     )
     desktop.add_argument("--port", type=int, default=0, help="0 — свободный порт")
+    desktop.add_argument(
+        "--browser",
+        action="store_true",
+        help="открыть интерфейс в браузере вместо окна (диагностика webview)",
+    )
     desktop.set_defaults(command="desktop")
 
     sync = subparsers.add_parser("sync", help="синхронизировать хранилище с источником")

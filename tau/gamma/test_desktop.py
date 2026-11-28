@@ -110,3 +110,41 @@ def test_missing_pywebview_reports_install_hint(monkeypatch: pytest.MonkeyPatch)
     product = build_product()
     with pytest.raises(desktop.DesktopUnavailableError, match="agoralar\\[desktop\\]"):
         desktop.run_desktop(product)
+
+
+def test_desktop_prints_url_before_opening_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    server = FakeServer(4322)
+    monkeypatch.setattr(desktop, "webview_server", lambda api, host, port: server)
+    calls: dict[str, Any] = {"started": False}
+    module = types.SimpleNamespace(
+        FOLDER_DIALOG="folder",
+        create_window=lambda title, url, js_api: FakeWindow([]),
+        start=lambda: calls.update(started=True),
+    )
+    monkeypatch.setitem(sys.modules, "webview", module)
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+
+    desktop.run_desktop(product)
+
+    assert "agoralar desktop: http://127.0.0.1:4322/" in capsys.readouterr().out
+    assert calls["started"] is True
+
+
+def test_browser_mode_does_not_need_webview(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """--browser: диагностика без webview, окно не создаётся."""
+    calls: dict[str, Any] = {}
+
+    def fake_serve(api: Any, host: str, port: int, *, open_browser: bool) -> None:
+        calls.update(host=host, port=port, open_browser=open_browser)
+
+    monkeypatch.setitem(sys.modules, "webview", None)
+    monkeypatch.setattr(desktop, "_serve", fake_serve)
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+
+    desktop.run_desktop(product, port=1234, browser=True)
+
+    assert calls == {"host": "127.0.0.1", "port": 1234, "open_browser": True}

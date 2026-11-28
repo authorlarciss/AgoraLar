@@ -93,6 +93,9 @@ pip, а рантайм-проверка остаётся последним ру
 `uv pip install 'agoralar[desktop]'`, затем `agoralar --data ./vault.sqlite3 desktop`.
 На Linux pywebview требует системный WebKitGTK (`gir1.2-webkit2-4.1` в Debian/Ubuntu).
 Без extra продукт работает как локальный сервис и в браузере.
+Если окно пустое (частый случай на Wayland или при проблемах QtWebEngine),
+проверьте интерфейс через `agoralar … desktop --browser`: там тот же UI в
+браузере. Для Qt-пути может помочь `QT_QPA_PLATFORM=xcb`.
 
 ## Быстрый старт
 
