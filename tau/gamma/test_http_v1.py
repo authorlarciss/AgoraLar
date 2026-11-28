@@ -851,3 +851,58 @@ def test_external_ui_directory_is_served(tmp_path: Path) -> None:
     assert api.static_asset("/../secret.txt") is None, "выход из каталога запрещён"
     assert api.static_asset("/%2e%2e/secret.txt") is None
     assert api.static_asset("/nope.js") is None
+
+
+def test_status_reports_sync_state(tmp_path: Path) -> None:
+    """5.6: шапке нужен статус — идёт ли синхронизация и когда была последняя."""
+    from nu.gamma.public import HttpResolver
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+    api = HttpResolver().make_http_api(product)
+    import asyncio
+
+    result = asyncio.run(api.handle("GET", "/api/v1/status", None, {}))
+    assert result[0] == 200
+    assert result[1]["sync"] == {"running": False, "job": None, "last": None}
+
+
+def test_autosync_runs_on_open_and_records_result(tmp_path: Path) -> None:
+    """5.6: при `on_open` синхронизация стартует сама и попадает в статус."""
+    import time
+
+    from nu.gamma.public import HttpResolver
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    library = tmp_path / "library"
+    library.mkdir()
+    config = Config(
+        store="json",
+        data=tmp_path / "vault.json",
+        plugins={"filesystem": {"root": str(library), "source_id": "lib"}},
+        sync={"source": "filesystem", "on_open": True, "interval": 0},
+    )
+    product = build_product(config=config)
+    api = HttpResolver().make_http_api(product)
+    api.start_autosync()
+
+    for _ in range(100):
+        time.sleep(0.05)
+        if api._last_sync is not None:
+            break
+    assert api._last_sync is not None, "автосинхронизация не отработала"
+    assert api._last_sync["status"] == "done"
+    assert api._last_sync["scanned"] == 0
+
+
+def test_autosync_without_source_is_noop(tmp_path: Path) -> None:
+    from nu.gamma.public import HttpResolver
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+    api = HttpResolver().make_http_api(product)
+    api.start_autosync()
+    assert api._autosync_thread is None

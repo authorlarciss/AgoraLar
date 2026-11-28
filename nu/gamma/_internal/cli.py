@@ -949,6 +949,7 @@ async def run(args: argparse.Namespace) -> int:
             allow_origins=args.allow_origin,
             ui_dir=ui_dir,
         )
+        api.start_autosync()
         resolver.serve(api, args.host, args.port)
         return 0
 

@@ -105,3 +105,29 @@ def test_save_is_atomic_and_idempotent(tmp_path: Path) -> None:
     assert load_config(path) == config
     save_config(config, path)
     assert list((tmp_path / "nested").glob("*.tmp")) == []
+
+
+def test_sync_section_roundtrip(tmp_path: Path) -> None:
+    """[sync] — политика продукта: source, interval, on_open."""
+    from nu.psi.contracts.iota import load_config, parse_config, render_config, save_config
+
+    text = 'store = "sqlite"\n\n[sync]\nsource = "filesystem"\ninterval = 600\non_open = false\n'
+    config = parse_config(text)
+    assert config.sync_source == "filesystem"
+    assert config.sync_interval == 600
+    assert config.sync_on_open is False
+
+    rendered = render_config(config)
+    assert "[sync]" in rendered and 'source = "filesystem"' in rendered
+    path = tmp_path / "agoralar.toml"
+    save_config(config, path)
+    assert load_config(path).sync["interval"] == 600
+
+
+def test_sync_section_validation() -> None:
+    from nu.psi.contracts.iota import ConfigError, parse_config
+
+    with pytest.raises(ConfigError):
+        parse_config("[sync]\ninterval = -5\n")
+    with pytest.raises(ConfigError):
+        parse_config("[sync]\nsource = 42\n")

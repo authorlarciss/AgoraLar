@@ -30,6 +30,8 @@ class Product:
     journal: Journal | None = None
     #: Секции `[plugins.<имя>]` из конфига: параметры источников и анализаторов.
     plugins: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Политика автосинхронизации из `[sync]`: source/interval/on_open (5.6).
+    sync: Mapping[str, Any] = field(default_factory=dict)
     #: Папка проекта, которую обслуживает сервер: её выбрал человек (CLI или
     #: оболочка), а не HTTP-клиент (ADR-0020). Мастер первого запуска работает
     #: только с ней.
@@ -79,6 +81,7 @@ def build_product(
         store=chosen,
         journal=journal,
         plugins=dict(settings.plugins),
+        sync=dict(settings.sync),
         base=base,
     )
 

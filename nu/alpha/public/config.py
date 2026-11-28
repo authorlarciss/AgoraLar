@@ -29,6 +29,10 @@ class Config:
     store: str = DEFAULT_STORE
     data: Path | None = None
     plugins: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Автосинхронизация (5.6): `source`, `interval` (сек, 0 — только при
+    #: открытии), `on_open` (bool). Живёт отдельно от `[plugins.*]`, потому что
+    #: это политика продукта, а не параметры плагина.
+    sync: Mapping[str, Any] = field(default_factory=dict)
 
     def options_for(self, store: str) -> dict[str, Any]:
         """Параметры бэкенда: секция плагина + путь к данным.
@@ -40,6 +44,23 @@ class Config:
         if self.data is not None and store != BUILTIN_STORE:
             options.setdefault("path", str(self.data))
         return options
+
+    @property
+    def sync_source(self) -> str | None:
+        """Имя источника для автосинхронизации, если задано."""
+        value = self.sync.get("source")
+        return str(value) if isinstance(value, str) and value else None
+
+    @property
+    def sync_interval(self) -> int:
+        """Период автосинхронизации в секундах; 0 — только при открытии."""
+        value = self.sync.get("interval", 0)
+        return int(value) if isinstance(value, int) and value > 0 else 0
+
+    @property
+    def sync_on_open(self) -> bool:
+        value = self.sync.get("on_open", True)
+        return bool(value)
 
     def plugin_options_for(self, name: str) -> dict[str, Any]:
         """Параметры плагина: только его секция, без `data`.

@@ -89,6 +89,7 @@ def run_desktop(
     случай на Wayland и при проблемах QtWebEngine).
     """
     api = HttpResolver().make_http_api(product)
+    api.start_autosync()
     if browser:
         _serve(api, host, port, open_browser=True)
         return

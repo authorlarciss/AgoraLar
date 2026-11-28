@@ -65,7 +65,29 @@ def parse_config(text: str, *, source: Path | None = None) -> Config:
             raise ConfigError(f"config {_name(source)}: plugin {name!r} must be a table")
         plugins[str(name)] = section
 
-    return Config(store=store, data=Path(data) if data else None, plugins=plugins)
+    raw_sync = raw.get("sync", {})
+    if not isinstance(raw_sync, dict):
+        raise ConfigError(f"config {_name(source)}: 'sync' must be a table")
+    sync: dict[str, Any] = {}
+    if "source" in raw_sync:
+        if not isinstance(raw_sync["source"], str) or not raw_sync["source"]:
+            raise ConfigError(f"config {_name(source)}: sync.source must be a string")
+        sync["source"] = raw_sync["source"]
+    if "interval" in raw_sync:
+        if not isinstance(raw_sync["interval"], int) or raw_sync["interval"] < 0:
+            raise ConfigError(f"config {_name(source)}: sync.interval must be >= 0")
+        sync["interval"] = raw_sync["interval"]
+    if "on_open" in raw_sync:
+        if not isinstance(raw_sync["on_open"], bool):
+            raise ConfigError(f"config {_name(source)}: sync.on_open must be a boolean")
+        sync["on_open"] = raw_sync["on_open"]
+
+    return Config(
+        store=store,
+        data=Path(data) if data else None,
+        plugins=plugins,
+        sync=sync,
+    )
 
 
 def render_config(config: Config) -> str:
@@ -73,6 +95,11 @@ def render_config(config: Config) -> str:
     lines = [f'store = "{config.store}"']
     if config.data is not None:
         lines.append(f'data = "{config.data}"')
+    if config.sync:
+        lines.append("")
+        lines.append("[sync]")
+        for key, value in sorted(config.sync.items()):
+            lines.append(f"{key} = {_render_value(value)}")
     for name, section in sorted(config.plugins.items()):
         lines.append("")
         lines.append(f"[plugins.{name}]")

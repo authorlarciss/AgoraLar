@@ -1165,6 +1165,32 @@ async function loadStats() {
   }
 }
 
+function ago(iso) {
+  const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (seconds < 60) return `${seconds} с назад`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} мин назад`;
+  return `${Math.round(seconds / 3600)} ч назад`;
+}
+
+async function loadSyncStatus() {
+  const target = $('sync-status');
+  try {
+    const { sync } = await api('/api/v1/status');
+    if (sync.running) {
+      target.textContent = 'синхронизация идёт';
+      return;
+    }
+    if (sync.last && sync.last.finished_at) {
+      const verdict = sync.last.status === 'done' ? 'обновлено' : sync.last.status;
+      target.textContent = `${verdict} ${ago(sync.last.finished_at)}`;
+      return;
+    }
+    target.textContent = 'синхронизации не было';
+  } catch (error) {
+    target.textContent = '';
+  }
+}
+
 async function loadRecent() {
   const box = $('recent');
   try {
@@ -1289,4 +1315,8 @@ loadAxes();
 loadRecent();
 loadStats();
 void openWizard(false);
+void loadSyncStatus();
+setInterval(() => {
+  void loadSyncStatus();
+}, 10000);
 loadObjects();

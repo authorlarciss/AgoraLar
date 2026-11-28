@@ -35,6 +35,7 @@ ENDPOINTS: Final[tuple[tuple[str, str, str], ...]] = (
     ("GET", "/api/v1/objects/{id}/links", "связи объекта"),
     ("GET", "/api/v1/graph", "окно графа вокруг ids"),
     ("GET", "/api/v1/stats", "разреженность по осям"),
+    ("GET", "/api/v1/status", "состояние синхронизации для шапки"),
     ("GET", "/api/v1/sources", "источники и их настройки"),
     ("GET", "/api/v1/recent", "недавние проекты (только чтение)"),
     ("GET", "/api/v1/setup", "состояние мастера первого проекта"),

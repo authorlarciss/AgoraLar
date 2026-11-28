@@ -124,6 +124,9 @@ class HttpApi:
         self._jobs_lock = threading.Lock()
         #: Значение сессионной cookie для этого процесса (5.7).
         self.session = secrets.token_urlsafe(16)
+        #: Автосинхронизация (5.6): поток-планировщик и отметка последнего успеха.
+        self._autosync_thread: threading.Thread | None = None
+        self._last_sync: dict[str, Any] | None = None
 
     async def handle(
         self,
@@ -315,6 +318,8 @@ class HttpApi:
             return await self._v1_setup_preview(body)
         if head == "setup" and len(parts) == 2 and parts[1] == "apply" and method == "POST":
             return await self._v1_setup_apply(body)
+        if head == "status" and len(parts) == 1 and method == "GET":
+            return self._v1_status()
         if head == "recent" and len(parts) == 1 and method == "GET":
             return self._v1_recent()
         if head == "sources" and len(parts) == 1 and method == "GET":
@@ -557,6 +562,61 @@ class HttpApi:
             "total": window.total,
         }
 
+    def _v1_status(self) -> Response:
+        """Состояние синхронизации для шапки UI (5.6)."""
+        with self._jobs_lock:
+            running = [job for job in self._jobs.values() if job["status"] == "running"]
+            last = dict(self._last_sync) if self._last_sync else None
+        return 200, {
+            "sync": {
+                "running": bool(running),
+                "job": running[-1]["id"] if running else None,
+                "last": last,
+            }
+        }
+
+    def start_autosync(self) -> None:
+        """Запустить автосинхронизацию по конфигу `[sync]` (5.6).
+
+        `on_open` — прогон сразу при старте, `interval` — период повторов
+        (0 — только при открытии). Один поток на процесс; повторный вызов
+        ничего не делает.
+        """
+        source = self.product.sync.get("source")
+        if not isinstance(source, str) or not source or self._autosync_thread is not None:
+            return
+        raw_interval = self.product.sync.get("interval", 0)
+        interval = raw_interval if isinstance(raw_interval, int) and raw_interval > 0 else 0
+        on_open = self.product.sync.get("on_open", True) is not False
+
+        def loop() -> None:
+            if on_open:
+                self._run_autosync(source)
+            while interval > 0:
+                threading.Event().wait(interval)
+                self._run_autosync(source)
+
+        self._autosync_thread = threading.Thread(target=loop, daemon=True)
+        self._autosync_thread.start()
+
+    def _run_autosync(self, source: str) -> None:
+        options = dict(self.product.plugins.get(source, {}))
+        result = self._start_sync(source, options)
+        if not isinstance(result, str):
+            return
+        self._wait_job(result)
+
+    def _wait_job(self, job_id: str) -> None:
+        """Дождаться задачи и запомнить итог для статуса."""
+        while True:
+            with self._jobs_lock:
+                job = self._jobs.get(job_id)
+                if job is None or job["status"] != "running":
+                    if job is not None:
+                        self._last_sync = dict(job)
+                    return
+            threading.Event().wait(0.2)
+
     def _v1_setup(self) -> Response:
         """Состояние мастера: нужен ли он и какие шаблоны есть.
 
@@ -668,6 +728,13 @@ class HttpApi:
                 "invalid_source", f"plugin {source_name!r} is {manifest.kind.value}, not source"
             )
 
+        started = self._start_sync(source_name, options)
+        if not isinstance(started, str):
+            return started
+        return 202, {"job": {"id": started, "status": "running"}}
+
+    def _start_sync(self, source_name: str, options: dict[str, Any]) -> str | Response:
+        """Поставить задачу синхронизации; вернуть id или готовый отказ."""
         job_id = uuid4().hex
         with self._jobs_lock:
             if any(job["status"] == "running" for job in self._jobs.values()):
@@ -688,7 +755,7 @@ class HttpApi:
             args=(job_id, source_name, options),
             daemon=True,
         ).start()
-        return 202, {"job": {"id": job_id, "status": "running"}}
+        return job_id
 
     def _v1_job(self, job_id: str) -> Response:
         with self._jobs_lock:
