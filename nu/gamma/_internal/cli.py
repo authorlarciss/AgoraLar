@@ -940,7 +940,7 @@ async def run(args: argparse.Namespace) -> int:
                 f"refusing to listen on {args.host} without auth: set --token or AGORALAR_TOKEN"
             )
         resolver = HttpResolver()
-        api = resolver.make_http_api(product, token=token)
+        api = resolver.make_http_api(product, token=token, allow_origins=args.allow_origin)
         resolver.serve(api, args.host, args.port)
         return 0
 
@@ -1130,6 +1130,13 @@ def build_parser() -> argparse.ArgumentParser:
     serve = subparsers.add_parser("serve", help="HTTP-интерфейс продукта")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument(
+        "--allow-origin",
+        action="append",
+        default=[],
+        metavar="ORIGIN",
+        help="разрешить CORS для внешнего UI (например http://127.0.0.1:5173)",
+    )
     serve.add_argument(
         "--token",
         help="bearer-токен HTTP; иначе берётся из AGORALAR_TOKEN. "

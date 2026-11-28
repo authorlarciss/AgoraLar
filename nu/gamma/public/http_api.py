@@ -14,7 +14,7 @@ import json
 import logging
 import secrets
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -99,9 +99,17 @@ class HttpApi:
     `/health`, требует `Authorization: Bearer <token>`.
     """
 
-    def __init__(self, product: Product, token: str | None = None) -> None:
+    def __init__(
+        self,
+        product: Product,
+        token: str | None = None,
+        allow_origins: Sequence[str] = (),
+    ) -> None:
         self.product = product
         self.token = token or None
+        #: Чужие origin'ы, которым разрешено ходить в API (ADR-0023 S2):
+        #: внешний UI на другом порту. Пусто — только loopback.
+        self.allow_origins = frozenset(item.rstrip("/") for item in allow_origins)
         #: Фоновые задачи синхронизации: id -> состояние (фаза 3.5).
         self._jobs: dict[str, dict[str, Any]] = {}
         self._jobs_lock = threading.Lock()
@@ -119,8 +127,11 @@ class HttpApi:
         route = path.split("?", 1)[0].rstrip("/") or "/"
         parts = [part for part in route.split("/") if part]
 
+        if method == "OPTIONS" and (route == "/api/v1" or route.startswith("/api/v1/")):
+            return self._preflight(headers)
+
         if method in MUTATING_METHODS:
-            if not _same_origin(headers):
+            if not _same_origin(headers, self.allow_origins):
                 return 403, {"error": "cross-origin request rejected"}
             presented = _cookie(headers, SESSION_COOKIE)
             if presented is not None and presented != self.session:
@@ -229,6 +240,23 @@ class HttpApi:
         return target.read_bytes(), content_type
 
     # ------------------------------------------------------------- API v1
+
+    def _preflight(self, headers: Mapping[str, str] | None) -> Response:
+        """CORS-preflight для внешнего UI: разрешаем только известные origin'ы."""
+        origin = _header(headers, "Origin") or ""
+        if origin.rstrip("/") not in self.allow_origins:
+            return 403, _v1_error("origin_not_allowed", f"origin {origin!r} is not allowed")
+        return (
+            204,
+            {},
+            {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, If-Match, Authorization, X-Agora-Api",
+                "Access-Control-Max-Age": "600",
+                "Vary": "Origin",
+            },
+        )
 
     async def _handle_v1(
         self,
@@ -1082,7 +1110,10 @@ def _cookie(headers: Mapping[str, str] | None, name: str) -> str | None:
     return None
 
 
-def _same_origin(headers: Mapping[str, str] | None) -> bool:
+def _same_origin(
+    headers: Mapping[str, str] | None,
+    allow_origins: frozenset[str] = frozenset(),
+) -> bool:
     """Не пришёл ли меняющий запрос с чужой страницы (ADR-0020, 5.7).
 
     Защита от CSRF для локального сервиса: браузер обязан прислать `Origin`
@@ -1093,7 +1124,7 @@ def _same_origin(headers: Mapping[str, str] | None) -> bool:
     origin = _header(headers, "Origin")
     if origin is not None:
         host = urlparse(origin).hostname
-        if host not in LOOPBACK_HOSTS:
+        if host not in LOOPBACK_HOSTS and origin.rstrip("/") not in allow_origins:
             return False
     site = _header(headers, "Sec-Fetch-Site")
     return site is None or site in {"same-origin", "same-site", "none"}

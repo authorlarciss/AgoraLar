@@ -798,3 +798,29 @@ def test_client_declares_api_version(server: tuple[int, Any]) -> None:
     status, reply, _ = request(port, "GET", "/api/v1", headers={"X-Agora-Api": "abc"})
     assert status == 400
     assert reply["error"]["code"] == "incompatible_api"
+
+
+def test_cors_preflight_only_for_allowed_origins(tmp_path: Path) -> None:
+    """ADR-0023 S2: внешний UI получает CORS, чужая страница — нет."""
+    import asyncio
+
+    from nu.gamma.public import HttpResolver
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+    api = HttpResolver().make_http_api(product, allow_origins=["http://127.0.0.1:5173"])
+
+    allowed = asyncio.run(
+        api.handle("OPTIONS", "/api/v1/objects", None, {"Origin": "http://127.0.0.1:5173"})
+    )
+    assert allowed[0] == 204
+    headers: dict[str, str] = dict(allowed[2]) if len(allowed) > 2 else {}
+    assert headers["Access-Control-Allow-Origin"] == "http://127.0.0.1:5173"
+    assert "DELETE" in headers["Access-Control-Allow-Methods"]
+
+    denied = asyncio.run(
+        api.handle("OPTIONS", "/api/v1/objects", None, {"Origin": "https://evil.example"})
+    )
+    assert denied[0] == 403
+    assert denied[1]["error"]["code"] == "origin_not_allowed"
