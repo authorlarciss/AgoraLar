@@ -824,3 +824,30 @@ def test_cors_preflight_only_for_allowed_origins(tmp_path: Path) -> None:
     )
     assert denied[0] == 403
     assert denied[1]["error"]["code"] == "origin_not_allowed"
+
+
+def test_external_ui_directory_is_served(tmp_path: Path) -> None:
+    """ADR-0023 S2: --ui отдаёт чужую сборку интерфейса и не выпускает из каталога."""
+    from nu.gamma.public import HttpResolver
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    ui = tmp_path / "ui"
+    (ui / "assets").mkdir(parents=True)
+    (ui / "index.html").write_text("<!doctype html><title>external</title>", encoding="utf-8")
+    (ui / "assets" / "app.js").write_text("console.log('ext')", encoding="utf-8")
+    (tmp_path / "secret.txt").write_text("nope", encoding="utf-8")
+
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+    api = HttpResolver().make_http_api(product, ui_dir=ui)
+
+    page = api.static_asset("/")
+    assert page is not None, "index.html внешнего UI отдаётся"
+    assert b"external" in page[0]
+
+    asset = api.static_asset("/assets/app.js")
+    assert asset is not None and asset[1].startswith("application/javascript")
+
+    assert api.static_asset("/../secret.txt") is None, "выход из каталога запрещён"
+    assert api.static_asset("/%2e%2e/secret.txt") is None
+    assert api.static_asset("/nope.js") is None

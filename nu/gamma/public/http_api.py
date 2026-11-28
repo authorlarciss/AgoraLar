@@ -86,8 +86,13 @@ STATIC_DIR = Path(__file__).parent / "static"
 STATIC_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".woff2": "font/woff2",
 }
 
 
@@ -104,9 +109,13 @@ class HttpApi:
         product: Product,
         token: str | None = None,
         allow_origins: Sequence[str] = (),
+        ui_dir: Path | None = None,
     ) -> None:
         self.product = product
         self.token = token or None
+        #: Внешний интерфейс (ADR-0023, S2): свой каталог сборки вместо
+        #: встроенной статики. `None` — встроенный клиент.
+        self.ui_dir = Path(ui_dir).resolve() if ui_dir is not None else None
         #: Чужие origin'ы, которым разрешено ходить в API (ADR-0023 S2):
         #: внешний UI на другом порту. Пусто — только loopback.
         self.allow_origins = frozenset(item.rstrip("/") for item in allow_origins)
@@ -222,10 +231,13 @@ class HttpApi:
     def static_asset(self, path: str) -> tuple[bytes, str] | None:
         """Файл интерфейса по пути; `None` — не статика.
 
-        Отдаём только известные имена из каталога статики: путь из запроса
-        не участвует в сборке имени файла, обход каталога невозможен.
+        Встроенный клиент отдаётся по белому списку имён: путь из запроса не
+        участвует в сборке имени. Внешний UI (`--ui`) — целый каталог, поэтому
+        путь проверяется на выход за его пределы.
         """
         route = path.split("?", 1)[0]
+        if self.ui_dir is not None:
+            return _external_asset(self.ui_dir, route)
         name = "index.html" if route in {"", "/"} else route.removeprefix("/static/")
         if route != "/" and not route.startswith("/static/"):
             return None
@@ -1096,6 +1108,21 @@ def _browser_request(headers: Mapping[str, str] | None) -> bool:
     не может — значит для таких запросов CSRF-правило неприменимо.
     """
     return _header(headers, "Origin") is not None or _header(headers, "Sec-Fetch-Site") is not None
+
+
+def _external_asset(root: Path, route: str) -> tuple[bytes, str] | None:
+    """Файл внешнего UI: путь не должен выходить за каталог сборки."""
+    stripped = route.lstrip("/")
+    name = f"{stripped}index.html" if not stripped or stripped.endswith("/") else stripped
+    if any(part in {"", ".", ".."} for part in Path(name).parts):
+        return None
+    target = (root / name).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        return None
+    content_type = STATIC_TYPES.get(target.suffix)
+    if content_type is None:
+        return None
+    return target.read_bytes(), content_type
 
 
 def _cookie(headers: Mapping[str, str] | None, name: str) -> str | None:

@@ -940,7 +940,15 @@ async def run(args: argparse.Namespace) -> int:
                 f"refusing to listen on {args.host} without auth: set --token or AGORALAR_TOKEN"
             )
         resolver = HttpResolver()
-        api = resolver.make_http_api(product, token=token, allow_origins=args.allow_origin)
+        ui_dir = Path(args.ui).expanduser() if args.ui else None
+        if ui_dir is not None and not (ui_dir / "index.html").is_file():
+            raise CliError(f"--ui: в {ui_dir} нет index.html")
+        api = resolver.make_http_api(
+            product,
+            token=token,
+            allow_origins=args.allow_origin,
+            ui_dir=ui_dir,
+        )
         resolver.serve(api, args.host, args.port)
         return 0
 
@@ -1130,6 +1138,11 @@ def build_parser() -> argparse.ArgumentParser:
     serve = subparsers.add_parser("serve", help="HTTP-интерфейс продукта")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument(
+        "--ui",
+        metavar="DIR",
+        help="каталог внешнего интерфейса вместо встроенного (ADR-0023)",
+    )
     serve.add_argument(
         "--allow-origin",
         action="append",

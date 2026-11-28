@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 from nu.gamma.public.http_api import HttpApi
 from nu.gamma.public.http_server import make_server, serve
@@ -36,12 +37,14 @@ class HttpResolver:
         product: Product,
         token: str | None = None,
         allow_origins: Sequence[str] = (),
+        ui_dir: Path | None = None,
     ) -> HttpApi:
         """Маршруты продукта (тестируются без сокетов); `token` включает auth.
 
         `allow_origins` — origin'ы внешнего UI: только они получают CORS.
+        `ui_dir` — каталог внешнего интерфейса вместо встроенной статики.
         """
-        return HttpApi(product, token=token, allow_origins=allow_origins)
+        return HttpApi(product, token=token, allow_origins=allow_origins, ui_dir=ui_dir)
 
     def make_http_server(
         self, api: HttpApi, host: str = "127.0.0.1", port: int = 8000
