@@ -43,12 +43,15 @@ from nu.psi.contracts.beta import (
     FacetPatch,
     JournalError,
     UnknownPluginError,
+    apply_setup,
     bulk_patch,
     entity_links,
     journaled_patch,
     list_objects,
     list_projects,
     make_entry,
+    preview_setup,
+    setup_state,
     store_stats,
     subgraph,
     undo_last,
@@ -259,6 +262,12 @@ class HttpApi:
             return await self._v1_undo()
         if head == "graph" and len(parts) == 1 and method == "GET":
             return await self._v1_graph(params)
+        if head == "setup" and len(parts) == 1 and method == "GET":
+            return self._v1_setup()
+        if head == "setup" and len(parts) == 2 and parts[1] == "preview" and method == "POST":
+            return await self._v1_setup_preview(body)
+        if head == "setup" and len(parts) == 2 and parts[1] == "apply" and method == "POST":
+            return await self._v1_setup_apply(body)
         if head == "recent" and len(parts) == 1 and method == "GET":
             return self._v1_recent()
         if head == "sources" and len(parts) == 1 and method == "GET":
@@ -500,6 +509,54 @@ class HttpApi:
             "truncated": window.truncated,
             "total": window.total,
         }
+
+    def _v1_setup(self) -> Response:
+        """Состояние мастера: нужен ли он и какие шаблоны есть.
+
+        Папка — та, что обслуживает сервер (`product.base`), а не присланная
+        клиентом: путь по HTTP не принимается (ADR-0020).
+        """
+        config_exists, templates = setup_state(self.product.base)
+        return 200, {
+            "base": str(self.product.base),
+            "needs_setup": not config_exists,
+            "templates": [
+                {"name": item.name, "summary": item.summary, "store": item.store}
+                for item in templates
+            ],
+        }
+
+    def _v1_setup_template(self, body: bytes | None) -> tuple[str | None, Response | None]:
+        try:
+            payload = _json(body)
+        except ValueError as error:
+            return None, (400, _v1_error("invalid_body", str(error)))
+        name = payload.get("template")
+        if not isinstance(name, str) or not name:
+            return None, (400, _v1_error("invalid_template", "template is required"))
+        return name, None
+
+    async def _v1_setup_preview(self, body: bytes | None) -> Response:
+        name, failure = self._v1_setup_template(body)
+        if failure is not None or name is None:
+            return failure or (400, _v1_error("invalid_template", "template is required"))
+        try:
+            view = await preview_setup(self.product.base, name, self.product.core.storage)
+        except ValueError as error:
+            return 400, _v1_error("unknown_template", str(error))
+        return 200, _setup_payload(view)
+
+    async def _v1_setup_apply(self, body: bytes | None) -> Response:
+        name, failure = self._v1_setup_template(body)
+        if failure is not None or name is None:
+            return failure or (400, _v1_error("invalid_template", "template is required"))
+        try:
+            view, errors = await apply_setup(self.product.base, name, self.product.core.storage)
+        except ValueError as error:
+            return 400, _v1_error("unknown_template", str(error))
+        if errors:
+            return 422, {"errors": [_dump(error) for error in errors]}
+        return 200, _setup_payload(view)
 
     def _v1_recent(self) -> Response:
         """Недавние проекты: только чтение.
@@ -925,6 +982,18 @@ class HttpApi:
         except RuntimeError as error:  # плагины бэкендов
             return 422, {"error": str(error)}
         return 200, json.loads(result.model_dump_json())
+
+
+def _setup_payload(view: Any) -> dict[str, Any]:
+    """Превью мастера в JSON: без доменных типов наружу."""
+    return {
+        "base": view.base,
+        "config_exists": view.config_exists,
+        "template": view.template,
+        "axes_to_add": list(view.axes_to_add),
+        "scalars_to_add": list(view.scalars_to_add),
+        "plugins": view.plugins,
+    }
 
 
 def _journal(product: Product, entry: Any) -> None:

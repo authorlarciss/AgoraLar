@@ -741,3 +741,44 @@ def test_recent_projects_endpoint(
     assert items["archive"]["exists"] is True
     assert items["gone"]["exists"] is False
     assert [item["name"] for item in reply["recent"]][0] == "gone", "свежий первым"
+
+
+def test_setup_wizard_previews_and_applies_template(
+    server: tuple[int, Any], tmp_path: Path
+) -> None:
+    """5.5: мастер работает с папкой сервера, конфиг пишет только apply."""
+    port, _ = server
+    status, reply, _ = request(port, "GET", "/api/v1/setup")
+    assert status == 200, reply
+    assert reply["needs_setup"] is True
+    assert {"video-archive", "obsidian-vault"} <= {item["name"] for item in reply["templates"]}
+
+    status, preview, _ = request(
+        port, "POST", "/api/v1/setup/preview", body={"template": "obsidian-vault"}
+    )
+    assert status == 200, preview
+    assert "folder" in preview["axes_to_add"]
+    assert preview["config_exists"] is False
+    assert not (tmp_path / "agoralar.toml").exists(), "preview ничего не пишет"
+
+    status, applied, _ = request(
+        port, "POST", "/api/v1/setup/apply", body={"template": "obsidian-vault"}
+    )
+    assert status == 200, applied
+    assert (tmp_path / "agoralar.toml").is_file()
+
+    _, schema, _ = request(port, "GET", "/api/v1/stats")
+    axes = {axis["name"] for axis in schema["axes"]}
+    assert "folder" in axes
+
+    status, again, _ = request(
+        port, "POST", "/api/v1/setup/apply", body={"template": "obsidian-vault"}
+    )
+    assert status == 200 and again["axes_to_add"] == [], "повторный apply ничего не добавляет"
+
+
+def test_setup_rejects_unknown_template(server: tuple[int, Any]) -> None:
+    port, _ = server
+    status, reply, _ = request(port, "POST", "/api/v1/setup/preview", body={"template": "ghost"})
+    assert status == 400
+    assert reply["error"]["code"] == "unknown_template"

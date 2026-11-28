@@ -40,6 +40,11 @@ from nu.beta.public.registry import PluginRegistry as PluginRegistry
 from nu.beta.public.registry import RegistryState as RegistryState
 from nu.beta.public.registry import UnknownPluginError as UnknownPluginError
 from nu.beta.public.registry import discover as discover
+from nu.beta.public.setup import SetupPreview as SetupPreview
+from nu.beta.public.setup import TemplateCard as TemplateCard
+from nu.beta.public.setup import apply_setup as apply_setup
+from nu.beta.public.setup import preview_setup as preview_setup
+from nu.beta.public.setup import setup_state as setup_state
 from nu.beta.public.stats import AxisStats as AxisStats
 from nu.beta.public.stats import ScalarStats as ScalarStats
 from nu.beta.public.stats import StoreStats as StoreStats
@@ -58,6 +63,11 @@ __all__ = [
     "BulkPatchResult",
     "GRAPH_LIMIT",
     "PROJECT_MARKER",
+    "SetupPreview",
+    "TemplateCard",
+    "apply_setup",
+    "preview_setup",
+    "setup_state",
     "PROJECT_CONFIG_NAME",
     "Project",
     "RecentProject",
