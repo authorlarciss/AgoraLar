@@ -28,6 +28,7 @@ desktop-qt = [
     { name = "qtpy" },
 ]
 dev = [
+    { name = "agoralar-extractor-ffprobe" },
     { name = "import-linter" },
     { name = "mypy" },
     { name = "pre-commit" },
@@ -40,6 +41,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "agoralar-analyzer-text", editable = "plugins/analyzer_text" },
+    { name = "agoralar-extractor-ffprobe", marker = "extra == 'dev'", editable = "plugins/extractor_ffprobe" },
     { name = "agoralar-source-filesystem", editable = "plugins/source_filesystem" },
     { name = "agoralar-source-http", editable = "plugins/source_http" },
     { name = "agoralar-source-markdown", editable = "plugins/source_markdown" },
@@ -71,6 +73,25 @@ source = { editable = "plugins/analyzer_text" }
 [package.metadata]
 requires-dist = [
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+]
+provides-extras = ["dev"]
+
+[[package]]
+name = "agoralar-extractor-ffprobe"
+version = "0.1.0"
+source = { editable = "plugins/extractor_ffprobe" }
+dependencies = [
+    { name = "axislar-contract" },
+    { name = "axislar-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "axislar-contract", specifier = ">=6,<7" },
+    { name = "axislar-core", specifier = ">=0.15,<1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },

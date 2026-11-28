@@ -258,15 +258,10 @@ def test_broken_store_file_is_reported(tmp_path: Path, capsys: pytest.CaptureFix
 def test_plugins_list_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli("plugins", "list", "--json") == 0
     payload = json.loads(capsys.readouterr().out)
-    assert {item["name"] for item in payload["available"]} == {
-        "filesystem",
-        "http",
-        "json",
-        "markdown",
-        "sql",
-        "sqlite",
-        "text",
-    }
+    names = {item["name"] for item in payload["available"]}
+    assert {"filesystem", "http", "json", "markdown", "sql", "sqlite", "text"} <= names
+    kinds = {item["name"]: item["kind"] for item in payload["available"]}
+    assert kinds["ffprobe"] == "extractor", "новый вид плагина виден в списке"
 
 
 def test_memory_store_is_default(capsys: pytest.CaptureFixture[str]) -> None:

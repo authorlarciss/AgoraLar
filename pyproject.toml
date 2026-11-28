@@ -34,6 +34,7 @@ agoralar-source-sql = { path = "plugins/source_sql", editable = true }
 agoralar-source-markdown = { path = "plugins/source_markdown", editable = true }
 agoralar-source-http = { path = "plugins/source_http", editable = true }
 agoralar-analyzer-text = { path = "plugins/analyzer_text", editable = true }
+agoralar-extractor-ffprobe = { path = "plugins/extractor_ffprobe", editable = true }
 
 [project.optional-dependencies]
 # Десктоп-оболочка (5.2): окно на системном webview. Необязательная: без неё
@@ -43,6 +44,9 @@ desktop = ["pywebview>=5.0"]
 # QtWebEngine может отрисовать пустое окно — тогда нужен GTK-путь (см. README).
 desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
 dev = [
+    # extractor-плагин — только для разработки: в поставку продукта не входит,
+    # но нужен, чтобы тесты и `agoralar extract` работали из репозитория.
+    "agoralar-extractor-ffprobe>=0.1,<0.2",
     "pre-commit>=3.6",
     "ruff>=0.6",
     "mypy>=1.10",

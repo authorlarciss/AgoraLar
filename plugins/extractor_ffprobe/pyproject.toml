@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agoralar-extractor-ffprobe"
+version = "0.1.0"
+description = "ffprobe как extractor: длительность, разрешение, кодек — в оси AxisLar"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13,<3.15"
+# Ядро нужно на импорте контрактов; диапазон следует релизам ядра (контракт 6).
+dependencies = ["axislar-core>=0.15,<1", "axislar-contract>=6,<7"]
+
+[project.entry-points."agoralar.extractor"]
+ffprobe = "agora_extractor_ffprobe:plugin"
+
+[project.urls]
+Source = "https://github.com/authorlarciss/AgoraLar/tree/HEAD/plugins/extractor_ffprobe"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agora_extractor_ffprobe*"]
