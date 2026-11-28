@@ -14,8 +14,14 @@ from __future__ import annotations
 
 from typing import Final
 
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
+
 #: Версия HTTP API (не версия продукта и не версия контракта ядра).
 API_VERSION: Final = "1"
+
+#: Заголовок, которым клиент объявляет свою версию API (ADR-0023, S3):
+#: несовместимый клиент получает внятный отказ, а не пустой экран.
+API_HEADER: Final = "X-Agora-Api"
 
 #: Маршруты v1: метод, шаблон пути, назначение.
 #: Шаблон в фигурных скобках — параметр пути; тесты подставляют заглушки.
@@ -43,4 +49,21 @@ ENDPOINTS: Final[tuple[tuple[str, str, str], ...]] = (
     ("GET", "/api/v1/artifacts/{hash}", "получить артефакт"),
 )
 
-__all__ = ["API_VERSION", "ENDPOINTS"]
+
+def accepts_api(declared: str) -> bool:
+    """Совместим ли объявленный клиентом диапазон с этой версией API.
+
+    Принимаем и «1», и «>=1,<2»: клиенту достаточно назвать мажорную версию.
+    """
+    text = declared.strip()
+    if not text:
+        return False
+    if text.isdigit():
+        return text == API_VERSION
+    try:
+        return SpecifierSet(text).contains(API_VERSION)
+    except InvalidSpecifier:
+        return False
+
+
+__all__ = ["API_HEADER", "API_VERSION", "ENDPOINTS", "accepts_api"]

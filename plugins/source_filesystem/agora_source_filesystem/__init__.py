@@ -146,6 +146,12 @@ class FilesystemSource(IEntitySource):
 #: Масштаб метки времени в зависимости от разрядности (мс/мкс/нс).
 _EPOCH_SCALE = {10: 1.0, 13: 1e3, 16: 1e6, 19: 1e9}
 
+#: Правдоподобный диапазон дат: 1990-01-01 … 2100-01-01.
+#: Разрядность ещё не означает «время»: 10-значное число в имени файла может
+#: быть чем угодно (в архиве владельца так появился 2194 год).
+PLAUSIBLE_FROM = 631_152_000.0
+PLAUSIBLE_TO = 4_102_444_800.0
+
 
 def epoch_to_seconds(epoch: str) -> float | None:
     """Привести метку времени из имени файла к секундам.
@@ -156,7 +162,10 @@ def epoch_to_seconds(epoch: str) -> float | None:
     scale = _EPOCH_SCALE.get(len(epoch))
     if scale is None:
         return None
-    return int(epoch) / scale
+    seconds = int(epoch) / scale
+    if not PLAUSIBLE_FROM <= seconds <= PLAUSIBLE_TO:
+        return None
+    return seconds
 
 
 def parse_filename(stem: str) -> tuple[str | None, float | None]:

@@ -38,7 +38,7 @@ from axislar_core.contracts import (
     tombstone_entity,
 )
 
-from nu.gamma.public.api_contract import API_VERSION, ENDPOINTS
+from nu.gamma.public.api_contract import API_HEADER, API_VERSION, ENDPOINTS, accepts_api
 from nu.psi.contracts.beta import (
     FacetPatch,
     JournalError,
@@ -136,6 +136,13 @@ class HttpApi:
             return 401, {"error": "unauthorized"}
 
         if route == "/api/v1" or route.startswith("/api/v1/"):
+            declared = _header(headers, API_HEADER)
+            if declared is not None and not accepts_api(declared):
+                return 400, _v1_error(
+                    "incompatible_api",
+                    f"клиент объявил API {declared!r}, сервер отдаёт v{API_VERSION}",
+                    api_version=API_VERSION,
+                )
             return await self._handle_v1(method, parts[2:], path.partition("?")[2], body, headers)
 
         if route == "/health" and method == "GET":

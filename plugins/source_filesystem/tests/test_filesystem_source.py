@@ -131,9 +131,11 @@ def test_parse_filename_variants() -> None:
     assert author == "gutsu"
     assert taken == pytest.approx(1738099584.068)
 
+    # 19-значный id соцсети похож на наносекунды, но даёт 2191 год:
+    # правдоподобие важнее разрядности, поэтому дата не материализуется.
     author, taken = parse_filename("Snaptik.app_6995811764617202945")
     assert author == "Snaptik.app"
-    assert taken == pytest.approx(6995811764.617)
+    assert taken is None
 
     assert parse_filename("plain-name") == (None, None)
 
@@ -156,3 +158,19 @@ def test_plugin_manifest() -> None:
 def test_create_requires_root_and_source_id(options: dict[str, str]) -> None:
     with pytest.raises(ValueError):
         create(options)
+
+
+def test_epoch_outside_plausible_range_is_ignored() -> None:
+    """10-значное число — не обязательно время: 7075073325 дало бы 2194 год."""
+    from agora_source_filesystem import epoch_to_seconds
+
+    assert epoch_to_seconds("1738099584") == 1738099584.0
+    assert epoch_to_seconds("1738099584068") == 1738099584.068
+    assert epoch_to_seconds("7075073325") is None
+    assert epoch_to_seconds("1") is None, "слишком короткое — не время"
+
+
+def test_parse_filename_drops_implausible_timestamp() -> None:
+    author, taken = parse_filename("someone_7075073325")
+    assert author == "someone"
+    assert taken is None, "неправдоподобная дата не материализуется"

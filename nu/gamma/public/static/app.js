@@ -33,8 +33,14 @@ function showError(target, message) {
   target.append(p);
 }
 
+//: Версия API, с которой работает этот интерфейс (ADR-0023): сервер отвечает
+//: внятной ошибкой, если клиент несовместим, а не пустым экраном.
+const API_VERSION = '1';
+
 async function api(path) {
-  const response = await fetch(path, { headers: { Accept: 'application/json' } });
+  const response = await fetch(path, {
+    headers: { Accept: 'application/json', 'X-Agora-Api': API_VERSION },
+  });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = payload.error || {};

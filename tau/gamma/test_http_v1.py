@@ -782,3 +782,19 @@ def test_setup_rejects_unknown_template(server: tuple[int, Any]) -> None:
     status, reply, _ = request(port, "POST", "/api/v1/setup/preview", body={"template": "ghost"})
     assert status == 400
     assert reply["error"]["code"] == "unknown_template"
+
+
+def test_client_declares_api_version(server: tuple[int, Any]) -> None:
+    """ADR-0023 S3: несовместимый клиент получает отказ с объяснением."""
+    port, _ = server
+    assert request(port, "GET", "/api/v1", headers={"X-Agora-Api": "1"})[0] == 200
+    assert request(port, "GET", "/api/v1", headers={"X-Agora-Api": ">=1,<2"})[0] == 200
+
+    status, reply, _ = request(port, "GET", "/api/v1", headers={"X-Agora-Api": "2"})
+    assert status == 400
+    assert reply["error"]["code"] == "incompatible_api"
+    assert reply["error"]["api_version"] == "1"
+
+    status, reply, _ = request(port, "GET", "/api/v1", headers={"X-Agora-Api": "abc"})
+    assert status == 400
+    assert reply["error"]["code"] == "incompatible_api"
