@@ -7,6 +7,21 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.40.0] - 2026-11-28
+
+### Added
+
+- **Образ для серверного сценария (5.3)**: по тегу собирается
+  `ghcr.io/authorlarciss/agoralar:<версия>` и `:latest` — установка из PyPI,
+  как у пользователя, с повторами на лаг индекса. Job `image` идёт после
+  `publish` и заканчивается smoke-проверкой: `docker run` + `/health`.
+- Локальная воспроизводимая сборка без сети переехала в `Dockerfile.wheels`
+  (`make docker-context docker-build`); корневой `Dockerfile` теперь про PyPI.
+
+### Notes
+
+- `AGORALAR_TOKEN` обязателен: без токена сервис отказывается слушать `0.0.0.0`.
+
 ## [0.39.0] - 2026-11-28
 
 ### Added
