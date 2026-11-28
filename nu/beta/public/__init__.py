@@ -1,6 +1,11 @@
 """Публичный API модуля beta продукта: реестр плагинов и состояние sync."""
 
 from nu.beta.public.analyzers import IAnalyzer as IAnalyzer
+from nu.beta.public.artifacts import GcPlan as GcPlan
+from nu.beta.public.artifacts import apply_artifact_gc as apply_artifact_gc
+from nu.beta.public.artifacts import objects_with_artifact as objects_with_artifact
+from nu.beta.public.artifacts import plan_artifact_gc as plan_artifact_gc
+from nu.beta.public.artifacts import referenced_hashes as referenced_hashes
 from nu.beta.public.extractors import ExtractResult as ExtractResult
 from nu.beta.public.extractors import IExtractor as IExtractor
 from nu.beta.public.extractors import extract_facts as extract_facts
@@ -65,6 +70,11 @@ __all__ = [
     "AxisStats",
     "BulkPatchResult",
     "GRAPH_LIMIT",
+    "GcPlan",
+    "apply_artifact_gc",
+    "objects_with_artifact",
+    "plan_artifact_gc",
+    "referenced_hashes",
     "ExtractResult",
     "IExtractor",
     "IExtractor",

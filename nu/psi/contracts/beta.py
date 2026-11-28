@@ -8,6 +8,7 @@ from nu.beta.public import AxisStats as AxisStats
 from nu.beta.public import BulkPatchResult as BulkPatchResult
 from nu.beta.public import ExtractResult as ExtractResult
 from nu.beta.public import FacetPatch as FacetPatch
+from nu.beta.public import GcPlan as GcPlan
 from nu.beta.public import GraphEdge as GraphEdge
 from nu.beta.public import GraphNode as GraphNode
 from nu.beta.public import IAnalyzer as IAnalyzer
@@ -26,6 +27,7 @@ from nu.beta.public import Subgraph as Subgraph
 from nu.beta.public import SyncState as SyncState
 from nu.beta.public import SyncStateError as SyncStateError
 from nu.beta.public import UnknownPluginError as UnknownPluginError
+from nu.beta.public import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import apply_setup as apply_setup
 from nu.beta.public import bulk_patch as bulk_patch
@@ -40,9 +42,12 @@ from nu.beta.public import list_projects as list_projects
 from nu.beta.public import load_recent as load_recent
 from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
+from nu.beta.public import objects_with_artifact as objects_with_artifact
+from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import preview_setup as preview_setup
 from nu.beta.public import recent_path as recent_path
 from nu.beta.public import record_sync as record_sync
+from nu.beta.public import referenced_hashes as referenced_hashes
 from nu.beta.public import remember_project as remember_project
 from nu.beta.public import save_state as save_state
 from nu.beta.public import setup_state as setup_state
@@ -64,6 +69,7 @@ __all__ = [
     "JournalEntry",
     "JournalError",
     "ExtractResult",
+    "GcPlan",
     "FacetPatch",
     "IExtractor",
     "PROJECT_MARKER",
@@ -78,7 +84,11 @@ __all__ = [
     "entity_links",
     "extract_facts",
     "apply_setup",
+    "apply_artifact_gc",
     "inspect_project",
+    "objects_with_artifact",
+    "plan_artifact_gc",
+    "referenced_hashes",
     "preview_setup",
     "setup_state",
     "list_projects",
