@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
-## [0.55.1] - 2026-12-04
+## [0.55.1] - 2026-11-29
 
 ### Fixed
 
@@ -16,7 +16,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Проект в реестре считается готовым (`has_config: true`): конфиг в архиве
   больше не нужен.
 
-## [0.55.0] - 2026-12-04
+## [0.55.0] - 2026-11-29
 
 ### Added
 
@@ -27,7 +27,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Тест на связку реестр → serve: store, base и опции источника берутся из
   записи проекта.
 
-## [0.54.1] - 2026-12-04
+## [0.54.1] - 2026-11-29
 
 ### Fixed
 
@@ -35,7 +35,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   дороге в `make_http_api`, и `/api/v1/pair` отвечал `pairing_disabled`.
   Найдено сквозным запуском shell против реального middleware.
 
-## [0.54.0] - 2026-12-04
+## [0.54.0] - 2026-11-29
 
 ### Added
 
@@ -43,7 +43,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   оболочки (ADR-0028). Обычная строка с URL остаётся по умолчанию.
 - Поддержано в `HttpResolver.serve` (`ready_json=True`).
 
-## [0.53.0] - 2026-12-04
+## [0.53.0] - 2026-11-29
 
 ### Added
 
@@ -56,7 +56,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   `DELETE ...?delete_data=true`; пути и данные — из ADR-0029.
 - Тесты pairing и HTTP-реестра.
 
-## [0.52.0] - 2026-12-04
+## [0.52.0] - 2026-11-29
 
 ### Added
 
@@ -69,7 +69,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - XDG-каталоги с переопределением `AGORALAR_DATA_HOME/CONFIG_HOME/CACHE_HOME`
   для тестов и оболочки; настройки приложения в `meta` реестра.
 
-## [0.51.0] - 2026-12-04
+## [0.51.0] - 2026-11-29
 
 ### Changed
 
@@ -81,7 +81,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Автопоиск через entry points работает как раньше: `analyze --analyzer
   hashing|image` и `similar --embedder hashing` находят плагины сами.
 
-## [0.50.0] - 2026-12-04
+## [0.50.0] - 2026-11-29
 
 ### Changed
 
@@ -93,7 +93,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `agoralar[ui]` и `agoralar[desktop]` независимы: статика и окно ставятся
   по отдельности.
 
-## [0.49.0] - 2026-12-04
+## [0.49.0] - 2026-11-29
 
 ### Added
 
@@ -103,7 +103,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Если браузер не удалось запустить, печатается URL и предупреждение, а
   сервер продолжает работать.
 
-## [0.48.0] - 2026-12-04
+## [0.48.0] - 2026-11-29
 
 ### Added
 
@@ -115,7 +115,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Выбор UI виден в логе и в `/health`/`/api/v1/status` (`ui.description`).
 - Extra `agoralar[ui]` ставит `agoralar-ui>=0.2,<1`.
 
-## [0.47.1] - 2026-12-04
+## [0.47.1] - 2026-11-29
 
 ### Changed
 
@@ -125,7 +125,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   репозитория удалён.
 - README и ADR-0023 S4 описывают установку из PyPI и внешний origin.
 
-## [0.47.0] - 2026-12-04
+## [0.47.0] - 2026-11-29
 
 ### Changed
 
@@ -139,7 +139,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   `--ui` печатается предупреждение. Копии в колесе синхронизируются
   `make ui-sync`, расхождение ловит тест.
 
-## [0.46.1] - 2026-12-03
+## [0.46.1] - 2026-11-29
 
 ### Tests
 
@@ -151,7 +151,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   patch-цели, sync/setup/jobs/undo, `analyze` с плохим результатом), внешний
   UI-каталог.
 
-## [0.46.0] - 2026-12-02
+## [0.46.0] - 2026-11-29
 
 ### Added
 
@@ -167,7 +167,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Use-case `analyze_entity` в beta: одна последовательность «вход → проверка
   типа → артефакт → ссылка с провенансом»; CLI `analyze` теперь вызывает её.
 
-## [0.45.0] - 2026-12-01
+## [0.45.0] - 2026-11-29
 
 ### Added
 
@@ -179,7 +179,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   что нужен extra, а не отдаёт пустой результат. Pillow добавлен в dev-extra,
   поэтому тесты и CI покрывают превью.
 
-## [0.44.0] - 2026-11-30
+## [0.44.0] - 2026-11-29
 
 ### Added
 
@@ -195,7 +195,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Контракт анализатора заработал для эмбеддингов: `analyze --analyzer hashing
   --input-role body` пишет роль `embedding` с провенансом `hashing@1`.
 
-## [0.43.0] - 2026-11-30
+## [0.43.0] - 2026-11-29
 
 ### Added
 
