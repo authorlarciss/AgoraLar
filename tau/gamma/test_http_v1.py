@@ -987,3 +987,56 @@ def test_analyze_endpoint_writes_preview(server: tuple[int, Any]) -> None:
     assert status == 200 and headers["Content-Type"] == "image/png"
     with Image.open(BytesIO(data)) as preview:
         assert preview.size == (120, 60)
+
+
+def test_analyze_endpoint_validation(server: tuple[int, Any]) -> None:
+    port, _api = server
+    cases: tuple[tuple[dict[str, object], str], ...] = (
+        ({}, "analyzer is required"),
+        ({"analyzer": "image"}, "input_role is required"),
+        ({"analyzer": "image", "input_role": "body", "output_role": 5}, "output_role"),
+    )
+    for body, message in cases:
+        status, _headers, raw = _call(port, "POST", "/api/v1/objects/x/analyze", body)
+        assert status == 400 and message in raw.decode()
+
+
+def test_analyze_endpoint_rejects_unknown_and_non_analyzer(server: tuple[int, Any]) -> None:
+    port, _api = server
+    status, _headers, raw = _call(
+        port,
+        "POST",
+        "/api/v1/objects/n1/analyze",
+        {"analyzer": "missing", "input_role": "body"},
+    )
+    assert status == 404 and b"unknown_plugin" in raw
+
+    status, _headers, raw = _call(
+        port,
+        "POST",
+        "/api/v1/objects/n1/analyze",
+        {"analyzer": "json", "input_role": "body"},
+    )
+    assert status == 400 and b"not_analyzer" in raw
+
+
+def test_analyze_endpoint_reports_statuses(server: tuple[int, Any]) -> None:
+    port, _api = server
+    status, _headers, raw = _call(
+        port, "POST", "/api/v1/objects/n1/analyze", {"analyzer": "image", "input_role": "body"}
+    )
+    assert status == 200 and json.loads(raw)["status"] == "missing_input"
+
+
+def test_artifact_raw_for_adopted_metadata_is_404(server: tuple[int, Any]) -> None:
+    port, api = server
+    from axislar_core.contracts import ArtifactRef
+
+    adopted = ArtifactRef(content_hash="c" * 64, media_type="image/png", size=10)
+
+    async def seed() -> None:
+        assert await api.product.core.adopt_artifact(adopted) == []
+
+    asyncio.run(seed())
+    status, _headers, raw = _call(port, "GET", f"/api/v1/artifacts/{'c' * 64}/raw")
+    assert status == 404 and b"no bytes" in raw
