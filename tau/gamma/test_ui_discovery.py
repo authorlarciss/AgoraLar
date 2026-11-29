@@ -188,23 +188,17 @@ def test_serve_falls_back_when_ui_incompatible(
     assert captured["ui_dir"] is None
 
 
-def test_should_open_browser_defaults_to_interactive_loopback() -> None:
+def test_browser_is_opt_in_only() -> None:
     import argparse
 
     from nu.gamma._internal.cli import should_open_browser
 
     args = argparse.Namespace(host="127.0.0.1")
-    assert should_open_browser(args, interactive=True)
+    assert not should_open_browser(args, interactive=True)
     assert not should_open_browser(args, interactive=False)
-
-    external = argparse.Namespace(host="0.0.0.0")
-    assert not should_open_browser(external, interactive=True)
 
     forced = argparse.Namespace(host="0.0.0.0", open=True)
     assert should_open_browser(forced, interactive=False)
-
-    disabled = argparse.Namespace(host="127.0.0.1", no_open=True)
-    assert not should_open_browser(disabled, interactive=True)
 
 
 def test_serve_open_flags_reach_transport(

@@ -18,6 +18,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from nu.gamma.public.http_api import HttpApi
+from nu.gamma.public.ui import describe_ui, resolve_ui
 from nu.psi.contracts.gamma import HttpResolver
 from nu.psi.product import Product
 
@@ -88,7 +89,13 @@ def run_desktop(
     видно, работает ли сам UI, когда webview показывает пустоту (частый
     случай на Wayland и при проблемах QtWebEngine).
     """
-    api = HttpResolver().make_http_api(product)
+    choice = resolve_ui(None)
+    print(f"ui: {describe_ui(choice)}", flush=True)
+    api = HttpResolver().make_http_api(
+        product,
+        ui_dir=choice.path if choice.usable else None,
+        ui_description=describe_ui(choice),
+    )
     api.start_autosync()
     if browser:
         _serve(api, host, port, open_browser=True)

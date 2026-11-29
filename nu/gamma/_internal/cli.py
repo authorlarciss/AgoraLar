@@ -587,16 +587,13 @@ def serve_token(args: argparse.Namespace) -> str | None:
 def should_open_browser(args: argparse.Namespace, *, interactive: bool | None = None) -> bool:
     """Открывать ли браузер после старта сервера.
 
-    По умолчанию — да, но только в интерактивном терминале и на loopback:
-    в CI и в скриптах браузер не нужен. `--open` форсирует, `--no-open`
-    выключает.
+    Браузер — не основной UI: нативное окно даёт `agoralar desktop`. Здесь
+    только явный `--open` (диагностика и серверные сценарии); по умолчанию
+    сервер просто работает. `interactive` оставлен для совместимости тестов
+    и намеренно ни на что не влияет.
     """
-    if getattr(args, "no_open", False):
-        return False
-    if getattr(args, "open", False):
-        return True
-    is_tty = sys.stdout.isatty() if interactive is None else interactive
-    return is_tty and is_loopback(args.host)
+    del interactive
+    return bool(getattr(args, "open", False))
 
 
 def is_loopback(host: str) -> bool:
@@ -823,14 +820,11 @@ async def run(args: argparse.Namespace) -> int:
         if args.no_serve:
             return 0
         # Дальше — обычный serve, но с конфигом выбранной папки.
-        args.command = "serve"
+        # «Открыть папку» — это окно оболочки, а не браузер.
+        args.command = "desktop"
         args.config = config_path
-        args.host = "127.0.0.1"
-        args.token = None
-        args.allow_origin = []
-        args.ui = None
-        args.open = True
-        args.no_open = False
+        args.port = args.port
+        args.browser = False
 
     if args.command == "init":
         return await run_init(args)

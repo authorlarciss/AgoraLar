@@ -188,3 +188,34 @@ def test_sigint_handler_destroys_window_and_stops_server(
     handler = handlers[signal_module.SIGINT]
     handler(signal_module.SIGINT, None)
     assert destroyed.wait(timeout=2), "обработчик SIGINT закрывает окно"
+
+
+def test_desktop_uses_installed_ui(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_webview: dict[str, Any]
+) -> None:
+    """Оболочка находит установленный UI так же, как serve (ADR-0025)."""
+    from nu.gamma.public.ui import UIInfo
+
+    ui_root = tmp_path / "ui"
+    ui_root.mkdir()
+    (ui_root / "index.html").write_text("ui", encoding="utf-8")
+    captured: dict[str, Any] = {}
+
+    class Resolver:
+        def make_http_api(self, product: object, **kwargs: Any) -> object:
+            captured.update(kwargs)
+            return types.SimpleNamespace(start_autosync=lambda: None)
+
+    monkeypatch.setattr(
+        desktop,
+        "resolve_ui",
+        lambda explicit=None: UIInfo(source="installed", path=ui_root, version="0.2.0"),
+    )
+    monkeypatch.setattr(desktop, "HttpResolver", Resolver)
+    monkeypatch.setattr(desktop, "webview_server", lambda api, host, port: FakeServer(4322))
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+
+    desktop.run_desktop(product)
+
+    assert captured["ui_dir"] == ui_root
+    assert "installed agoralar-ui 0.2.0" in captured["ui_description"]
