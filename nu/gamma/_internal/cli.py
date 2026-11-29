@@ -11,28 +11,16 @@ import asyncio
 import json
 import sys
 from collections.abc import Sequence
-from dataclasses import replace
 from pathlib import Path
 
 from axislar_core.contracts import (
-    ActionKind,
     AxisDefinition,
     AxisKind,
-    DomainError,
     EntityId,
-    ErrorCode,
     IReferenceIndex,
-    IStorageEngine,
     Query,
-    QueryResult,
     ScalarDefinition,
     StorageQueryError,
-    StorageSchema,
-    SyncPlan,
-    SyncPolicy,
-    apply_plan,
-    collect_dangling,
-    plan_sync,
 )
 
 from nu.gamma._internal.commands.analysis import (
@@ -95,6 +83,36 @@ from nu.gamma._internal.commands.common import (
 from nu.gamma._internal.commands.common import (
     source_root_from_config as source_root_from_config,
 )
+from nu.gamma._internal.commands.config import (
+    render_config_state as render_config_state,
+)
+from nu.gamma._internal.commands.config import (
+    render_plugins as render_plugins,
+)
+from nu.gamma._internal.commands.config import (
+    render_result as render_result,
+)
+from nu.gamma._internal.commands.config import (
+    render_schema as render_schema,
+)
+from nu.gamma._internal.commands.config import (
+    use_store as use_store,
+)
+from nu.gamma._internal.commands.init import (
+    run_init as run_init,
+)
+from nu.gamma._internal.commands.patch import (
+    build_patches as build_patches,
+)
+from nu.gamma._internal.commands.patch import (
+    run_patch as run_patch,
+)
+from nu.gamma._internal.commands.patch import (
+    run_undo as run_undo,
+)
+from nu.gamma._internal.commands.project import (
+    _open_project as _open_project,
+)
 from nu.gamma._internal.commands.serve import (
     is_loopback as is_loopback,
 )
@@ -107,41 +125,40 @@ from nu.gamma._internal.commands.serve import (
 from nu.gamma._internal.commands.serve import (
     warn_builtin_ui as warn_builtin_ui,
 )
+from nu.gamma._internal.commands.sync import (
+    _state_file as _state_file,
+)
+from nu.gamma._internal.commands.sync import (
+    _sync_once as _sync_once,
+)
+from nu.gamma._internal.commands.sync import (
+    _sync_options as _sync_options,
+)
+from nu.gamma._internal.commands.sync import (
+    _warn_dangling as _warn_dangling,
+)
+from nu.gamma._internal.commands.sync import (
+    run_sync as run_sync,
+)
+from nu.gamma._internal.commands.sync import (
+    run_watch as run_watch,
+)
 from nu.gamma._internal.export import (
     ExportError,
     apply_export,
     plan_export,
     render_plan,
 )
-from nu.psi.contracts.alpha import BUILTIN_STORE, Config
 from nu.psi.contracts.beta import (
-    FacetPatch,
-    JournalError,
-    PluginRegistry,
-    SyncState,
     UnknownPluginError,
-    journaled_patch,
-    load_state,
     make_entry,
-    record_sync,
-    save_state,
-    state_path_for,
-    sync_now,
-    undo_last,
 )
 from nu.psi.contracts.iota import (
-    DEFAULT_CONFIG_NAME,
     ConfigError,
     ParseError,
-    available_templates,
-    find_config,
-    load_config,
-    load_template,
     parse_filter,
-    save_config,
 )
-from nu.psi.contracts.mu import KERNEL_CONTRACT_VERSION
-from nu.psi.product import Product, build_product
+from nu.psi.product import build_product
 
 #: Размер куска при потоковой отдаче артефакта в CLI.
 CLI_STREAM_CHUNK = 1 << 20
@@ -150,371 +167,10 @@ CLI_STREAM_CHUNK = 1 << 20
 # ------------------------------------------------------------------ разбор
 
 
-def _sync_options(args: argparse.Namespace, config: Config) -> dict[str, object]:
-    """Настройки источника: секция конфига, аргументы CLI, затем `--option`.
-
-    Плагин-источник сам знает свои параметры (файловое дерево, DSN, URL),
-    поэтому продукт не перечисляет их: конфиг даёт базу, явные флаги её
-    уточняют, `--option` перекрывает всё.
-    """
-    options: dict[str, object] = config.source_options_for(args.source)
-    if args.root is not None:
-        options["root"] = str(args.root)
-    if args.source_id is not None:
-        options["source_id"] = args.source_id
-    if args.levels:
-        options["levels"] = [part.strip() for part in args.levels.split(",") if part.strip()]
-    if args.code:
-        codes: dict[str, str] = {}
-        for item in args.code:
-            code, separator, section = item.partition("=")
-            if not separator:
-                raise CliError(f"bad --code {item!r}, expected CODE=section")
-            codes[code] = section
-        options["codes"] = codes
-    options.update(parse_options(args.option))
-    return options
-
-
-def _state_file(args: argparse.Namespace) -> Path:
-    return args.state_file or state_path_for(Path.cwd())
-
-
-async def _sync_once(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Один прогон: план, отчёт, применение и запись истории."""
-    manifest = product.registry.get(args.source)
-    options = _sync_options(args, config)
-    source = manifest.factory(options)
-
-    from axislar_core.contracts import IEntitySource
-
-    if not isinstance(source, IEntitySource):
-        raise CliError(f"plugin {args.source!r} is not an entity source")
-
-    source_id = str(options.get("source_id", ""))
-    scanned = [entity async for entity in source.scan()]
-    storage = product.core.storage
-    existing = await storage.list_entities(include_deleted=True)
-    policy = SyncPolicy(source_id=source_id, complete=not args.incomplete)
-    plan = plan_sync(scanned, existing, policy)
-
-    state_path = _state_file(args)
-    history = load_state(state_path)
-    previous = history.get(source_id)
-
-    counts = plan.kinds()
-    summary = (
-        ", ".join(f"{kind}={count}" for kind, count in sorted(counts.items())) or "нет изменений"
-    )
-    print(f"source: {source.describe()}")
-    print(f"[{sync_now().isoformat(timespec='seconds')}] scanned: {len(scanned)}; plan: {summary}")
-    if previous is not None:
-        print(f"previous: {previous.describe()}")
-    for conflict in plan.conflicts:
-        print(f"conflict: {conflict.reason} ({conflict.key})", file=sys.stderr)
-    for warning in getattr(source, "warnings", ()):
-        print(f"warning: {warning}", file=sys.stderr)
-
-    if not args.apply:
-        print("dry run: use --apply to write changes")
-        return 0
-
-    applied = await apply_plan(storage, plan)
-    await _warn_dangling(storage, plan)
-    record = SyncState(
-        source_id=source_id,
-        last_run_at=sync_now(),
-        scanned=len(scanned),
-        counts=counts,
-        conflicts=len(plan.conflicts),
-    )
-    save_state(state_path, record_sync(history, record))
-    print(f"applied: {applied}; state: {state_path}")
-    return 0
-
-
-async def _warn_dangling(storage: IStorageEngine, plan: SyncPlan) -> None:
-    """Предупредить, если tombstone из источника оставил висячие ссылки.
-
-    Синхронизация политику удаления не проходит (ADR-0025 ядра): источник —
-    владелец фактов, и запрет остановил бы её навсегда. Но молчать нельзя:
-    висячая ссылка видна только в карточке и графе, то есть поздно.
-    """
-    tombstoned = tuple(
-        action.entity.id for action in plan.actions if action.kind == ActionKind.TOMBSTONE
-    )
-    if not tombstoned:
-        return
-    dangling = await collect_dangling(storage, tombstoned)
-    for item in dangling:
-        axes = ", ".join(sorted({link.axis for link in item.links}))
-        print(
-            f"warning: {item.target} удалён, но на него ссылаются "
-            f"{len(item.links)} ссылок ({axes}) — ссылки стали висячими",
-            file=sys.stderr,
-        )
-
-
-async def run_sync(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Один прогон синхронизации."""
-    return await _sync_once(args, product, config)
-
-
-async def run_watch(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Периодическая синхронизация: N прогонов (0 — бесконечно)."""
-    iteration = 0
-    while True:
-        code = await _sync_once(args, product, config)
-        if code != 0:
-            return code
-        iteration += 1
-        if args.iterations and iteration >= args.iterations:
-            return 0
-        await asyncio.sleep(args.interval)
-
-
 # ------------------------------------------------------------------- печать
 
 
-def render_schema(schema: StorageSchema, as_json: bool) -> str:
-    if as_json:
-        return schema.model_dump_json(indent=2)
-    if not schema.axes and not schema.scalars:
-        return "<пустая схема>"
-    lines = [
-        f"axis {axis.name}: {axis.kind.value}"
-        f"{' multi' if axis.multi else ''}"
-        f"{f' target={axis.target}' if axis.target else ''}"
-        f"{f' strict={list(axis.values)}' if axis.strict else ''}"
-        for axis in schema.axes
-    ]
-    lines += [
-        f"scalar {scalar.name}{' searchable' if scalar.searchable else ''}"
-        for scalar in schema.scalars
-    ]
-    return "\n".join(lines)
-
-
-def render_result(result: QueryResult, as_json: bool) -> str:
-    if as_json:
-        return result.model_dump_json(indent=2)
-    ids = "\n".join(str(entity_id) for entity_id in result.ids)
-    header = f"# total={result.total} limit={result.limit} offset={result.offset}"
-    return f"{header}\n{ids}".rstrip()
-
-
-def render_plugins(product: Product, as_json: bool) -> str:
-    available = [manifest.describe() for manifest in product.registry.available]
-    rejected = [item.describe() for item in product.registry.rejected]
-    if as_json:
-        return json.dumps(
-            {
-                "available": [
-                    {
-                        "name": manifest.name,
-                        "kind": manifest.kind.value,
-                        "requires_contract": manifest.requires_contract,
-                    }
-                    for manifest in product.registry.available
-                ],
-                "rejected": [
-                    {"name": item.name, "kind": item.kind, "reason": item.reason}
-                    for item in product.registry.rejected
-                ],
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    lines = [f"available: {', '.join(available) or '<нет>'}"]
-    lines += [f"rejected: {item}" for item in rejected]
-    return "\n".join(lines)
-
-
 # ------------------------------------------------------------------ команды
-
-
-def render_config_state(config: Config, path: Path | None) -> str:
-    """Человекочитаемое состояние конфига."""
-    source = str(path or find_config() or "<нет файла: значения по умолчанию>")
-    lines = [f"config: {source}", f"store: {config.store}"]
-    if config.data is not None:
-        lines.append(f"data: {config.data}")
-    for name, section in sorted(config.plugins.items()):
-        pairs = ", ".join(f"{key}={value}" for key, value in sorted(section.items()))
-        lines.append(f"plugins.{name}: {pairs or '<пусто>'}")
-    return "\n".join(lines)
-
-
-def use_store(args: argparse.Namespace, config: Config) -> int:
-    """Записать выбранное хранилище в конфиг, проверив его в реестре."""
-    name: str = args.name
-    if name != BUILTIN_STORE:
-        registry = PluginRegistry(core_contract=KERNEL_CONTRACT_VERSION)
-        registry.get(name)
-
-    target = args.config or find_config() or Path.cwd() / DEFAULT_CONFIG_NAME
-    updated = replace(config, store=name, data=args.store_data or config.data)
-    save_config(updated, target)
-    print(f"store {name} -> {target}")
-    return 0
-
-
-def build_patches(args: argparse.Namespace) -> list[FacetPatch]:
-    """Операции из аргументов `patch`: set/add/unset."""
-    patches: list[FacetPatch] = []
-    for token in args.set:
-        axis, _, raw = token.partition("=")
-        patches.append(FacetPatch(axis=axis, mode="set", values=tuple(_split_values(raw))))
-    for token in args.add:
-        axis, _, raw = token.partition("=")
-        patches.append(FacetPatch(axis=axis, mode="add", values=tuple(_split_values(raw))))
-    for axis in args.unset:
-        patches.append(FacetPatch(axis=axis, mode="unset"))
-    if not patches:
-        raise CliError("нужен хотя бы один из --set, --add, --unset")
-    return patches
-
-
-async def run_patch(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Массовая правка: dry-run по умолчанию, журнал — только на `--apply`."""
-    patches = build_patches(args)
-    query = Query(all=tuple(parse_filter(token) for token in args.filter))
-    result = await product.core.query(query)
-    if not result.ids:
-        print("ничего не найдено")
-        return 0
-    print(f"объектов под фильтром: {result.total}")
-
-    if not args.apply:
-        print("dry-run: ничего не записано (--apply, чтобы применить)")
-        return 0
-
-    outcome = await journaled_patch(
-        product.core.storage,
-        journal_for(config),
-        result.ids,
-        patches,
-        force=args.force,
-    )
-    print(f"изменено: {len(outcome.changed)}, конфликтов: {len(outcome.conflicts)}")
-    if outcome.skipped:
-        axes = sorted({axis for _, axis in outcome.skipped})
-        print(
-            "пропущено (фасет принадлежит источнику): "
-            + ", ".join(axes)
-            + " · перезаписать можно с --force"
-        )
-    for conflict in outcome.conflicts[:10]:
-        print(f"  конфликт: {conflict}")
-    if outcome.errors and not outcome.changed:
-        print_errors(list(outcome.errors))
-        return 2
-    return 0
-
-
-async def run_undo(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Откат последних журнальных правок."""
-    journal = journal_for(config)
-    done = 0
-    for _ in range(max(1, args.steps)):
-        try:
-            entry = await undo_last(product.core.storage, journal)
-        except JournalError as error:
-            print(f"error: {error}", file=sys.stderr)
-            return 2
-        if entry is None:
-            break
-        done += 1
-        print(f"отменено: {entry.kind} {entry.entity_id}")
-    if not done:
-        print("журнал пуст — откатывать нечего")
-        return 0
-    print(f"откачено записей: {done}")
-    return 0
-
-
-async def run_init(args: argparse.Namespace) -> int:
-    """Создать конфиг и схему из шаблона (ROADMAP §1).
-
-    Шаблон не создаёт объектов: только `agoralar.toml` и оси/скаляры в
-    хранилище. Оси неизменяемы (DOMAIN A4), поэтому повторный запуск умеет
-    только добавлять недостающие — существующие пропускаются с сообщением.
-    """
-    if args.list_templates:
-        for template in available_templates():
-            print(template.describe())
-        return 0
-    if not args.template:
-        print("error: нужен --template (список: agoralar init --list)", file=sys.stderr)
-        return 2
-
-    template = load_template(args.template)
-    target = args.config or Path.cwd() / DEFAULT_CONFIG_NAME
-    if target.exists() and not args.force:
-        print(
-            f"error: {target} уже существует; --force добавит недостающие оси",
-            file=sys.stderr,
-        )
-        return 2
-    if not target.exists():
-        save_config(
-            Config(store=template.store, plugins=dict(template.plugins)),
-            target,
-        )
-        print(f"config {target} created from template {template.name}")
-
-    config = load_config(target)
-    product = build_product(config=config)
-    added: list[str] = []
-    skipped: list[str] = []
-    problems: list[DomainError] = []
-
-    for axis in template.axes:
-        errors = await product.core.add_axis(axis)
-        if not errors:
-            added.append(f"axis {axis.name}")
-        elif all(error.code is ErrorCode.DUPLICATE_AXIS for error in errors):
-            skipped.append(f"axis {axis.name}")
-        else:
-            problems.extend(errors)
-
-    for scalar in template.scalars:
-        errors = await product.core.add_scalar(scalar)
-        if not errors:
-            added.append(f"scalar {scalar.name}")
-        elif all(error.code is ErrorCode.DUPLICATE_SCALAR for error in errors):
-            skipped.append(f"scalar {scalar.name}")
-        else:
-            problems.extend(errors)
-
-    print(f"template {template.name}: added {len(added)}, skipped {len(skipped)}")
-    if skipped:
-        print("  уже было (оси неизменяемы): " + ", ".join(skipped))
-    if problems:
-        print_errors(problems)
-        return 2
-    return 0
-
-
-def _open_project(args: argparse.Namespace) -> Path | None:
-    """Зарегистрировать папку как проект: маркер, недавние, конфиг (5.4)."""
-    from nu.psi.contracts.beta import inspect_project, remember_project, write_marker
-
-    project = inspect_project(Path(args.path))
-    if not project.has_config:
-        print(
-            f"error: в {project.path} нет agoralar.toml — создайте проект: "
-            "agoralar init --template video-archive",
-            file=sys.stderr,
-        )
-        return None
-    marker = write_marker(project)
-    items = remember_project(project.path)
-    print(f"проект: {project.path}")
-    print(f"конфиг: {project.config}")
-    print(f"маркер: {marker if marker is not None else '—'}")
-    print(f"недавних: {len(items)}")
-    return project.config
 
 
 async def run(args: argparse.Namespace) -> int:
