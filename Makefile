@@ -1,4 +1,4 @@
-.PHONY: help demo bench install install-pip lock lint lint-imports contracts contracts-check strip-template dist dist-all typecheck format format-check check ci test test-unit test-integration test-contract test-e2e test-module run clean docker-context docker-build verify verify-docker verify-index publish-check publish-test publish ui-check ui-sync
+.PHONY: help demo bench install install-pip lock lint lint-imports contracts contracts-check strip-template dist dist-all typecheck format format-check check ci test test-unit test-integration test-contract test-e2e test-module run clean docker-context docker-build verify verify-docker verify-index publish-check publish-test publish
 
 # Воспроизводимые сборки: одинаковый исходник даёт одинаковый хеш колеса.
 # Иначе повторный `uv publish` той же версии упирается в «local file and
@@ -25,7 +25,6 @@ help:
 	@echo "  make lint-imports  — import-linter"
 	@echo "  make contracts     — пересчитать белые списки import-linter из дерева nu/"
 	@echo "  make contracts-check — проверить, что белые списки не устарели"
-	@echo "  make ui-check      — проверить UI (node --check, маркеры)"
 	@echo "  make demo          — демо: шаблон → sync → запрос → связи"
 	@echo "  make bench         — бенчмарк стора (BACKEND=sqlite|json, N=объектов)"
 	@echo "  make typecheck     — mypy (strict, nu + tau + eta)"
@@ -105,20 +104,9 @@ format:
 format-check:
 	$(RUFF) format --check nu tau eta plugins
 
-check: format-check lint lint-imports contracts-check typecheck ui-check test
+check: format-check lint lint-imports contracts-check typecheck test
 
 ci: check
-
-ui-check:
-	@command -v node >/dev/null 2>&1 || (echo "node не найден: UI-проверки пропущены" >&2; exit 0)
-	cd ui && node --check static/app.js && node scripts/check.mjs
-
-# Fallback в колесе не должен отставать от канона `ui/` (ADR-0023 S4).
-ui-sync:
-	cp ui/index.html nu/gamma/public/static/index.html
-	cp ui/static/app.js nu/gamma/public/static/app.js
-	cp ui/static/style.css nu/gamma/public/static/style.css
-	@echo "ui: fallback в nu/gamma/public/static обновлён"
 
 test:
 	$(PYTEST)

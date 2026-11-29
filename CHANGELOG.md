@@ -7,6 +7,16 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.47.1] - 2026-12-04
+
+### Changed
+
+- **UI окончательно вынесен**: `authorlarciss/AgoraLarUI`, пакет
+  `agoralar-ui` в PyPI, запуск `agoralar serve --ui "$(agoralar-ui path)"`.
+  Встроенная статика осталась deprecated fallback'ом; `ui/` из этого
+  репозитория удалён.
+- README и ADR-0023 S4 описывают установку из PyPI и внешний origin.
+
 ## [0.47.0] - 2026-12-04
 
 ### Changed

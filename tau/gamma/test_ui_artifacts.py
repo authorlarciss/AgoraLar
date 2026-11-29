@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "nu" / "gamma" / "public" / "static"
-UI = ROOT / "ui"
+UI_REPO = "https://github.com/authorlarciss/AgoraLarUI"
 
 
 def test_app_has_artifact_preview_and_analyze() -> None:
@@ -23,24 +23,18 @@ def test_styles_have_artifact_preview() -> None:
     assert "max-height" in css
 
 
-def test_builtin_static_matches_external_ui() -> None:
-    """ADR-0023 S4: канон — `ui/`, в колесе fallback без расхождений."""
-    pairs = (
-        (UI / "index.html", STATIC / "index.html"),
-        (UI / "static" / "app.js", STATIC / "app.js"),
-        (UI / "static" / "style.css", STATIC / "style.css"),
-    )
-    for canonical, fallback in pairs:
-        assert canonical.read_bytes() == fallback.read_bytes(), (
-            f"{fallback} отстал от {canonical}: запустите `make ui-sync`"
-        )
+def test_builtin_static_stays_usable() -> None:
+    """Fallback в колесе остаётся рабочим, пока UI живёт отдельным пакетом."""
+    for name in ("index.html", "app.js", "style.css"):
+        assert (STATIC / name).is_file()
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "AGORALAR_API_BASE" in app, "fallback умеет отдельный origin"
 
 
-def test_external_ui_declares_api_base_and_build() -> None:
-    app = (UI / "static" / "app.js").read_text(encoding="utf-8")
-    assert "AGORALAR_API_BASE" in app
-    assert (UI / "scripts" / "build.mjs").is_file()
-    assert (UI / "package.json").is_file()
+def test_readme_points_to_external_ui() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "agoralar-ui" in readme
+    assert UI_REPO in readme
 
 
 def test_builtin_ui_is_deprecated() -> None:
