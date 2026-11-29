@@ -84,6 +84,9 @@ from nu.psi.contracts.iota import (
 from nu.psi.contracts.mu import KERNEL_CONTRACT_VERSION
 from nu.psi.product import Product, build_product
 
+#: Размер куска при потоковой отдаче артефакта в CLI.
+CLI_STREAM_CHUNK = 1 << 20
+
 
 class CliError(ValueError):
     """Ошибка ввода пользователя: печатается без трейсбека."""
@@ -455,36 +458,47 @@ async def run_analyze(args: argparse.Namespace, product: Product, config: Config
 
 
 async def put_artifact(args: argparse.Namespace, product: Product) -> int:
-    """Положить файл в хранилище артефактов; печатает адрес (хэш)."""
+    """Положить файл в хранилище артефактов потоком (ADR-0027); печатает адрес."""
+    if not args.media_type:
+        raise CliError("invalid artifact: media_type is required")
     try:
-        data = args.file.read_bytes()
+        size = args.file.stat().st_size
+        with args.file.open("rb") as stream:
+            written = await product.core.put_artifact_stream(stream, args.media_type, size=size)
     except OSError as error:
         raise CliError(f"cannot read {args.file}: {error}") from error
-    try:
-        artifact = make_artifact(data, args.media_type)
-    except ValueError as error:  # pydantic ValidationError тоже ValueError
-        raise CliError(f"invalid artifact: {error}") from error
 
-    errors = await product.core.put_artifact(artifact)
-    if errors:
-        print_errors(errors)
+    if written.errors or written.ref is None:
+        print_errors(written.errors)
         return 2
-    print(f"{artifact.content_hash} {artifact.size}B (deduplicated by content)")
+    print(f"{written.ref.content_hash} {written.ref.size}B (deduplicated by content)")
     return 0
 
 
 async def get_artifact(args: argparse.Namespace, product: Product) -> int:
-    """Отдать байты артефакта: в файл или base64 в stdout."""
-    artifact = await product.core.get_artifact(args.hash)
-    if artifact is None:
+    """Отдать байты артефакта: потоком в файл или base64 в stdout."""
+    stream = await product.core.open_artifact(args.hash)
+    if stream is None:
         print(f"not found: {args.hash}", file=sys.stderr)
         return 1
+
     if args.out is None:
-        print(base64.b64encode(artifact.data).decode("ascii"))
+        # base64 в stdout — формат ответа, а не способ хранения: здесь байты
+        # всё равно проходят через память.
+        with stream:
+            print(base64.b64encode(stream.read()).decode("ascii"))
         return 0
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_bytes(artifact.data)
-    print(f"{args.out} ({artifact.size}B, {artifact.media_type})")
+    total = 0
+    try:
+        with stream, args.out.open("wb") as target:
+            while chunk := stream.read(CLI_STREAM_CHUNK):
+                total += len(chunk)
+                target.write(chunk)
+    except OSError as error:
+        raise CliError(f"cannot write {args.out}: {error}") from error
+    print(f"{args.out} ({total}B)")
     return 0
 
 

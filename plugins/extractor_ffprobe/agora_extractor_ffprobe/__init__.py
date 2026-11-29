@@ -22,7 +22,7 @@ import tempfile
 from collections.abc import Mapping
 
 #: Версия контракта ядра, с которым совместим плагин.
-REQUIRES_CONTRACT = ">=6,<7"
+REQUIRES_CONTRACT = ">=7,<8"
 
 #: Версия алгоритма: попадает в провенанс, смена = новый `derived_by`.
 VERSION = "0.1.0"

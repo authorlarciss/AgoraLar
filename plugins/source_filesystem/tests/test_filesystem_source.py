@@ -150,7 +150,7 @@ def test_partial_hash_detects_content_change(tmp_path: Path) -> None:
 
 def test_plugin_manifest() -> None:
     manifest = plugin()
-    assert manifest["requires_contract"] == ">=6,<7"
+    assert manifest["requires_contract"] == ">=7,<8"
     assert callable(manifest["factory"])
 
 

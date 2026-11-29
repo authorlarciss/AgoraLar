@@ -50,7 +50,7 @@ def test_targets_cover_product_and_plugins() -> None:
 
 def test_check_accepts_current_state() -> None:
     """Самопроверка: в репозитории диапазон уже согласован."""
-    assert contract_pins.main(["--contract", "6.0.0", "--check"]) == 0
+    assert contract_pins.main(["--contract", "7.0.0", "--check"]) == 0
 
 
 def test_bad_version_returns_error(capsys: pytest.CaptureFixture[str]) -> None:

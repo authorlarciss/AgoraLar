@@ -12,8 +12,10 @@
 (`run_storage_contract`, `run_reference_index_contract`) плюс
 дифференциальным тестом против эталонного `MemoryStorage`.
 
-Формат 2 (миграция с 1 автоматическая): колонка `entities.deleted` и
-индексные таблицы.
+Формат 3 (миграции с 1 и 2 автоматические): байты артефактов лежат файлами
+рядом с базой (`artifacts/<hash>`), а таблица `artifacts` хранит только
+метаданные и, для старых записей, сами байты. Формат 2: колонка
+`entities.deleted` и индексные таблицы.
 
 Плагин продукта AgoraLar: зависит только от `axislar-core`, манифест —
 обычные данные (без DTO продукта).
@@ -21,16 +23,19 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
+from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from axislar_core.contracts import (
     Artifact,
     ArtifactRef,
+    ArtifactWrite,
     AxisDefinition,
     AxisKind,
     Capability,
@@ -50,18 +55,22 @@ from axislar_core.contracts import (
     ScalarDefinition,
     StorageQueryError,
     StorageSchema,
-    validate_artifact,
+    validate_artifact_capability,
     validate_axis,
     validate_entity,
     validate_query,
     validate_scalar,
 )
 
-#: Версия формата БД. 2 — индексные таблицы, колонка `deleted`.
-STORE_VERSION = 2
+#: Версия формата БД. 3 — байты артефактов файлами (`artifacts/<hash>`),
+#: 2 — индексные таблицы и колонка `deleted`.
+STORE_VERSION = 3
+
+#: Размер куска при потоковой записи и чтении (ADR-0027 ядра).
+STREAM_CHUNK = 1 << 20
 
 #: Контракт ядра, с которым совместим плагин.
-REQUIRES_CONTRACT = ">=6,<7"
+REQUIRES_CONTRACT = ">=7,<8"
 
 #: Путь по умолчанию, если конфиг его не задал.
 DEFAULT_PATH = Path(".agoralar") / "vault.sqlite3"
@@ -95,7 +104,8 @@ _ENTITIES_TABLE = (
 )
 _ARTIFACTS_TABLE = (
     "CREATE TABLE IF NOT EXISTS artifacts ("
-    "content_hash TEXT PRIMARY KEY, media_type TEXT NOT NULL, data BLOB NOT NULL)"
+    "content_hash TEXT PRIMARY KEY, media_type TEXT NOT NULL, "
+    "size INTEGER NOT NULL, data BLOB)"
 )
 _FACET_INDEX_TABLE = (
     "CREATE TABLE IF NOT EXISTS facet_index ("
@@ -172,8 +182,10 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
                 if version == str(STORE_VERSION):
                     self._create_tables(connection)
                     return _parse_schema(meta, self._path)
-                if version == "1":
-                    self._migrate_v1(connection)
+                if version in ("1", "2"):
+                    if version == "1":
+                        self._migrate_v1(connection)
+                    self._migrate_artifacts_v2(connection)
                     schema = _parse_schema(meta, self._path)
                     self._store_meta(connection, schema)
                     return schema
@@ -230,6 +242,23 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
             "INSERT OR REPLACE INTO ref_index (axis, target_id, entity_id) VALUES (?, ?, ?)",
             ref_rows,
         )
+
+    def _migrate_artifacts_v2(self, connection: sqlite3.Connection) -> None:
+        """Формат 2 → 3: `artifacts` получает `size`, байты могут быть `NULL`.
+
+        Старые байты остаются в таблице как есть (ленивое чтение): файлом
+        становится только то, что записано после перехода.
+        """
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(artifacts)")}
+        if "size" in columns:
+            return
+        connection.execute("ALTER TABLE artifacts RENAME TO artifacts_v2")
+        self._create_tables(connection)
+        connection.execute(
+            "INSERT INTO artifacts (content_hash, media_type, size, data) "
+            "SELECT content_hash, media_type, LENGTH(data), data FROM artifacts_v2"
+        )
+        connection.execute("DROP TABLE artifacts_v2")
 
     # ---------------------------------------------------------------- схема
 
@@ -474,38 +503,154 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
 
     # ------------------------------------------------------------ артефакты
 
+    def _artifacts_dir(self) -> Path:
+        """Каталог байтов рядом с базой: адрес — имя файла (ADR-0027)."""
+        return self._path.parent / "artifacts"
+
+    def _artifact_path(self, content_hash: str) -> Path:
+        return self._artifacts_dir() / content_hash
+
+    def _existing_media_type(self, connection: sqlite3.Connection, content_hash: str) -> str | None:
+        row = connection.execute(
+            "SELECT media_type FROM artifacts WHERE content_hash = ?", (content_hash,)
+        ).fetchone()
+        return None if row is None else str(row[0])
+
     async def put_artifact(self, artifact: Artifact) -> list[DomainError]:
+        """Готовые байты — та же файловая запись, что и поток (ADR-0027)."""
+        written = await self.put_artifact_stream(
+            BytesIO(artifact.data), artifact.media_type, size=artifact.size
+        )
+        return list(written.errors)
+
+    async def adopt_artifact(self, reference: ArtifactRef) -> list[DomainError]:
+        """Каталог без байтов (ADR-0028): строка есть, файла и BLOB нет."""
         schema = await self._schema_of()
-        errors = validate_artifact(artifact, self.capabilities())
+        errors = validate_artifact_capability(self.capabilities())
         if errors:
             return errors
         try:
             with closing(self._connect()) as connection, connection:
                 self._ensure_writable(connection, schema)
-                row = connection.execute(
-                    "SELECT media_type FROM artifacts WHERE content_hash = ?",
-                    (artifact.content_hash,),
-                ).fetchone()
-                if row is not None and str(row[0]) != artifact.media_type:
+                stored_type = self._existing_media_type(connection, reference.content_hash)
+                if stored_type is not None and stored_type != reference.media_type:
                     return [
                         DomainError(
                             code=ErrorCode.ARTIFACT_MISMATCH,
                             detail=(
-                                f"artifact {artifact.content_hash!r} is already stored as "
-                                f"{row[0]!r}, not {artifact.media_type!r}"
+                                f"artifact {reference.content_hash!r} is already stored as "
+                                f"{stored_type!r}, not {reference.media_type!r}"
                             ),
                         )
                     ]
-                connection.execute(
-                    "INSERT OR REPLACE INTO artifacts (content_hash, media_type, data) "
-                    "VALUES (?, ?, ?)",
-                    (artifact.content_hash, artifact.media_type, sqlite3.Binary(artifact.data)),
-                )
+                if stored_type is None:
+                    connection.execute(
+                        "INSERT INTO artifacts (content_hash, media_type, size, data) "
+                        "VALUES (?, ?, ?, NULL)",
+                        (reference.content_hash, reference.media_type, reference.size),
+                    )
         except sqlite3.DatabaseError as error:  # pragma: no cover - диск/права
             raise SqliteStoreError(f"cannot write {self._path}: {error}") from error
         return []
 
+    async def put_artifact_stream(
+        self,
+        stream: BinaryIO,
+        media_type: str,
+        *,
+        size: int | None = None,
+    ) -> ArtifactWrite:
+        """Записать поток файлом: хэш и размер считаются по мере чтения.
+
+        Файл пишется во временное имя и переименовывается только после
+        успешной транзакции: недописанный поток не получает адрес.
+        """
+        schema = await self._schema_of()
+        errors = validate_artifact_capability(self.capabilities())
+        if errors:
+            return ArtifactWrite.failed(*errors)
+
+        directory = self._artifacts_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        temporary = directory / f".incoming-{id(stream):x}"
+        digest = hashlib.sha256()
+        total = 0
+        try:
+            with temporary.open("wb") as target:
+                while chunk := stream.read(STREAM_CHUNK):
+                    digest.update(chunk)
+                    total += len(chunk)
+                    target.write(chunk)
+        except OSError as error:  # pragma: no cover - диск/права
+            temporary.unlink(missing_ok=True)
+            raise SqliteStoreError(f"cannot write artifact in {directory}: {error}") from error
+
+        if size is not None and size != total:
+            temporary.unlink(missing_ok=True)
+            return ArtifactWrite.failed(
+                DomainError(
+                    code=ErrorCode.ARTIFACT_SIZE_MISMATCH,
+                    detail=f"artifact stream is {total} bytes, expected {size}",
+                )
+            )
+
+        content_hash = digest.hexdigest()
+        final = self._artifact_path(content_hash)
+        try:
+            with closing(self._connect()) as connection, connection:
+                self._ensure_writable(connection, schema)
+                stored_type = self._existing_media_type(connection, content_hash)
+                if stored_type is not None and stored_type != media_type:
+                    temporary.unlink(missing_ok=True)
+                    return ArtifactWrite.failed(
+                        DomainError(
+                            code=ErrorCode.ARTIFACT_MISMATCH,
+                            detail=(
+                                f"artifact {content_hash!r} is already stored as "
+                                f"{stored_type!r}, not {media_type!r}"
+                            ),
+                        )
+                    )
+                connection.execute(
+                    "INSERT OR REPLACE INTO artifacts (content_hash, media_type, size, data) "
+                    "VALUES (?, ?, ?, NULL)",
+                    (content_hash, media_type, total),
+                )
+        except sqlite3.DatabaseError as error:  # pragma: no cover - диск/права
+            temporary.unlink(missing_ok=True)
+            raise SqliteStoreError(f"cannot write {self._path}: {error}") from error
+
+        if final.exists():
+            temporary.unlink(missing_ok=True)
+        else:
+            temporary.replace(final)
+        return ArtifactWrite.stored(
+            ArtifactRef(content_hash=content_hash, media_type=media_type, size=total)
+        )
+
+    async def open_artifact(self, content_hash: str) -> BinaryIO | None:
+        """Поток байтов: файл, а для старых записей — байты из таблицы."""
+        if not await self._ready():
+            return None
+        try:
+            with closing(self._connect()) as connection:
+                row = connection.execute(
+                    "SELECT data FROM artifacts WHERE content_hash = ?", (content_hash,)
+                ).fetchone()
+        except sqlite3.DatabaseError as error:  # pragma: no cover - диск/права
+            raise SqliteStoreError(f"cannot read {self._path}: {error}") from error
+        if row is None:
+            return None
+        if row[0] is not None:
+            return BytesIO(bytes(row[0]))
+
+        path = self._artifact_path(content_hash)
+        if not path.is_file():
+            return None
+        return path.open("rb")
+
     async def get_artifact(self, content_hash: str) -> Artifact | None:
+        """Байты целиком — удобная обёртка; большие файлы читаются `open_artifact`."""
         if not await self._ready():
             return None
         try:
@@ -518,7 +663,13 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
             raise SqliteStoreError(f"cannot read {self._path}: {error}") from error
         if row is None:
             return None
-        return Artifact(content_hash=content_hash, media_type=str(row[0]), data=bytes(row[1]))
+        media_type = str(row[0])
+        if row[1] is not None:
+            return Artifact(content_hash=content_hash, media_type=media_type, data=bytes(row[1]))
+        path = self._artifact_path(content_hash)
+        if not path.is_file():
+            return None
+        return Artifact(content_hash=content_hash, media_type=media_type, data=path.read_bytes())
 
     async def list_artifacts(self) -> tuple[ArtifactRef, ...]:
         if not await self._ready():
@@ -526,8 +677,7 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
         try:
             with closing(self._connect()) as connection:
                 rows = connection.execute(
-                    "SELECT content_hash, media_type, LENGTH(data) FROM artifacts "
-                    "ORDER BY content_hash"
+                    "SELECT content_hash, media_type, size FROM artifacts ORDER BY content_hash"
                 ).fetchall()
         except sqlite3.DatabaseError as error:  # pragma: no cover - диск/права
             raise SqliteStoreError(f"cannot read {self._path}: {error}") from error
@@ -556,6 +706,7 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
                 connection.execute("DELETE FROM artifacts WHERE content_hash = ?", (content_hash,))
         except sqlite3.DatabaseError as error:  # pragma: no cover - диск/права
             raise SqliteStoreError(f"cannot write {self._path}: {error}") from error
+        self._artifact_path(content_hash).unlink(missing_ok=True)
         return []
 
     # ------------------------------------------------------ обратные ссылки

@@ -70,7 +70,7 @@ async def test_unsupported_version_is_reported(tmp_path: Path) -> None:
 
 def test_manifest_is_plain_data() -> None:
     manifest = plugin()
-    assert manifest["requires_contract"] == ">=6,<7"
+    assert manifest["requires_contract"] == ">=7,<8"
     assert callable(manifest["factory"])
 
 
@@ -105,16 +105,21 @@ async def test_artifacts_survive_reopen(tmp_path: Path) -> None:
     assert fetched is not None and fetched.artifacts == entity.artifacts
 
 
-async def test_artifact_bytes_are_binary_in_sqlite(tmp_path: Path) -> None:
+async def test_artifact_bytes_are_files_not_blobs(tmp_path: Path) -> None:
+    """ADR-0027: байты лежат файлом рядом с базой, в таблице только метаданные."""
     from axislar_core.contracts import make_artifact
 
     path = tmp_path / "vault.sqlite3"
     artifact = make_artifact(bytes(range(256)), "application/octet-stream")
     await SqliteStore(path).put_artifact(artifact)
 
+    stored = tmp_path / "artifacts" / artifact.content_hash
+    assert stored.read_bytes() == artifact.data
     with closing(sqlite3.connect(path)) as connection, connection:
-        row = connection.execute("SELECT data FROM artifacts").fetchone()
-    assert row is not None and bytes(row[0]) == artifact.data
+        row = connection.execute(
+            "SELECT size, data FROM artifacts WHERE content_hash = ?", (artifact.content_hash,)
+        ).fetchone()
+    assert row is not None and row[0] == len(artifact.data) and row[1] is None
 
 
 async def test_reference_traversal_survives_reopen(tmp_path: Path) -> None:
@@ -180,7 +185,7 @@ def _note_with_link(source: str, target: str) -> Entity:
 
 
 async def test_v1_store_is_migrated_on_traversal(tmp_path: Path) -> None:
-    """Старый файл мигрируется: появляется `deleted`, индексы и версия 2."""
+    """Старый файл мигрируется: появляется `deleted`, индексы и версия 3."""
     path = tmp_path / "v1.sqlite3"
     _write_v1_store(
         path,
@@ -196,7 +201,7 @@ async def test_v1_store_is_migrated_on_traversal(tmp_path: Path) -> None:
         version = connection.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()
         columns = {row[1] for row in connection.execute("PRAGMA table_info(entities)")}
         indexed = connection.execute("SELECT COUNT(*) FROM ref_index").fetchone()
-    assert version == ("2",)
+    assert version == ("3",)
     assert "deleted" in columns
     assert indexed == (1,)
 
