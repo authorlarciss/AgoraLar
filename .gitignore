@@ -62,3 +62,6 @@ logs/
 coverage-html/
 
 ui/dist/
+
+# Локальное хранилище демо/ручных прогонов
+vault.sqlite3
