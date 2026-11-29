@@ -22,6 +22,7 @@ from nu.beta.public import ObjectRow as ObjectRow
 from nu.beta.public import PluginRegistry as PluginRegistry
 from nu.beta.public import RegistryState as RegistryState
 from nu.beta.public import ScalarStats as ScalarStats
+from nu.beta.public import SimilarityUnavailableError as SimilarityUnavailableError
 from nu.beta.public import StoreStats as StoreStats
 from nu.beta.public import Subgraph as Subgraph
 from nu.beta.public import SyncState as SyncState
@@ -51,6 +52,7 @@ from nu.beta.public import referenced_hashes as referenced_hashes
 from nu.beta.public import remember_project as remember_project
 from nu.beta.public import save_state as save_state
 from nu.beta.public import setup_state as setup_state
+from nu.beta.public import similar_entity as similar_entity
 from nu.beta.public import state_path_for as state_path_for
 from nu.beta.public import store_stats as store_stats
 from nu.beta.public import subgraph as subgraph
@@ -116,4 +118,6 @@ __all__ = [
     "save_state",
     "state_path_for",
     "sync_now",
+    "SimilarityUnavailableError",
+    "similar_entity",
 ]

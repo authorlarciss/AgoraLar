@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from axislar_core.contracts import (
+    EMBEDDING_ROLE,
     Artifact,
     ArtifactRef,
     ArtifactWrite,
@@ -45,6 +46,7 @@ from axislar_core.contracts import (
     ErrorCode,
     Filter,
     IReferenceIndex,
+    ISimilarityIndex,
     IStorageEngine,
     MeasurableValue,
     Operator,
@@ -53,8 +55,12 @@ from axislar_core.contracts import (
     ReferenceLink,
     ReferenceValue,
     ScalarDefinition,
+    SimilarHit,
     StorageQueryError,
     StorageSchema,
+    cosine_similarity,
+    decode_embedding,
+    model_key,
     validate_artifact_capability,
     validate_axis,
     validate_entity,
@@ -89,6 +95,7 @@ SQLITE_CAPABILITIES: frozenset[Capability] = frozenset(
         Capability.DYNAMIC_AXES,
         Capability.ARTIFACTS,
         Capability.TRAVERSE_REFERENCES,
+        Capability.SIMILARITY_SEARCH,
     }
 )
 
@@ -140,7 +147,7 @@ _NUMERIC_SQL: dict[Operator, str] = {
 }
 
 
-class SqliteStore(IStorageEngine, IReferenceIndex):
+class SqliteStore(IStorageEngine, IReferenceIndex, ISimilarityIndex):
     """Хранилище в SQLite-файле: ленивое открытие, всё чтение и запись в SQL."""
 
     def __init__(self, path: Path | str, schema: StorageSchema | None = None) -> None:
@@ -708,6 +715,66 @@ class SqliteStore(IStorageEngine, IReferenceIndex):
             raise SqliteStoreError(f"cannot write {self._path}: {error}") from error
         self._artifact_path(content_hash).unlink(missing_ok=True)
         return []
+
+    # -------------------------------------------------------------- близость
+
+    def _artifact_bytes(self, connection: sqlite3.Connection, content_hash: str) -> bytes | None:
+        """Байты артефакта: BLOB старого формата или файл (ADR-0027)."""
+        row = connection.execute(
+            "SELECT data FROM artifacts WHERE content_hash = ?", (content_hash,)
+        ).fetchone()
+        if row is None:
+            return None
+        if row[0] is not None:
+            return bytes(row[0])
+        path = self._artifact_path(content_hash)
+        return path.read_bytes() if path.is_file() else None
+
+    async def similar_to(
+        self,
+        vector: Sequence[float],
+        *,
+        model: str,
+        k: int = 10,
+        min_score: float | None = None,
+        where: Query | None = None,
+    ) -> tuple[SimilarHit, ...]:
+        """Перебор по объектам с эмбеддингом; фильтр `where` до сравнения."""
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        await self._schema_of()
+        allowed: set[str] | None = None
+        if where is not None:
+            filtered = await self.query(where.model_copy(update={"limit": None, "offset": 0}))
+            allowed = {str(entity_id) for entity_id in filtered.ids}
+        if not await self._ready():
+            return ()
+
+        try:
+            with closing(self._connect()) as connection:
+                rows = connection.execute(
+                    "SELECT id, doc FROM entities WHERE deleted = 0 ORDER BY id"
+                ).fetchall()
+                hits: list[SimilarHit] = []
+                for entity_id, doc in rows:
+                    if allowed is not None and str(entity_id) not in allowed:
+                        continue
+                    entity = _parse_entity(doc, self._path)
+                    reference = entity.artifacts.get(EMBEDDING_ROLE)
+                    if reference is None or model_key(reference.derived_by) != model:
+                        continue
+                    data = self._artifact_bytes(connection, reference.content_hash)
+                    if data is None:
+                        continue
+                    score = cosine_similarity(vector, decode_embedding(data))
+                    if min_score is not None and score < min_score:
+                        continue
+                    hits.append(SimilarHit(id=EntityId(str(entity_id)), score=score))
+        except sqlite3.DatabaseError as error:  # pragma: no cover - диск/права
+            raise SqliteStoreError(f"cannot read {self._path}: {error}") from error
+
+        hits.sort(key=lambda hit: (-hit.score, str(hit.id)))
+        return tuple(hits[:k])
 
     # ------------------------------------------------------ обратные ссылки
 

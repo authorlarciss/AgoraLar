@@ -184,7 +184,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-store-json"
-version = "0.5.8"
+version = "0.5.9"
 source = { editable = "plugins/store_json" }
 dependencies = [
     { name = "axislar-contract" },
@@ -204,7 +204,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-store-sqlite"
-version = "0.4.8"
+version = "0.4.9"
 source = { editable = "plugins/store_sqlite" }
 dependencies = [
     { name = "axislar-contract" },
@@ -296,24 +296,24 @@ wheels = [
 
 [[package]]
 name = "axislar-contract"
-version = "7.1.0"
+version = "7.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4b/fd/e1fb36b1580f5f97221304017eec19e4c7bc70fb70cea67a7583ede7f7f5/axislar_contract-7.1.0.tar.gz", hash = "sha256:44560c6a29a94350f2600fccb10fddf080a13f1c916aa1b14c50e0a19e253190", size = 2908, upload-time = "2026-11-29T06:43:35.555Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/af/14/f84142703208c7bb9f59964f72d69372dc4386784aa14c2fd1f384f20e14/axislar_contract-7.2.0.tar.gz", hash = "sha256:b3ed565492cd66bb080c83ddae1b915fe15daa26f41f605e8030b8efc65ad4f8", size = 2891, upload-time = "2026-11-29T07:19:09.032Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9c/a2/4972181c4ab99d81148d72c557916fa32bcbd15ce95a2d5d527874cef33b/axislar_contract-7.1.0-py3-none-any.whl", hash = "sha256:c95255c28678b0daaaaa5789d4cdd6b2fcfef3bd85a7167d37c1e4c834d034a1", size = 3453, upload-time = "2026-11-29T06:43:33.566Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/b8/42357351325c9cd4aeb683679f4315c256246afc2c7bbd9a53ce150956ec/axislar_contract-7.2.0-py3-none-any.whl", hash = "sha256:189b2aa79f65cea8e3688a2932c2c71c50ca46c68676fcf6b157b4fbd65dfa60", size = 3452, upload-time = "2026-11-29T07:19:06.903Z" },
 ]
 
 [[package]]
 name = "axislar-core"
-version = "0.16.1"
+version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "axislar-contract" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/02/f7/45fec5a7e8a3946f6f5e2b2f687875bce65a69351f44e32eb65b7b8b5166/axislar_core-0.16.1.tar.gz", hash = "sha256:6aa8cb11298499c2973515efab22c8a29c34244338f212af82fa51c1a3bcd48f", size = 57989, upload-time = "2026-11-29T06:43:39.504Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/19/c8/103faf34236a181218f963f95634473f7e8f1d326e667aac76af3787e03c/axislar_core-0.17.0.tar.gz", hash = "sha256:5fd1b03b47f54e407bbe373ec0d43012b8ad4cab76bbf4f45f79218a809be1e5", size = 62647, upload-time = "2026-11-29T07:19:13.076Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/3a/446fca65b8916370f03aeba78a0e464b268fe93e9e2b1694df43b8992a74/axislar_core-0.16.1-py3-none-any.whl", hash = "sha256:aba07aae24c93041b22976200fc2ca9774cd2554c94afc7bfd10cc28c89156e1", size = 74840, upload-time = "2026-11-29T06:43:37.37Z" },
+    { url = "https://files.pythonhosted.org/packages/77/b7/3816e9107fb6de9e561edc03ac6ea02375c449ba72a194ba34bdbd1ec48d/axislar_core-0.17.0-py3-none-any.whl", hash = "sha256:467091ec3aa11441990f66aafd5b168d61a28b532f70e0b588dde15adbe53094", size = 80437, upload-time = "2026-11-29T07:19:10.836Z" },
 ]
 
 [[package]]

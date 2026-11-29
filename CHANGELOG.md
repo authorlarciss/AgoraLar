@@ -7,6 +7,25 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.43.0] - 2026-11-30
+
+### Added
+
+- **Похожие объекты (6.3)**: use-case `similar_entity` (разрешает эмбеддинг
+  объекта в вектор, исключает источник, фильтрует `where`), CLI
+  `agoralar similar --id … [--k] [--min-score] [--filter] [--json]`.
+- Порт `ISimilarityIndex` в `json`/`sqlite`: перебор по кандидатам с
+  артефактом роли `embedding` (файлы и BLOB), изоляция моделей по
+  `derived_by` (`plugin@version`), порядок скор/`id`.
+- Контрактный набор ядра `run_similarity_index_contract` прогоняется в
+  тестах обоих хранилищ.
+
+### Changed
+
+- Ядро 0.17.0 / контракт 7.2.0 (`SimilarHit`, `Capability.SIMILARITY_SEARCH`,
+  формат эмбеддинга `float32` LE, ADR-0029); плагины `json` 0.5.9,
+  `sqlite` 0.4.9.
+
 ## [0.42.0] - 2026-11-29
 
 ### Added

@@ -19,6 +19,7 @@ from axislar_core.contracts import (
     ReferenceValue,
     StorageSchema,
     run_reference_index_contract,
+    run_similarity_index_contract,
     run_storage_contract,
 )
 
@@ -31,6 +32,10 @@ def store(tmp_path: Path) -> SqliteStore:
 
 async def test_passes_kernel_contract(tmp_path: Path) -> None:
     await run_storage_contract(lambda schema: SqliteStore(tmp_path / "v.sqlite3", schema))
+
+
+async def test_passes_similarity_contract(tmp_path: Path) -> None:
+    await run_similarity_index_contract(lambda schema: SqliteStore(tmp_path / "v.sqlite3", schema))
 
 
 async def test_data_survives_reopen(tmp_path: Path) -> None:

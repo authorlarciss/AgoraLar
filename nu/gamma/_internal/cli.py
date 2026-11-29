@@ -961,6 +961,30 @@ async def run(args: argparse.Namespace) -> int:
         print(f"report {args.output}: {report.total} объектов, {len(report.axes)} осей")
         return 0
 
+    if args.command == "similar":
+        from nu.psi.contracts.beta import SimilarityUnavailableError, similar_entity
+
+        where = (
+            Query(all=tuple(parse_filter(token) for token in args.filter)) if args.filter else None
+        )
+        try:
+            hits = await similar_entity(
+                product.core.storage,
+                EntityId(args.id),
+                k=args.k,
+                min_score=args.min_score,
+                where=where,
+            )
+        except SimilarityUnavailableError as error:
+            raise CliError(str(error)) from error
+        if args.json:
+            print(json.dumps([hit.model_dump() for hit in hits], ensure_ascii=False, indent=2))
+        else:
+            print(f"# total={len(hits)}")
+            for hit in hits:
+                print(f"{hit.score:.4f} {hit.id}")
+        return 0
+
     if args.command == "links":
         storage = product.core.storage
         if not isinstance(storage, IReferenceIndex):
@@ -1127,6 +1151,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="куда записать отчёт (по умолчанию agoralar-report.html)",
     )
     visualize.set_defaults(command="visualize")
+
+    similar = subparsers.add_parser("similar", help="похожие объекты (эмбеддинги)")
+    similar.add_argument("--id", required=True, help="id объекта-источника")
+    similar.add_argument("--k", type=int, default=10, help="сколько соседей вернуть")
+    similar.add_argument("--min-score", type=float, dest="min_score", help="минимальный косинус")
+    similar.add_argument("--filter", action="append", default=[], help="axis:op=v1,v2")
+    similar.add_argument("--json", action="store_true")
+    similar.set_defaults(command="similar")
 
     links = subparsers.add_parser("links", help="кто ссылается на объект")
     links.add_argument("--id", required=True, help="id объекта")

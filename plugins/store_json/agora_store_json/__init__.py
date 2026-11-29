@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 from axislar_core.contracts import (
+    EMBEDDING_ROLE,
     Artifact,
     ArtifactRef,
     ArtifactWrite,
@@ -24,13 +25,18 @@ from axislar_core.contracts import (
     EntityId,
     ErrorCode,
     IReferenceIndex,
+    ISimilarityIndex,
     IStorageEngine,
     Query,
     QueryResult,
     ReferenceLink,
     ScalarDefinition,
+    SimilarHit,
     StorageSchema,
     build_core,
+    cosine_similarity,
+    decode_embedding,
+    model_key,
     validate_artifact_capability,
 )
 
@@ -57,7 +63,7 @@ class JsonStoreError(RuntimeError):
     """Файл хранилища повреждён или несовместим по версии."""
 
 
-class JsonStore(IStorageEngine, IReferenceIndex):
+class JsonStore(IStorageEngine, IReferenceIndex, ISimilarityIndex):
     """Хранилище в JSON-файле (ленивое открытие, атомарная перезапись).
 
     Формат файла — один документ целиком, поэтому любая запись переписывает
@@ -398,6 +404,52 @@ class JsonStore(IStorageEngine, IReferenceIndex):
         await engine.delete_artifact(content_hash)
         await self._flush()
         return []
+
+    # -------------------------------------------------------------- близость
+
+    async def _candidate_bytes(self, content_hash: str) -> bytes | None:
+        """Байты артефакта: файл (ADR-0027) или старый документ."""
+        if content_hash in self._files:
+            path = self._artifact_path(content_hash)
+            return path.read_bytes() if path.is_file() else None
+        artifact = await (await self._store()).get_artifact(content_hash)
+        return None if artifact is None else artifact.data
+
+    async def similar_to(
+        self,
+        vector: Sequence[float],
+        *,
+        model: str,
+        k: int = 10,
+        min_score: float | None = None,
+        where: Query | None = None,
+    ) -> tuple[SimilarHit, ...]:
+        """Перебор по объектам с эмбеддингом; фильтр `where` до сравнения."""
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        engine = await self._store()
+        allowed: set[EntityId] | None = None
+        if where is not None:
+            filtered = await engine.query(where.model_copy(update={"limit": None, "offset": 0}))
+            allowed = set(filtered.ids)
+
+        hits: list[SimilarHit] = []
+        for entity in await engine.list_entities():
+            if allowed is not None and entity.id not in allowed:
+                continue
+            reference = entity.artifacts.get(EMBEDDING_ROLE)
+            if reference is None or model_key(reference.derived_by) != model:
+                continue
+            data = await self._candidate_bytes(reference.content_hash)
+            if data is None:
+                continue
+            score = cosine_similarity(vector, decode_embedding(data))
+            if min_score is not None and score < min_score:
+                continue
+            hits.append(SimilarHit(id=entity.id, score=score))
+
+        hits.sort(key=lambda hit: (-hit.score, str(hit.id)))
+        return tuple(hits[:k])
 
     async def references_to(
         self,

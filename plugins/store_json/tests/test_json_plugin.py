@@ -16,6 +16,7 @@ from axislar_core.contracts import (
     ReferenceLink,
     ReferenceValue,
     run_reference_index_contract,
+    run_similarity_index_contract,
     run_storage_contract,
 )
 
@@ -28,6 +29,10 @@ def store(tmp_path: Path) -> JsonStore:
 
 async def test_passes_kernel_contract(tmp_path: Path) -> None:
     await run_storage_contract(lambda schema: JsonStore(tmp_path / "v.json", schema))
+
+
+async def test_passes_similarity_contract(tmp_path: Path) -> None:
+    await run_similarity_index_contract(lambda schema: JsonStore(tmp_path / "v.json", schema))
 
 
 async def test_data_survives_reopen(tmp_path: Path) -> None:
