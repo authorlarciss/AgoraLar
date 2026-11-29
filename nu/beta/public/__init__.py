@@ -1,5 +1,9 @@
 """Публичный API модуля beta продукта: реестр плагинов и состояние sync."""
 
+from nu.beta.public.analysis import AnalyzeResult as AnalyzeResult
+from nu.beta.public.analysis import AnalyzeStatus as AnalyzeStatus
+from nu.beta.public.analysis import AnalyzeWriteError as AnalyzeWriteError
+from nu.beta.public.analysis import analyze_entity as analyze_entity
 from nu.beta.public.analyzers import IAnalyzer as IAnalyzer
 from nu.beta.public.artifacts import GcPlan as GcPlan
 from nu.beta.public.artifacts import apply_artifact_gc as apply_artifact_gc
@@ -77,10 +81,14 @@ from nu.beta.public.sync_state import state_path_for as state_path_for
 BUILTIN_ANALYZERS = (hashing_manifest(), image_manifest())
 
 __all__ = [
+    "AnalyzeResult",
+    "AnalyzeStatus",
+    "AnalyzeWriteError",
     "AxisStats",
     "BulkPatchResult",
     "GRAPH_LIMIT",
     "GcPlan",
+    "analyze_entity",
     "apply_artifact_gc",
     "objects_with_artifact",
     "plan_artifact_gc",

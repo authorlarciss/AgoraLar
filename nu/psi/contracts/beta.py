@@ -5,6 +5,9 @@ from nu.beta.public import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public import JOURNAL_LIMIT as JOURNAL_LIMIT
 from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public import STATE_VERSION as STATE_VERSION
+from nu.beta.public import AnalyzeResult as AnalyzeResult
+from nu.beta.public import AnalyzeStatus as AnalyzeStatus
+from nu.beta.public import AnalyzeWriteError as AnalyzeWriteError
 from nu.beta.public import AxisStats as AxisStats
 from nu.beta.public import BulkPatchResult as BulkPatchResult
 from nu.beta.public import ExtractResult as ExtractResult
@@ -32,6 +35,7 @@ from nu.beta.public import Subgraph as Subgraph
 from nu.beta.public import SyncState as SyncState
 from nu.beta.public import SyncStateError as SyncStateError
 from nu.beta.public import UnknownPluginError as UnknownPluginError
+from nu.beta.public import analyze_entity as analyze_entity
 from nu.beta.public import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import apply_setup as apply_setup
@@ -70,6 +74,9 @@ __all__ = [
     "LinkRow",
     "ObjectList",
     "ObjectRow",
+    "AnalyzeResult",
+    "AnalyzeStatus",
+    "AnalyzeWriteError",
     "AxisStats",
     "BulkPatchResult",
     "JOURNAL_LIMIT",
@@ -96,6 +103,7 @@ __all__ = [
     "entity_links",
     "extract_facts",
     "apply_setup",
+    "analyze_entity",
     "apply_artifact_gc",
     "inspect_project",
     "objects_with_artifact",

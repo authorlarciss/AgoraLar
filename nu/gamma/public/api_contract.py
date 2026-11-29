@@ -47,7 +47,9 @@ ENDPOINTS: Final[tuple[tuple[str, str, str], ...]] = (
     ("POST", "/api/v1/patch", "массовая правка фасетов"),
     ("POST", "/api/v1/undo", "откатить последнюю правку"),
     ("POST", "/api/v1/artifacts", "загрузить артефакт"),
-    ("GET", "/api/v1/artifacts/{hash}", "получить артефакт"),
+    ("GET", "/api/v1/artifacts/{hash}", "метаданные артефакта (JSON+base64)"),
+    ("GET", "/api/v1/artifacts/{hash}/raw", "байты артефакта потоком"),
+    ("POST", "/api/v1/objects/{id}/analyze", "анализатор по одному объекту"),
 )
 
 

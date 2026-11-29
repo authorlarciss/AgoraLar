@@ -24,6 +24,7 @@ async def call(
 ) -> tuple[int, dict[str, Any]]:
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     result = await target.handle(method, path, body)
+    assert isinstance(result[1], dict), "этот маршрут отвечает JSON"
     return result[0], result[1]
 
 
@@ -152,11 +153,11 @@ async def test_missing_and_broken_body(tmp_path: Path) -> None:
     assert status == 400
 
     broken = await api(tmp_path).handle("POST", "/axes", b"{not json")
-    assert broken[0] == 400
+    assert broken[0] == 400 and isinstance(broken[1], dict)
     assert "invalid JSON" in broken[1]["error"]
 
     array = await api(tmp_path).handle("POST", "/axes", b"[]")
-    assert array[0] == 400
+    assert array[0] == 400 and isinstance(array[1], dict)
     assert "JSON object" in array[1]["error"]
 
 
@@ -271,6 +272,7 @@ async def call_with(
 ) -> tuple[int, dict[str, Any]]:
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     result = await target.handle(method, path, body, headers)
+    assert isinstance(result[1], dict), "этот маршрут отвечает JSON"
     return result[0], result[1]
 
 

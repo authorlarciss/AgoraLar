@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import threading
 from collections.abc import Iterator
@@ -822,7 +823,7 @@ def test_cors_preflight_only_for_allowed_origins(tmp_path: Path) -> None:
     denied = asyncio.run(
         api.handle("OPTIONS", "/api/v1/objects", None, {"Origin": "https://evil.example"})
     )
-    assert denied[0] == 403
+    assert denied[0] == 403 and isinstance(denied[1], dict)
     assert denied[1]["error"]["code"] == "origin_not_allowed"
 
 
@@ -864,7 +865,7 @@ def test_status_reports_sync_state(tmp_path: Path) -> None:
     import asyncio
 
     result = asyncio.run(api.handle("GET", "/api/v1/status", None, {}))
-    assert result[0] == 200
+    assert result[0] == 200 and isinstance(result[1], dict)
     assert result[1]["sync"] == {"running": False, "job": None, "last": None}
 
 
@@ -906,3 +907,83 @@ def test_autosync_without_source_is_noop(tmp_path: Path) -> None:
     api = HttpResolver().make_http_api(product)
     api.start_autosync()
     assert api._autosync_thread is None
+
+
+def _call(port: int, method: str, path: str, body: Any = None) -> tuple[int, dict[str, str], bytes]:
+    connection = HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        payload = json.dumps(body).encode() if body is not None else None
+        headers = {"Content-Type": "application/json"} if payload else {}
+        connection.request(method, path, body=payload, headers=headers)
+        response = connection.getresponse()
+        return response.status, dict(response.getheaders()), response.read()
+    finally:
+        connection.close()
+
+
+def test_artifact_raw_is_streamed(server: tuple[int, Any]) -> None:
+    port, api = server
+    data = b"%PDF-1.4 fake bytes"
+
+    async def seed() -> str:
+        from axislar_core.contracts import make_artifact
+
+        artifact = make_artifact(data, "application/pdf")
+        assert await api.product.core.put_artifact(artifact) == []
+        return artifact.content_hash
+
+    content_hash = asyncio.run(seed())
+    status, headers, body = _call(port, "GET", f"/api/v1/artifacts/{content_hash}/raw")
+    assert status == 200
+    assert headers["Content-Type"] == "application/pdf"
+    assert int(headers["Content-Length"]) == len(data)
+    assert body == data
+
+
+def test_artifact_raw_missing_is_404(server: tuple[int, Any]) -> None:
+    port, _api = server
+    status, _headers, body = _call(port, "GET", f"/api/v1/artifacts/{'0' * 64}/raw")
+    assert status == 404 and b"not_found" in body
+
+
+def test_analyze_endpoint_writes_preview(server: tuple[int, Any]) -> None:
+    port, api = server
+    from io import BytesIO
+
+    from axislar_core.contracts import ArtifactRef, EntityId, make_artifact
+    from PIL import Image
+
+    output = BytesIO()
+    Image.new("RGB", (120, 60), "red").save(output, format="PNG")
+    original = make_artifact(output.getvalue(), "image/png")
+
+    async def seed() -> None:
+        assert await api.product.core.put_artifact(original) == []
+        entity = Entity(
+            id=EntityId("pic"),
+            kind="image",
+            artifacts={
+                "original": ArtifactRef(
+                    content_hash=original.content_hash,
+                    media_type=original.media_type,
+                    size=original.size,
+                )
+            },
+        )
+        assert await api.product.core.upsert(entity) == []
+
+    asyncio.run(seed())
+    status, _headers, body = _call(
+        port,
+        "POST",
+        "/api/v1/objects/pic/analyze",
+        {"analyzer": "image", "input_role": "original", "output_role": "preview"},
+    )
+    payload = json.loads(body)
+    assert status == 200 and payload["status"] == "analyzed"
+    assert payload["role"] == "preview"
+
+    status, headers, data = _call(port, "GET", f"/api/v1/artifacts/{payload['content_hash']}/raw")
+    assert status == 200 and headers["Content-Type"] == "image/png"
+    with Image.open(BytesIO(data)) as preview:
+        assert preview.size == (120, 60)

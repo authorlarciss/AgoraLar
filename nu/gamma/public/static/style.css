@@ -110,3 +110,33 @@ input.upload { font-size: 0.75rem; max-width: 12rem; }
 .dialog select { font: inherit; padding: 0.3rem 0.4rem; max-width: 100%;
   background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 4px; }
 .dialog ul { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; }
+
+
+.artifacts {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.artifact {
+  border: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.artifact p {
+  margin: 0 0 6px;
+}
+
+.artifact-preview {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 6px;
+  background: color-mix(in srgb, CanvasText 5%, transparent);
+}
+
+.artifact-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}

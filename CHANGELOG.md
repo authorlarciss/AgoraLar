@@ -7,6 +7,22 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.46.0] - 2026-12-02
+
+### Added
+
+- **Артефакты и анализ в UI (6.5)**: в карточке объекта — список артефактов
+  с ролью, типом, размером и `derived_by`; превью `image/*` и `video/*`
+  грузится потоком, у изображений есть кнопка «превью» (анализатор `image`).
+- **HTTP-поток артефакта**: `GET /api/v1/artifacts/{hash}/raw` отдаёт байты
+  кусками с `Content-Type`/`Content-Length`, без base64 и без загрузки в
+  память; JSON-маршрут `/{hash}` остаётся для совместимости API v1.
+- **`POST /api/v1/objects/{id}/analyze`**: анализатор по одному объекту
+  (`analyzer`, `input_role`, `output_role`, `force`) с доменными ошибками
+  в 422.
+- Use-case `analyze_entity` в beta: одна последовательность «вход → проверка
+  типа → артефакт → ссылка с провенансом»; CLI `analyze` теперь вызывает её.
+
 ## [0.45.0] - 2026-12-01
 
 ### Added

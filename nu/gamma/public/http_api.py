@@ -14,7 +14,7 @@ import json
 import logging
 import secrets
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,9 +40,12 @@ from axislar_core.contracts import (
 
 from nu.gamma.public.api_contract import API_HEADER, API_VERSION, ENDPOINTS, accepts_api
 from nu.psi.contracts.beta import (
+    AnalyzeWriteError,
     FacetPatch,
+    IAnalyzer,
     JournalError,
     UnknownPluginError,
+    analyze_entity,
     apply_setup,
     bulk_patch,
     entity_links,
@@ -73,7 +76,13 @@ SESSION_COOKIE = "agoralar_session"
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
 
 #: (status, payload[, headers]) — ответ маршрута.
-Response = tuple[int, dict[str, Any]] | tuple[int, dict[str, Any], dict[str, str]]
+#: Тело ответа: JSON (dict) или поток байтов с заголовками (артефакты).
+ArtifactBody = Iterable[bytes]
+Response = (
+    tuple[int, dict[str, Any]]
+    | tuple[int, dict[str, Any], dict[str, str]]
+    | tuple[int, ArtifactBody, dict[str, str]]
+)
 
 
 #: Путь, который остаётся открытым при включённом токене: пробы живости.
@@ -338,6 +347,10 @@ class HttpApi:
             return await self._v1_put_artifact(body)
         if head == "artifacts" and len(parts) == 2 and method == "GET":
             return await self._get_artifact(parts[1])
+        if head == "artifacts" and len(parts) == 3 and parts[2] == "raw" and method == "GET":
+            return await self._stream_artifact(parts[1])
+        if head == "objects" and len(parts) == 3 and parts[2] == "analyze" and method == "POST":
+            return await self._v1_analyze_object(parts[1], body)
         return 404, _v1_error("not_found", f"no v1 route {'/'.join(parts)}")
 
     async def _v1_objects(self, params: dict[str, list[str]]) -> Response:
@@ -1058,8 +1071,8 @@ class HttpApi:
         except ValueError as error:
             return 400, _v1_error("invalid_body", str(error))
         status, payload = result[0], result[1]
-        if status != 201:
-            return status, payload
+        if status != 201 or not isinstance(payload, dict):
+            return result
         return 201, {
             "content_hash": payload["content_hash"],
             "media_type": payload["media_type"],
@@ -1078,6 +1091,73 @@ class HttpApi:
                 "data": base64.b64encode(artifact.data).decode("ascii"),
             }
         }
+
+    async def _stream_artifact(self, content_hash: str) -> Response:
+        """Байты артефакта потоком, без base64 и без загрузки в память (6.5)."""
+        metadata = {item.content_hash: item for item in await self.product.core.list_artifacts()}
+        reference = metadata.get(content_hash)
+        if reference is None:
+            return 404, _v1_error("not_found", f"artifact {content_hash!r} not found")
+        stream = await self.product.core.open_artifact(content_hash)
+        if stream is None:  # принят без байтов (ADR-0028)
+            return 404, _v1_error("not_found", f"artifact {content_hash!r} has no bytes")
+        return (
+            200,
+            _stream_chunks(stream),
+            {
+                "Content-Type": reference.media_type,
+                "Content-Length": str(reference.size),
+                "Cache-Control": "no-store",
+            },
+        )
+
+    async def _v1_analyze_object(self, entity_id: str, body: bytes | None) -> Response:
+        """Прогнать анализатор по одному объекту и записать производный артефакт."""
+        payload = _json(body)
+        name = payload.get("analyzer")
+        input_role = payload.get("input_role")
+        if not isinstance(name, str) or not name:
+            return 400, _v1_error("invalid_body", "analyzer is required")
+        if not isinstance(input_role, str) or not input_role:
+            return 400, _v1_error("invalid_body", "input_role is required")
+        output_role = payload.get("output_role")
+        if output_role is not None and not isinstance(output_role, str):
+            return 400, _v1_error("invalid_body", "output_role must be a string")
+
+        try:
+            analyzer = self.product.registry.create(name, self.product.plugins.get(name, {}))
+        except UnknownPluginError as error:
+            return 404, _v1_error("unknown_plugin", str(error))
+        if not isinstance(analyzer, IAnalyzer):
+            return 400, _v1_error("not_analyzer", f"plugin {name!r} is not an analyzer")
+
+        try:
+            result = await analyze_entity(
+                self.product.core.storage,
+                EntityId(entity_id),
+                analyzer,
+                plugin_name=name,
+                input_role=input_role,
+                output_role=output_role,
+                force=bool(payload.get("force", False)),
+                at=datetime.now(UTC),
+            )
+        except AnalyzeWriteError as error:
+            return 422, {"errors": [_dump(item) for item in error.errors]}
+        except ValueError as error:
+            return 422, _v1_error("analyze_failed", str(error))
+
+        response: dict[str, Any] = {"status": result.status.value}
+        if result.artifact is not None:
+            response.update(
+                {
+                    "content_hash": result.artifact.content_hash,
+                    "media_type": result.artifact.media_type,
+                    "size": result.artifact.size,
+                    "role": result.role,
+                }
+            )
+        return 200, response
 
     async def _delete_artifact(self, content_hash: str) -> Response:
         errors = await self.product.core.delete_artifact(content_hash)
@@ -1275,3 +1355,12 @@ def _known(route: str, parts: list[str]) -> bool:
 
 
 __all__ = ["HttpApi", "Response"]
+
+
+def _stream_chunks(stream: Any, chunk_size: int = 1 << 20) -> Iterable[bytes]:
+    """Куски файла с закрытием потока после выдачи."""
+    try:
+        while chunk := stream.read(chunk_size):
+            yield chunk
+    finally:
+        stream.close()

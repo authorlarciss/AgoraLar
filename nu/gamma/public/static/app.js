@@ -277,8 +277,98 @@ function renderCard(card) {
     : 'фасетов нет (разреженный объект)';
   card.append(facets);
 
+  renderArtifacts(card);
   $('raw').textContent = JSON.stringify(entity, null, 2);
   $('raw-wrap').hidden = false;
+}
+
+// ------------------------------------------------- артефакты и анализ (6.5)
+
+function artifactRawUrl(contentHash) {
+  return `/api/v1/artifacts/${encodeURIComponent(contentHash)}/raw`;
+}
+
+function artifactPreview(ref) {
+  const media = ref.media_type || '';
+  if (media.startsWith('image/')) {
+    const image = document.createElement('img');
+    image.className = 'artifact-preview';
+    image.loading = 'lazy';
+    image.alt = '';
+    image.src = artifactRawUrl(ref.content_hash);
+    return image;
+  }
+  if (media.startsWith('video/')) {
+    const video = document.createElement('video');
+    video.className = 'artifact-preview';
+    video.controls = true;
+    video.preload = 'metadata';
+    video.src = artifactRawUrl(ref.content_hash);
+    return video;
+  }
+  return null;
+}
+
+async function analyzeArtifact(card, role, analyzer) {
+  const response = await fetch(
+    `/api/v1/objects/${encodeURIComponent(state.entity.id)}/analyze`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ analyzer, input_role: role }),
+    },
+  );
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    showError(card, payload.error?.message || payload.error?.detail || `HTTP ${response.status}`);
+    return;
+  }
+  await selectObject(state.entity.id);
+}
+
+function renderArtifacts(card) {
+  const entries = Object.entries(state.entity.artifacts || {});
+  if (!entries.length) return;
+  const box = document.createElement('div');
+  box.className = 'artifacts';
+  for (const [role, ref] of entries) {
+    const row = document.createElement('div');
+    row.className = 'artifact';
+    const title = document.createElement('p');
+    const name = document.createElement('strong');
+    name.textContent = role;
+    const meta = document.createElement('span');
+    meta.className = 'muted';
+    const provenance = ref.derived_by
+      ? ` · ${ref.derived_by.plugin}@${ref.derived_by.version}`
+      : '';
+    meta.textContent = ` ${ref.media_type} · ${ref.size}B${provenance}`;
+    title.append(name, meta);
+    row.append(title);
+
+    const preview = artifactPreview(ref);
+    if (preview) row.append(preview);
+
+    const actions = document.createElement('div');
+    actions.className = 'artifact-actions';
+    const open = document.createElement('a');
+    open.href = artifactRawUrl(ref.content_hash);
+    open.textContent = 'открыть';
+    open.target = '_blank';
+    open.rel = 'noopener';
+    open.download = role;
+    actions.append(open);
+    if ((ref.media_type || '').startsWith('image/') && role !== 'preview') {
+      const analyze = document.createElement('button');
+      analyze.type = 'button';
+      analyze.textContent = 'превью';
+      analyze.addEventListener('click', () => analyzeArtifact(card, role, 'image'));
+      actions.append(analyze);
+    }
+    row.append(actions);
+    box.append(row);
+  }
+  card.append(box);
 }
 
 // ------------------------------------------------- создание/удаление (3.3)

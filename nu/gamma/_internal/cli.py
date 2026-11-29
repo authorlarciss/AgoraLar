@@ -31,7 +31,6 @@ from axislar_core.contracts import (
     IReferenceIndex,
     IStorageEngine,
     MeasurableValue,
-    Provenance,
     Query,
     QueryResult,
     ReferenceValue,
@@ -42,7 +41,6 @@ from axislar_core.contracts import (
     SyncPolicy,
     apply_plan,
     collect_dangling,
-    make_artifact,
     plan_sync,
 )
 
@@ -380,70 +378,33 @@ async def run_analyze(args: argparse.Namespace, product: Product, config: Config
     if not isinstance(analyzer, IAnalyzer):
         raise CliError(f"plugin {args.analyzer!r} is not an analyzer")
 
+    from nu.psi.contracts.beta import AnalyzeStatus, analyze_entity
+
     entities = await product.core.storage.list_entities()
     analyzed = skipped_type = up_to_date = 0
     for entity in entities:
-        reference = entity.artifacts.get(args.input_role)
-        if reference is None:
-            continue
-        if args.output_role and args.output_role in entity.artifacts and not args.force:
+        result = await analyze_entity(
+            product.core.storage,
+            entity.id,
+            analyzer,
+            plugin_name=args.analyzer,
+            input_role=args.input_role,
+            output_role=args.output_role,
+            force=args.force,
+            apply=args.apply,
+            at=sync_now(),
+        )
+        if result.status is AnalyzeStatus.ANALYZED:
+            analyzed += 1
+        elif result.status is AnalyzeStatus.WRONG_TYPE:
+            skipped_type += 1
+        elif result.status is AnalyzeStatus.UP_TO_DATE:
             up_to_date += 1
-            continue
-
-        artifact = await product.core.get_artifact(reference.content_hash)
-        if artifact is None:
+        elif result.status is AnalyzeStatus.MISSING_ARTIFACT:
             print(
-                f"warning: artifact {reference.content_hash!r} is missing for {entity.id}",
+                f"warning: artifact is missing for {entity.id}",
                 file=sys.stderr,
             )
-            continue
-        if not analyzer.accepts(artifact.media_type):
-            skipped_type += 1
-            continue
-
-        role, data, media_type = analyzer.analyze(artifact.data, artifact.media_type)
-        if (
-            not isinstance(role, str)
-            or not role
-            or not isinstance(data, bytes)
-            or not isinstance(media_type, str)
-            or not media_type
-        ):
-            raise CliError(f"analyzer {args.analyzer!r} returned an invalid result")
-        if role in entity.artifacts and not args.force:
-            up_to_date += 1
-            continue
-
-        derived = make_artifact(data, media_type)
-        analyzed += 1
-        if not args.apply:
-            continue
-
-        errors = await product.core.put_artifact(derived)
-        if errors:
-            print_errors(errors)
-            return 2
-        updated = entity.model_copy(
-            update={
-                "artifacts": {
-                    **entity.artifacts,
-                    role: ArtifactRef(
-                        content_hash=derived.content_hash,
-                        media_type=derived.media_type,
-                        size=derived.size,
-                        derived_by=Provenance(
-                            plugin=args.analyzer,
-                            version=analyzer.version,
-                            at=sync_now(),
-                        ),
-                    ),
-                }
-            }
-        )
-        errors = await product.core.upsert(updated)
-        if errors:
-            print_errors(errors)
-            return 2
 
     print(f"analyzer: {analyzer.describe()}")
     print(

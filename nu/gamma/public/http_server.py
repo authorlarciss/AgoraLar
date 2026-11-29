@@ -8,6 +8,7 @@ import logging
 import signal
 import threading
 import webbrowser
+from collections.abc import Iterable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -78,7 +79,10 @@ class _Handler(BaseHTTPRequestHandler):
             status, payload = 500, {"error": "internal error"}
         for name, value in self._cookie_header().items():
             extra.setdefault(name, value)
-        self._send(status, payload, headers=extra)
+        if isinstance(payload, dict):
+            self._send(status, payload, headers=extra)
+        else:
+            self._send_stream(status, payload, headers=extra)
 
     def _send(
         self,
@@ -99,6 +103,28 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(data)
+
+    def _send_stream(
+        self,
+        status: int,
+        chunks: Iterable[bytes],
+        *,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        """Поток байтов с заголовками от маршрута (артефакты, 6.5)."""
+        self.send_response(status)
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        for name, value in self._cookie_header().items():
+            self.send_header(name, value)
+        self.end_headers()
+        try:
+            for chunk in chunks:
+                self.wfile.write(chunk)
+        finally:
+            close = getattr(chunks, "close", None)
+            if close is not None:
+                close()
 
     def _cookie_header(self) -> dict[str, str]:
         """Сессионная cookie: выдаём, если клиент её ещё не присылал (5.7)."""
