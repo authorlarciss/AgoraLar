@@ -16,6 +16,7 @@ from nu.beta.public import GraphEdge as GraphEdge
 from nu.beta.public import GraphNode as GraphNode
 from nu.beta.public import IAnalyzer as IAnalyzer
 from nu.beta.public import IExtractor as IExtractor
+from nu.beta.public import ImportReport as ImportReport
 from nu.beta.public import Journal as Journal
 from nu.beta.public import JournalEntry as JournalEntry
 from nu.beta.public import JournalError as JournalError
@@ -23,6 +24,7 @@ from nu.beta.public import LinkRow as LinkRow
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
 from nu.beta.public import PluginRegistry as PluginRegistry
+from nu.beta.public import ProfiledSource as ProfiledSource
 from nu.beta.public import ProjectRecord as ProjectRecord
 from nu.beta.public import ProjectRegistry as ProjectRegistry
 from nu.beta.public import RegistryState as RegistryState
@@ -158,4 +160,6 @@ __all__ = [
     "profile_kind_for",
     "profile_uncovered_suffixes",
     "validate_profile",
+    "ImportReport",
+    "ProfiledSource",
 ]

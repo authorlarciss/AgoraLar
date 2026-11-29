@@ -74,6 +74,8 @@ from nu.beta.public.setup import setup_state as setup_state
 from nu.beta.public.similarity import SimilarityUnavailableError as SimilarityUnavailableError
 from nu.beta.public.similarity import similar_entity as similar_entity
 from nu.beta.public.similarity import similar_text as similar_text
+from nu.beta.public.sources import ImportReport as ImportReport
+from nu.beta.public.sources import ProfiledSource as ProfiledSource
 from nu.beta.public.stats import AxisStats as AxisStats
 from nu.beta.public.stats import ScalarStats as ScalarStats
 from nu.beta.public.stats import StoreStats as StoreStats
@@ -175,4 +177,6 @@ __all__ = [
     "profile_kind_for",
     "profile_uncovered_suffixes",
     "validate_profile",
+    "ProfiledSource",
+    "ImportReport",
 ]

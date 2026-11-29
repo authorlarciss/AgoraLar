@@ -12,7 +12,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from nu.psi.contracts.alpha import BUILTIN_STORE, Config
+from nu.iota.public.profiles import parse_profile, render_profile
+from nu.psi.contracts.alpha import BUILTIN_STORE, PROFILE_TABLE, Config
 
 #: Имя файла конфига по умолчанию.
 DEFAULT_CONFIG_NAME = "agoralar.toml"
@@ -82,11 +83,22 @@ def parse_config(text: str, *, source: Path | None = None) -> Config:
             raise ConfigError(f"config {_name(source)}: sync.on_open must be a boolean")
         sync["on_open"] = raw_sync["on_open"]
 
+    raw_profile = raw.get(PROFILE_TABLE)
+    if raw_profile is not None and not isinstance(raw_profile, dict):
+        raise ConfigError(f"config {_name(source)}: {PROFILE_TABLE!r} must be a table")
+    profile = None
+    if raw_profile is not None:
+        try:
+            profile = parse_profile(raw_profile, origin=f"config {_name(source)}")
+        except ValueError as error:
+            raise ConfigError(str(error)) from error
+
     return Config(
         store=store,
         data=Path(data) if data else None,
         plugins=plugins,
         sync=sync,
+        profile=profile,
     )
 
 
@@ -100,6 +112,9 @@ def render_config(config: Config) -> str:
         lines.append("[sync]")
         for key, value in sorted(config.sync.items()):
             lines.append(f"{key} = {_render_value(value)}")
+    if config.profile is not None:
+        lines.append("")
+        lines.append(render_profile(config.profile).rstrip("\n"))
     for name, section in sorted(config.plugins.items()):
         lines.append("")
         lines.append(f"[plugins.{name}]")

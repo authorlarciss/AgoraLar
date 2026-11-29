@@ -23,12 +23,14 @@ from nu.gamma._internal.commands.common import (
 )
 from nu.psi.contracts.alpha import Config
 from nu.psi.contracts.beta import (
+    ProfiledSource,
     SyncState,
     load_state,
     record_sync,
     save_state,
     state_path_for,
     sync_now,
+    validate_profile,
 )
 from nu.psi.product import Product
 
@@ -74,6 +76,16 @@ async def _sync_once(args: argparse.Namespace, product: Product, config: Config)
     if not isinstance(source, IEntitySource):
         raise CliError(f"plugin {args.source!r} is not an entity source")
 
+    if config.profile is not None:
+        profile = config.profile
+        if profile.source != args.source:
+            raise CliError(
+                f"профиль {profile.name!r} описывает источник {profile.source!r}, "
+                f"а запущен {args.source!r}"
+            )
+        validate_profile(profile)
+        source = ProfiledSource(source, profile)
+
     source_id = str(options.get("source_id", ""))
     scanned = [entity async for entity in source.scan()]
     storage = product.core.storage
@@ -91,6 +103,8 @@ async def _sync_once(args: argparse.Namespace, product: Product, config: Config)
     )
     print(f"source: {source.describe()}")
     print(f"[{sync_now().isoformat(timespec='seconds')}] scanned: {len(scanned)}; plan: {summary}")
+    if isinstance(source, ProfiledSource):
+        print(source.report.summary())
     if previous is not None:
         print(f"previous: {previous.describe()}")
     for conflict in plan.conflicts:

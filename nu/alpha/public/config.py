@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from nu.alpha.public.profiles import SourceProfile
+
 #: Имя встроенного бэкенда ядра (без плагинов): эталон для тестов и демо.
 BUILTIN_STORE = "memory"
 
@@ -33,6 +35,9 @@ class Config:
     #: открытии), `on_open` (bool). Живёт отдельно от `[plugins.*]`, потому что
     #: это политика продукта, а не параметры плагина.
     sync: Mapping[str, Any] = field(default_factory=dict)
+    #: Профиль источника (ADR-0039): правила разбора дерева. Живёт в
+    #: настройках проекта, а не в архиве; `None` — плагин решает сам.
+    profile: SourceProfile | None = None
 
     def options_for(self, store: str) -> dict[str, Any]:
         """Параметры бэкенда: секция плагина + путь к данным.
