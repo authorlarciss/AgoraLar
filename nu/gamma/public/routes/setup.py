@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from nu.gamma.public.http_helpers import Response, _dump, _json, _setup_payload, _v1_error
-from nu.psi.contracts.beta import apply_setup, list_projects, preview_setup, setup_state
+from nu.psi.contracts.beta import ProjectRegistry, apply_setup, preview_setup, setup_state
 from nu.psi.product import Product
 
 
@@ -61,20 +61,18 @@ class SetupRoutes:
         return 200, _setup_payload(view)
 
     def _v1_recent(self) -> Response:
-        """Недавние проекты: только чтение.
-
-        Открыть проект по HTTP нельзя (ADR-0020): путь принимает только
-        `agoralar open` или мост оболочки. Поэтому список — справка, а не
-        действие с путём.
-        """
+        """Проекты из реестра для стартового экрана (ADR-0029)."""
+        records = ProjectRegistry().list()
         return 200, {
             "recent": [
                 {
-                    "path": item.path,
+                    "id": item.id,
+                    "path": str(item.path),
                     "name": item.name,
                     "exists": item.exists,
-                    "has_config": item.has_config,
+                    # Проект в реестре уже принят продуктом: конфиг не нужен.
+                    "has_config": True,
                 }
-                for item in list_projects()
+                for item in records
             ]
         }
