@@ -228,6 +228,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-open", dest="no_open", action="store_true", help="не открывать браузер"
     )
     serve.add_argument(
+        "--project",
+        metavar="ID",
+        help="обслуживать проект из реестра: его данные и папка как источник",
+    )
+    serve.add_argument(
         "--ready-json",
         dest="ready_json",
         action="store_true",

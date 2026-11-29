@@ -90,3 +90,30 @@ def test_unknown_project_is_reported(xdg: Path, capsys: pytest.CaptureFixture[st
     assert "not found" in capsys.readouterr().err
     assert main(["project", "relink", "nope", "/tmp"]) == 2
     assert "unknown project" in capsys.readouterr().err
+
+
+def test_serve_project_uses_registry_data(
+    xdg: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nu.gamma._internal.commands import dispatch
+    from nu.psi.contracts.alpha import Config
+    from nu.psi.product import Product
+
+    notes = folder(tmp_path, "notes")
+    assert main(["project", "add", str(notes)]) == 0
+    project_id = capsys.readouterr().out.split()[0]
+    captured: dict[str, object] = {}
+
+    async def fake_serve(args: object, product: Product, config: Config) -> int:
+        captured["base"] = product.base
+        captured["store"] = product.store
+        captured["config"] = config
+        return 0
+
+    monkeypatch.setattr(dispatch, "run_serve", fake_serve)
+    assert main(["serve", "--project", project_id, "--port", "0"]) == 0
+    assert captured["base"] == notes.resolve()
+    assert captured["store"] == "sqlite"
+    config = captured["config"]
+    assert isinstance(config, Config)
+    assert config.plugins["filesystem"]["root"] == str(notes.resolve())

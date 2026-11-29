@@ -7,6 +7,17 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.55.0] - 2026-12-04
+
+### Added
+
+- **`serve --project ID` (8.5)**: middleware обслуживает проект из реестра —
+  sqlite-хранилище в `projects/<id>/vault.sqlite3`, папка проекта как корень
+  источника `filesystem` (`root`, `source_id`), `base` = папка проекта.
+  Оболочка перезапускает middleware при переключении проекта.
+- Тест на связку реестр → serve: store, base и опции источника берутся из
+  записи проекта.
+
 ## [0.54.1] - 2026-12-04
 
 ### Fixed
