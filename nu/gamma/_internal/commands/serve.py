@@ -77,3 +77,14 @@ async def run_serve(args: argparse.Namespace, product: Product, config: Config) 
     api.start_autosync()
     resolver.serve(api, args.host, args.port, open_browser=should_open_browser(args))
     return 0
+
+
+def run_desktop_cmd(args: argparse.Namespace, product: Product) -> int:
+    """Открыть нативное окно (основной UI, ADR-0026)."""
+    from nu.gamma._internal.desktop import DesktopUnavailableError, run_desktop
+
+    try:
+        run_desktop(product, port=args.port, browser=args.browser)
+    except DesktopUnavailableError as error:
+        raise CliError(str(error)) from error
+    return 0

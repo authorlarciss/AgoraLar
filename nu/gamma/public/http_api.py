@@ -38,9 +38,12 @@ from nu.gamma.public.http_helpers import (  # noqa: F401 - реэкспорт д
     _v1_error,
 )
 from nu.gamma.public.routes.artifacts import ArtifactRoutes
+from nu.gamma.public.routes.auth import AuthRoutes
+from nu.gamma.public.routes.graph import GraphRoutes
 from nu.gamma.public.routes.legacy import LegacyRoutes
 from nu.gamma.public.routes.objects import ObjectRoutes
 from nu.gamma.public.routes.setup import SetupRoutes
+from nu.gamma.public.routes.static import StaticRoutes
 from nu.gamma.public.routes.stats import StatsRoutes
 from nu.gamma.public.routes.sync import SyncRoutes
 from nu.psi.contracts.mu import CONTRACT_VERSION, KERNEL_CONTRACT_VERSION, __version__
@@ -59,7 +62,17 @@ SESSION_COOKIE = "agoralar_session"
 STATIC_DIR = Path(__file__).parent / "static"
 
 
-class HttpApi(ArtifactRoutes, ObjectRoutes, SyncRoutes, SetupRoutes, StatsRoutes, LegacyRoutes):
+class HttpApi(
+    GraphRoutes,
+    AuthRoutes,
+    StaticRoutes,
+    ArtifactRoutes,
+    ObjectRoutes,
+    SyncRoutes,
+    SetupRoutes,
+    StatsRoutes,
+    LegacyRoutes,
+):
     """Маршруты продукта поверх `Product`.
 
     `token=None` — режим «только локально»: проверок нет, и это допустимо
@@ -198,47 +211,7 @@ class HttpApi(ArtifactRoutes, ObjectRoutes, SyncRoutes, SetupRoutes, StatsRoutes
 
     # ------------------------------------------------------ статика UI
 
-    def static_asset(self, path: str) -> tuple[bytes, str] | None:
-        """Файл интерфейса по пути; `None` — не статика.
-
-        Встроенный клиент отдаётся по белому списку имён: путь из запроса не
-        участвует в сборке имени. Внешний UI (`--ui`) — целый каталог, поэтому
-        путь проверяется на выход за его пределы.
-        """
-        route = path.split("?", 1)[0]
-        if self.ui_dir is not None:
-            return _external_asset(self.ui_dir, route)
-        name = "index.html" if route in {"", "/"} else route.removeprefix("/static/")
-        if route != "/" and not route.startswith("/static/"):
-            return None
-        if not name or "/" in name or name.startswith("."):
-            return None
-        target = STATIC_DIR / name
-        if not target.is_file():
-            return None
-        content_type = STATIC_TYPES.get(target.suffix)
-        if content_type is None:
-            return None
-        return target.read_bytes(), content_type
-
     # ------------------------------------------------------------- API v1
-
-    def _preflight(self, headers: Mapping[str, str] | None) -> Response:
-        """CORS-preflight для внешнего UI: разрешаем только известные origin'ы."""
-        origin = _header(headers, "Origin") or ""
-        if origin.rstrip("/") not in self.allow_origins:
-            return 403, _v1_error("origin_not_allowed", f"origin {origin!r} is not allowed")
-        return (
-            204,
-            {},
-            {
-                "Access-Control-Allow-Origin": origin,
-                "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-                "Access-Control-Allow-Headers": "Content-Type, If-Match, Authorization, X-Agora-Api",
-                "Access-Control-Max-Age": "600",
-                "Vary": "Origin",
-            },
-        )
 
     async def _handle_v1(
         self,
@@ -310,17 +283,6 @@ class HttpApi(ArtifactRoutes, ObjectRoutes, SyncRoutes, SetupRoutes, StatsRoutes
         if head == "objects" and len(parts) == 3 and parts[2] == "analyze" and method == "POST":
             return await self._v1_analyze_object(parts[1], body)
         return 404, _v1_error("not_found", f"no v1 route {'/'.join(parts)}")
-
-    def _authorized(self, headers: Mapping[str, str] | None) -> bool:
-        """Сверить bearer-токен без утечки длины/префикса (`compare_digest`)."""
-        if headers is None:
-            return False
-        presented = headers.get("Authorization") or headers.get("authorization") or ""
-        scheme, _, value = presented.partition(" ")
-        if scheme.lower() != "bearer" or not value:
-            return False
-        assert self.token is not None  # вызывается только при включённом токене
-        return secrets.compare_digest(value.strip(), self.token)
 
     # ----------------------------------------------------------- обработчики
 

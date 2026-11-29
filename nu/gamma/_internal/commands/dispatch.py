@@ -1,0 +1,130 @@
+"""CLI: диспетчер команд. Только выбор сценария, без логики."""
+
+from __future__ import annotations
+
+import argparse
+
+from nu.gamma._internal.commands.analysis import run_analyze, run_extract, run_similar
+from nu.gamma._internal.commands.artifacts import (
+    collect_artifacts,
+    get_artifact,
+    put_artifact,
+    remove_artifact,
+    render_artifacts,
+)
+from nu.gamma._internal.commands.common import CliError, resolve_config
+from nu.gamma._internal.commands.config import render_plugins, use_store
+from nu.gamma._internal.commands.export import run_export, run_visualize
+from nu.gamma._internal.commands.init import run_init
+from nu.gamma._internal.commands.links import run_links
+from nu.gamma._internal.commands.objects import (
+    run_config_show,
+    run_put,
+    run_query,
+    run_schema,
+    run_show,
+)
+from nu.gamma._internal.commands.patch import run_patch, run_undo
+from nu.gamma._internal.commands.project import _open_project
+from nu.gamma._internal.commands.serve import run_desktop_cmd, run_serve
+from nu.gamma._internal.commands.sync import run_sync, run_watch
+from nu.psi.product import build_product
+
+
+async def run(args: argparse.Namespace) -> int:
+    if args.command == "open-project":
+        config_path = _open_project(args)
+        if config_path is None:
+            return 2
+        if args.no_serve:
+            return 0
+        # Дальше — обычный serve, но с конфигом выбранной папки.
+        # «Открыть папку» — это окно оболочки, а не браузер.
+        args.command = "desktop"
+        args.config = config_path
+        args.port = args.port
+        args.browser = False
+
+    if args.command == "init":
+        return await run_init(args)
+
+    config = resolve_config(args)
+    store = args.store or config.store
+    options = {"path": str(args.data)} if args.data is not None else {}
+    product = build_product(store, options, config=config)
+
+    if args.command == "config-show":
+        return await run_config_show(args, config)
+
+    if args.command == "store-use":
+        return use_store(args, config)
+
+    if args.command in {"schema-show", "schema-add-axis", "schema-add-scalar"}:
+        return await run_schema(args, product)
+
+    if args.command == "put":
+        return await run_put(args, product, config)
+
+    if args.command == "show":
+        return await run_show(args, product)
+
+    if args.command == "query":
+        return await run_query(args, product)
+
+    if args.command == "patch":
+        return await run_patch(args, product, config)
+
+    if args.command == "undo":
+        return await run_undo(args, product, config)
+
+    if args.command == "export-symlinks":
+        return await run_export(args, product, config)
+
+    if args.command == "visualize":
+        return await run_visualize(args, product)
+
+    if args.command == "similar":
+        return await run_similar(args, product)
+
+    if args.command == "links":
+        return await run_links(args, product)
+
+    if args.command == "desktop":
+        return run_desktop_cmd(args, product)
+
+    if args.command == "serve":
+        return await run_serve(args, product, config)
+
+    if args.command == "extract":
+        return await run_extract(args, product, config)
+
+    if args.command == "analyze":
+        return await run_analyze(args, product, config)
+
+    if args.command == "sync":
+        return await run_sync(args, product, config)
+
+    if args.command == "watch":
+        return await run_watch(args, product, config)
+
+    if args.command == "plugins-list":
+        print(render_plugins(product, args.json))
+        return 0
+
+    if args.command == "artifact-put":
+        return await put_artifact(args, product)
+
+    if args.command == "artifact-get":
+        return await get_artifact(args, product)
+
+    if args.command == "artifact-list":
+        print(render_artifacts(await product.core.list_artifacts(), args.json))
+        return 0
+
+    if args.command == "artifact-remove":
+        return await remove_artifact(args, product)
+
+    if args.command == "artifact-gc":
+        return await collect_artifacts(args, product)
+
+    raise CliError(f"unknown command {args.command!r}")  # pragma: no cover - защита
