@@ -14,7 +14,7 @@ from typing import Any, cast
 from axislar_core.contracts import Core, IStorageEngine, build_core
 
 from nu.psi.contracts.alpha import BUILTIN_STORE, Config
-from nu.psi.contracts.beta import Journal, PluginRegistry, journal_path_for
+from nu.psi.contracts.beta import BUILTIN_ANALYZERS, Journal, PluginRegistry, journal_path_for
 from nu.psi.contracts.mu import KERNEL_CONTRACT_VERSION
 from nu.psi.contracts.sigma import LoggingConfig, SigmaResolver
 
@@ -59,7 +59,9 @@ def build_product(
     `UnknownPluginError` с причиной.
     """
     _setup_logging()
-    registry = registry or PluginRegistry(core_contract=KERNEL_CONTRACT_VERSION)
+    registry = registry or PluginRegistry(
+        core_contract=KERNEL_CONTRACT_VERSION, builtins=BUILTIN_ANALYZERS
+    )
     settings = config or Config(store=BUILTIN_STORE)
     chosen = store or settings.store
     merged: dict[str, Any] = {**settings.options_for(chosen), **(options or {})}

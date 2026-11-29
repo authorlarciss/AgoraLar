@@ -1,14 +1,15 @@
-"""Детерминированный hashing-эмбеддер: текст → вектор (6.3).
+"""Встроенный hashing-эмбеддер: текст → вектор без зависимостей (6.3).
 
 Это не семантическая модель и не притворяется ею: мешок слов, разложенный
 по фиксированным измерениям хэшами токенов. Зато он работает без сети,
 моделей и зависимостей, даёт одинаковые байты на одинаковый текст и
 закрывает шов «текст → вектор → `similar_to`». Настоящая модель
-подключается отдельным плагином: формат и ключ модели те же.
+подключается отдельным плагином-анализатором: формат и ключ модели те же,
+`--embedder <плагин>`.
 
-Формат байтов — `float32` little-endian без заголовка, роль `embedding`
-(ADR-0023/0029 ядра). Плагин не импортирует ядро: контракт анализатора
-структурный, данные — обычные.
+Формат — `float32` little-endian без заголовка, роль `embedding`
+(ADR-0023/0029 ядра). Встроен в продукт, потому что это эталон шва, а не
+внешняя модель: ради 60 строк stdlib отдельный дистрибутив не нужен.
 """
 
 from __future__ import annotations
@@ -21,10 +22,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-#: Версия контракта ядра, с которым совместим плагин.
-REQUIRES_CONTRACT = ">=7,<8"
+from nu.psi.contracts.alpha import PluginKind, PluginManifest
 
-#: Версия алгоритма: попадает в провенанс, ключ модели — `hashing@<эта>`.
+#: Имя: попадает в `Provenance.plugin`, ключ модели — `hashing@<version>`.
+NAME = "hashing"
+
+#: Версия алгоритма: смена = новый `derived_by`.
 VERSION = "1"
 
 #: Роль артефакта-эмбеддинга (ADR-0023).
@@ -50,7 +53,6 @@ class HashingEmbedder:
 
     @property
     def version(self) -> str:
-        """Версия алгоритма для `Provenance.version`."""
         return VERSION
 
     def describe(self) -> str:
@@ -63,49 +65,49 @@ class HashingEmbedder:
         """Текст → `(embedding, float32 LE, media type формата)`."""
         if not self.accepts(media_type):
             raise ValueError(f"hashing embedder does not accept {media_type!r}")
-        text = data.decode("utf-8", errors="replace")
-        return ROLE, self.encode(text), MEDIA_TYPE
+        return ROLE, self.encode(data.decode("utf-8", errors="replace")), MEDIA_TYPE
 
     def vector(self, text: str) -> tuple[float, ...]:
-        """Вектор текста: сумма знаковых вкладов токенов, затем L2."""
+        """Вектор текста: знаковые вклады токенов, затем L2."""
         if self.dims < 1:
             raise ValueError("dims must be at least 1")
         values = [0.0] * self.dims
-        tokens = _TOKEN_RE.findall(text.casefold())
-        for token in tokens:
+        for token in _TOKEN_RE.findall(text.casefold()):
             digest = hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest()
             number = int.from_bytes(digest, "little")
-            index = number % self.dims
-            values[index] += 1.0 if number & 0x100 else -1.0
+            values[number % self.dims] += 1.0 if number & 0x100 else -1.0
         norm = math.sqrt(sum(value * value for value in values))
         if norm == 0.0:
             return tuple(values)
         return tuple(value / norm for value in values)
 
     def encode(self, text: str) -> bytes:
-        """Вектор в байтах формата эмбеддинга."""
         return struct.pack(f"<{self.dims}f", *self.vector(text))
 
 
-def create(options: Mapping[str, Any]) -> HashingEmbedder:
-    """Фабрика: размерность из настроек плагина."""
-    raw = options.get("dims", DEFAULT_DIMS)
-    return HashingEmbedder(dims=int(raw))
+def create_hashing_embedder(options: Mapping[str, Any]) -> HashingEmbedder:
+    """Фабрика встроенного анализатора: размерность из настроек."""
+    return HashingEmbedder(dims=int(options.get("dims", DEFAULT_DIMS)))
 
 
-def plugin() -> dict[str, Any]:
-    """Манифест плагина обычными данными (ADR-0011)."""
-    return {"requires_contract": REQUIRES_CONTRACT, "factory": create}
+def hashing_manifest() -> PluginManifest:
+    """Манифест встроенного анализатора-эмбеддера (ADR-0011)."""
+    return PluginManifest(
+        name=NAME,
+        kind=PluginKind.ANALYZER,
+        requires_contract=">=7,<8",
+        factory=create_hashing_embedder,
+    )
 
 
 __all__ = [
     "DEFAULT_DIMS",
     "MEDIA_TYPE",
-    "REQUIRES_CONTRACT",
+    "NAME",
     "ROLE",
     "TEXT_MEDIA_TYPES",
     "VERSION",
     "HashingEmbedder",
-    "create",
-    "plugin",
+    "create_hashing_embedder",
+    "hashing_manifest",
 ]

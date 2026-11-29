@@ -11,7 +11,7 @@
 Выполнено: P0–P5 и сверх плана — HTTP, история прогонов, периодический
 `watch`, провенанс и reuse производных фактов. Плагины: `json` (0.5.9),
 `sqlite` (0.4.9), `filesystem` (0.3.8), `sql` (0.2.8), `http` (0.2.8),
-`markdown` (0.1.4), анализаторы `text` (0.1.6) и **`hashing` (0.1.0)**, extractor `ffprobe` (0.1.1) —
+`markdown` (0.1.4), анализатор `text` (0.1.6), extractor `ffprobe` (0.1.1) —
 все `requires_contract >=7,<8` и зависят от `axislar-contract>=7,<8`
 (а не от минора ядра).
 
@@ -154,7 +154,7 @@ CLI `artifact put/get/ls/rm`, HTTP `/artifacts`, бэкенды `json`/`sqlite`
 |---|---|---|
 | 6.1 | ✅ **`extractor`** как вид плагина: `IExtractor`, `extract_facts` с `owners=analysis`/`derived_by`; плагин `agoralar-extractor-ffprobe` 0.1.0 (extra `extract-ffprobe`), CLI `extract`. Проверено на mp4: duration=2.0, width=320, height=240, codec=h264, `duration:gt=1` находит объект | длительность и разрешение видео стали осями, по ним фильтруют |
 | 6.2 | ✅ **Закрыт.** GC по достижимости (`plan/apply_artifact_gc`, tombstone считается ссылкой), `objects_with_artifact(role)`, CLI `artifact gc`; поток по ADR-0027 ядра (0.16.1, контракт 7): `put_artifact_stream`/`open_artifact`, `ArtifactWrite`, `adopt_artifact` для обёрток; `json`/`sqlite` хранят байты файлами (`artifacts/<hash>`), CLI `artifact put/get` идут потоком | видео на 4 ГБ не поднимается в память |
-| 6.3 | ✅ **Закрыт в объёме ADR-0023.** Формат эмбеддинга и порт `ISimilarityIndex` (ядро 0.17.0), `similar_entity`, CLI `similar --id/--text`, перебор в `json`/`sqlite`, плагин `agoralar-analyzer-hashing` 0.1.0 (офлайн, без зависимостей) и `--embedder` для настоящих моделей отдельным плагином | «покажи похожие заметки» на реальном хранилище |
+| 6.3 | ✅ **Закрыт в объёме ADR-0023.** Формат эмбеддинга и порт `ISimilarityIndex` (ядро 0.17.0), `similar_entity`, CLI `similar --id/--text`, перебор в `json`/`sqlite`, встроенный анализатор `hashing` (офлайн, без зависимостей) и `--embedder` для настоящих моделей отдельным плагином | «покажи похожие заметки» на реальном хранилище |
 | 6.4 | Анализаторы изображений/эмбеддингов тем же контрактом | плагин ставится без изменений в ядре |
 | 6.5 | **Артефакты и анализ в UI**: превью артефакта, кнопка «анализировать», показ провенанса (`derived_by`). Нужны потоковый `open_artifact` (6.2) и `extractor` (6.1) | превью видео и длительность видны из карточки |
 

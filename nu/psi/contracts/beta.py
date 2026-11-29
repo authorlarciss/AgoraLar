@@ -1,5 +1,6 @@
 """Контракт beta продукта: реестр плагинов и состояние синхронизации."""
 
+from nu.beta.public import BUILTIN_ANALYZERS as BUILTIN_ANALYZERS
 from nu.beta.public import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public import JOURNAL_LIMIT as JOURNAL_LIMIT
 from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
@@ -11,6 +12,7 @@ from nu.beta.public import FacetPatch as FacetPatch
 from nu.beta.public import GcPlan as GcPlan
 from nu.beta.public import GraphEdge as GraphEdge
 from nu.beta.public import GraphNode as GraphNode
+from nu.beta.public import HashingEmbedder as HashingEmbedder
 from nu.beta.public import IAnalyzer as IAnalyzer
 from nu.beta.public import IExtractor as IExtractor
 from nu.beta.public import Journal as Journal
@@ -78,6 +80,8 @@ __all__ = [
     "PROJECT_MARKER",
     "GraphEdge",
     "GraphNode",
+    "BUILTIN_ANALYZERS",
+    "HashingEmbedder",
     "Subgraph",
     "apply_patches",
     "bulk_patch",

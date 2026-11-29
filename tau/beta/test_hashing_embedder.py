@@ -1,29 +1,31 @@
-"""Hashing-эмбеддер: формат, детерминизм, порядок близости."""
+"""Встроенный hashing-эмбеддер: формат, детерминизм, порядок близости."""
 
 from __future__ import annotations
 
 import math
 import struct
 
-from agora_analyzer_hashing import (
+from nu.beta.public.embeddings import (
     MEDIA_TYPE,
     ROLE,
     VERSION,
     HashingEmbedder,
-    create,
-    plugin,
+    create_hashing_embedder,
+    hashing_manifest,
 )
+from nu.psi.contracts.alpha import PluginKind
 
 
 def test_manifest_is_plain_data() -> None:
-    manifest = plugin()
-    assert manifest["requires_contract"] == ">=7,<8"
-    assert callable(manifest["factory"])
+    manifest = hashing_manifest()
+    assert manifest.name == "hashing"
+    assert manifest.kind is PluginKind.ANALYZER
+    assert manifest.requires_contract == ">=7,<8"
 
 
 def test_factory_reads_dims() -> None:
-    assert create({}).dims == 256
-    assert create({"dims": 64}).dims == 64
+    assert create_hashing_embedder({}).dims == 256
+    assert create_hashing_embedder({"dims": 64}).dims == 64
 
 
 def test_accepts_text_only() -> None:
@@ -31,12 +33,6 @@ def test_accepts_text_only() -> None:
     assert embedder.accepts("text/plain")
     assert embedder.accepts("text/markdown")
     assert not embedder.accepts("video/mp4")
-    try:
-        embedder.analyze(b"x", "video/mp4")
-    except ValueError as error:
-        assert "does not accept" in str(error)
-    else:  # pragma: no cover
-        raise AssertionError("non-text media type must be rejected")
 
 
 def test_encode_is_float32_little_endian() -> None:
@@ -49,9 +45,9 @@ def test_encode_is_float32_little_endian() -> None:
 
 
 def test_embedding_is_deterministic() -> None:
-    first = HashingEmbedder().analyze(b"same text", "text/plain")
-    second = HashingEmbedder().analyze(b"same text", "text/plain")
-    assert first == second
+    assert HashingEmbedder().analyze(b"same text", "text/plain") == HashingEmbedder().analyze(
+        b"same text", "text/plain"
+    )
     assert VERSION == "1"
 
 
@@ -69,3 +65,9 @@ def test_similar_text_scores_higher() -> None:
 
 def test_empty_text_is_zero_vector() -> None:
     assert not any(HashingEmbedder().vector("   ...   "))
+    try:
+        HashingEmbedder().analyze(b"x", "video/mp4")
+    except ValueError as error:
+        assert "does not accept" in str(error)
+    else:  # pragma: no cover
+        raise AssertionError("non-text media type must be rejected")

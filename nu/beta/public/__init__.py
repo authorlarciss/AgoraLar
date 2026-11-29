@@ -6,6 +6,8 @@ from nu.beta.public.artifacts import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public.artifacts import objects_with_artifact as objects_with_artifact
 from nu.beta.public.artifacts import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public.artifacts import referenced_hashes as referenced_hashes
+from nu.beta.public.embeddings import HashingEmbedder as HashingEmbedder
+from nu.beta.public.embeddings import hashing_manifest as hashing_manifest
 from nu.beta.public.extractors import ExtractResult as ExtractResult
 from nu.beta.public.extractors import IExtractor as IExtractor
 from nu.beta.public.extractors import extract_facts as extract_facts
@@ -69,6 +71,8 @@ from nu.beta.public.sync_state import record as record_sync
 from nu.beta.public.sync_state import save_state as save_state
 from nu.beta.public.sync_state import state_path_for as state_path_for
 
+BUILTIN_ANALYZERS = (hashing_manifest(),)
+
 __all__ = [
     "AxisStats",
     "BulkPatchResult",
@@ -99,6 +103,8 @@ __all__ = [
     "write_marker",
     "GraphEdge",
     "GraphNode",
+    "BUILTIN_ANALYZERS",
+    "HashingEmbedder",
     "JOURNAL_LIMIT",
     "Journal",
     "JournalEntry",
