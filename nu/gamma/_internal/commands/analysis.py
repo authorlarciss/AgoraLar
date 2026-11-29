@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from axislar_core.contracts import (
     EntityId,
+    Query,
 )
 
 from nu.gamma._internal.commands.common import (
@@ -18,6 +20,7 @@ from nu.psi.contracts.alpha import Config
 from nu.psi.contracts.beta import (
     sync_now,
 )
+from nu.psi.contracts.iota import parse_filter
 from nu.psi.product import Product
 
 
@@ -110,4 +113,48 @@ async def run_analyze(args: argparse.Namespace, product: Product, config: Config
         print("dry run: use --apply to write changes")
     else:
         print(f"applied: {analyzed}")
+    return 0
+
+
+async def run_similar(args: argparse.Namespace, product: Product) -> int:
+    """Похожие объекты: по id или по тексту."""
+    from nu.psi.contracts.beta import (
+        IAnalyzer,
+        SimilarityUnavailableError,
+        similar_entity,
+        similar_text,
+    )
+
+    where = Query(all=tuple(parse_filter(token) for token in args.filter)) if args.filter else None
+    try:
+        if args.text is not None:
+            name = args.embedder or "hashing"
+            analyzer = product.registry.create(name, product.plugins.get(name, {}))
+            if not isinstance(analyzer, IAnalyzer):
+                raise CliError(f"плагин {name!r} не анализатор-эмбеддер")
+            hits = await similar_text(
+                product.core.storage,
+                name,
+                analyzer,
+                args.text,
+                k=args.k,
+                min_score=args.min_score,
+                where=where,
+            )
+        else:
+            hits = await similar_entity(
+                product.core.storage,
+                EntityId(args.id),
+                k=args.k,
+                min_score=args.min_score,
+                where=where,
+            )
+    except SimilarityUnavailableError as error:
+        raise CliError(str(error)) from error
+    if args.json:
+        print(json.dumps([hit.model_dump() for hit in hits], ensure_ascii=False, indent=2))
+    else:
+        print(f"# total={len(hits)}")
+        for hit in hits:
+            print(f"{hit.score:.4f} {hit.id}")
     return 0

@@ -16,7 +16,6 @@ from axislar_core.contracts import (
     AxisDefinition,
     EntityId,
     IReferenceIndex,
-    Query,
     ScalarDefinition,
     StorageQueryError,
 )
@@ -27,6 +26,7 @@ from nu.gamma._internal.commands.analysis import (
 from nu.gamma._internal.commands.analysis import (
     run_extract as run_extract,
 )
+from nu.gamma._internal.commands.analysis import run_similar as run_similar
 from nu.gamma._internal.commands.artifacts import (
     collect_artifacts as collect_artifacts,
 )
@@ -115,6 +115,7 @@ from nu.gamma._internal.commands.project import (
 from nu.gamma._internal.commands.serve import (
     is_loopback as is_loopback,
 )
+from nu.gamma._internal.commands.serve import run_serve as run_serve
 from nu.gamma._internal.commands.serve import (
     serve_token as serve_token,
 )
@@ -297,48 +298,7 @@ async def run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "similar":
-        from nu.psi.contracts.beta import (
-            IAnalyzer,
-            SimilarityUnavailableError,
-            similar_entity,
-            similar_text,
-        )
-
-        where = (
-            Query(all=tuple(parse_filter(token) for token in args.filter)) if args.filter else None
-        )
-        try:
-            if args.text is not None:
-                name = args.embedder or "hashing"
-                analyzer = product.registry.create(name, product.plugins.get(name, {}))
-                if not isinstance(analyzer, IAnalyzer):
-                    raise CliError(f"плагин {name!r} не анализатор-эмбеддер")
-                hits = await similar_text(
-                    product.core.storage,
-                    name,
-                    analyzer,
-                    args.text,
-                    k=args.k,
-                    min_score=args.min_score,
-                    where=where,
-                )
-            else:
-                hits = await similar_entity(
-                    product.core.storage,
-                    EntityId(args.id),
-                    k=args.k,
-                    min_score=args.min_score,
-                    where=where,
-                )
-        except SimilarityUnavailableError as error:
-            raise CliError(str(error)) from error
-        if args.json:
-            print(json.dumps([hit.model_dump() for hit in hits], ensure_ascii=False, indent=2))
-        else:
-            print(f"# total={len(hits)}")
-            for hit in hits:
-                print(f"{hit.score:.4f} {hit.id}")
-        return 0
+        return await run_similar(args, product)
 
     if args.command == "links":
         storage = product.core.storage
@@ -381,36 +341,7 @@ async def run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "serve":
-        from nu.psi.contracts.gamma import HttpResolver
-
-        token = serve_token(args)
-        if token is None and not is_loopback(args.host):
-            raise CliError(
-                f"refusing to listen on {args.host} without auth: set --token or AGORALAR_TOKEN"
-            )
-        from nu.gamma.public.ui import describe_ui, resolve_ui
-
-        choice = resolve_ui(args.ui)
-        if choice.source == "builtin":
-            warn_builtin_ui()
-        elif choice.source == "incompatible":
-            print(f"warning: {describe_ui(choice)}", file=sys.stderr)
-        ui_dir = choice.path if choice.usable else None
-        if ui_dir is not None and not (ui_dir / "index.html").is_file():
-            raise CliError(f"--ui: в {ui_dir} нет index.html")
-        if choice.source != "directory":
-            print(f"ui: {describe_ui(choice)}", file=sys.stderr)
-        resolver = HttpResolver()
-        api = resolver.make_http_api(
-            product,
-            token=token,
-            allow_origins=args.allow_origin,
-            ui_dir=ui_dir,
-            ui_description=describe_ui(choice),
-        )
-        api.start_autosync()
-        resolver.serve(api, args.host, args.port, open_browser=should_open_browser(args))
-        return 0
+        return await run_serve(args, product, config)
 
     if args.command == "extract":
         return await run_extract(args, product, config)
