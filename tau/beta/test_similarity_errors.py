@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 from axislar_core.contracts import (
+    EMBEDDING_MEDIA_TYPE,
     EMBEDDING_ROLE,
     ArtifactRef,
     Entity,
@@ -14,15 +15,42 @@ from axislar_core.contracts import (
     IStorageEngine,
     Provenance,
     build_core,
+    encode_embedding,
 )
 
-from nu.beta.public.embeddings import HashingEmbedder
-from nu.beta.public.images import ImagePreviewAnalyzer
 from nu.beta.public.similarity import (
     SimilarityUnavailableError,
     similar_entity,
     similar_text,
 )
+
+
+class FakeTextEmbedder:
+    version = "1"
+
+    def describe(self) -> str:
+        return "fake-text"
+
+    def accepts(self, media_type: str) -> bool:
+        return media_type.startswith("text/")
+
+    def analyze(self, data: bytes, media_type: str) -> tuple[str, bytes, str]:
+        del data, media_type
+        return EMBEDDING_ROLE, encode_embedding((1.0, 0.0)), EMBEDDING_MEDIA_TYPE
+
+
+class FakeImageAnalyzer:
+    version = "1"
+
+    def describe(self) -> str:
+        return "fake-image"
+
+    def accepts(self, media_type: str) -> bool:
+        return media_type.startswith("image/")
+
+    def analyze(self, data: bytes, media_type: str) -> tuple[str, bytes, str]:
+        del data, media_type
+        raise AssertionError("image analyzer is not used in this test")
 
 
 class WrongRoleAnalyzer:
@@ -62,13 +90,13 @@ async def test_without_port_both_paths_fail() -> None:
     with pytest.raises(SimilarityUnavailableError, match="не умеет близость"):
         await similar_entity(fake, EntityId("x"))
     with pytest.raises(SimilarityUnavailableError, match="не умеет близость"):
-        await similar_text(fake, "hashing", HashingEmbedder(), "text")
+        await similar_text(fake, "hashing", FakeTextEmbedder(), "text")
 
 
 async def test_text_requires_text_analyzer() -> None:
     engine = store()
     with pytest.raises(SimilarityUnavailableError, match="не принимает текст"):
-        await similar_text(engine, "image", ImagePreviewAnalyzer(), "text")
+        await similar_text(engine, "image", FakeImageAnalyzer(), "text")
 
 
 async def test_text_requires_embedding_result() -> None:

@@ -7,15 +7,14 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-import nu.beta.public.images as images
-from nu.beta.public.images import (
+import agora_analyzer_image as images
+from agora_analyzer_image import (
     PREVIEW_MEDIA_TYPE,
     ImagePreviewAnalyzer,
     MissingDependencyError,
     create_image_analyzer,
-    image_manifest,
+    plugin,
 )
-from nu.psi.contracts.alpha import PluginKind
 
 
 def png(width: int, height: int) -> bytes:
@@ -25,10 +24,9 @@ def png(width: int, height: int) -> bytes:
 
 
 def test_manifest_is_plain_data() -> None:
-    manifest = image_manifest()
-    assert manifest.name == "image"
-    assert manifest.kind is PluginKind.ANALYZER
-    assert manifest.requires_contract == ">=7,<8"
+    manifest = plugin()
+    assert manifest["requires_contract"] == ">=7,<8"
+    assert callable(manifest["factory"])
 
 
 def test_factory_reads_options() -> None:

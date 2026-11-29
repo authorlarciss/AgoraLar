@@ -14,6 +14,7 @@ from axislar_core.contracts import (
     IStorageEngine,
     Provenance,
     build_core,
+    encode_embedding,
     make_artifact,
 )
 
@@ -22,8 +23,35 @@ from nu.beta.public.analysis import (
     AnalyzeWriteError,
     analyze_entity,
 )
-from nu.beta.public.embeddings import HashingEmbedder
-from nu.beta.public.images import ImagePreviewAnalyzer
+
+
+class FakeTextAnalyzer:
+    version = "1"
+
+    def describe(self) -> str:
+        return "fake-text"
+
+    def accepts(self, media_type: str) -> bool:
+        return media_type.startswith("text/")
+
+    def analyze(self, data: bytes, media_type: str) -> tuple[str, bytes, str]:
+        del data, media_type
+        return EMBEDDING_ROLE, encode_embedding((1.0, 0.0)), EMBEDDING_MEDIA_TYPE
+
+
+class FakeImageAnalyzer:
+    version = "1"
+
+    def describe(self) -> str:
+        return "fake-image"
+
+    def accepts(self, media_type: str) -> bool:
+        return media_type.startswith("image/")
+
+    def analyze(self, data: bytes, media_type: str) -> tuple[str, bytes, str]:
+        del data, media_type
+        raise AssertionError("image analyzer is not used in this test")
+
 
 PROVENANCE = Provenance(plugin="seed", version="1", at=datetime(2026, 1, 1, tzinfo=UTC))
 
@@ -68,7 +96,7 @@ async def test_missing_entity_and_missing_input() -> None:
     missing = await analyze_entity(
         engine,
         EntityId("nobody"),
-        HashingEmbedder(),
+        FakeTextAnalyzer(),
         plugin_name="hashing",
         input_role="body",
     )
@@ -76,7 +104,7 @@ async def test_missing_entity_and_missing_input() -> None:
 
     assert await engine.upsert(Entity(id=EntityId("plain"), kind="note")) == []
     no_role = await analyze_entity(
-        engine, EntityId("plain"), HashingEmbedder(), plugin_name="hashing", input_role="body"
+        engine, EntityId("plain"), FakeTextAnalyzer(), plugin_name="hashing", input_role="body"
     )
     assert no_role.status is AnalyzeStatus.MISSING_INPUT
 
@@ -87,7 +115,7 @@ async def test_wrong_media_type_is_not_an_error() -> None:
     result = await analyze_entity(
         engine,
         EntityId("note"),
-        ImagePreviewAnalyzer(),
+        FakeImageAnalyzer(),
         plugin_name="image",
         input_role="body",
     )
@@ -106,7 +134,7 @@ async def test_missing_artifact_bytes_are_reported() -> None:
     )
 
     result = await analyze_entity(
-        engine, EntityId("ghost"), HashingEmbedder(), plugin_name="hashing", input_role="body"
+        engine, EntityId("ghost"), FakeTextAnalyzer(), plugin_name="hashing", input_role="body"
     )
     assert result.status is AnalyzeStatus.MISSING_ARTIFACT
 
@@ -118,7 +146,7 @@ async def test_analyze_writes_artifact_and_provenance() -> None:
     result = await analyze_entity(
         engine,
         EntityId("note"),
-        HashingEmbedder(),
+        FakeTextAnalyzer(),
         plugin_name="hashing",
         input_role="body",
         at=at,
@@ -135,7 +163,7 @@ async def test_analyze_writes_artifact_and_provenance() -> None:
     again = await analyze_entity(
         engine,
         EntityId("note"),
-        HashingEmbedder(),
+        FakeTextAnalyzer(),
         plugin_name="hashing",
         input_role="body",
         output_role=EMBEDDING_ROLE,
@@ -145,7 +173,7 @@ async def test_analyze_writes_artifact_and_provenance() -> None:
     forced = await analyze_entity(
         engine,
         EntityId("note"),
-        HashingEmbedder(),
+        FakeTextAnalyzer(),
         plugin_name="hashing",
         input_role="body",
         output_role=EMBEDDING_ROLE,
@@ -160,7 +188,7 @@ async def test_dry_run_does_not_write() -> None:
     result = await analyze_entity(
         engine,
         EntityId("note"),
-        HashingEmbedder(),
+        FakeTextAnalyzer(),
         plugin_name="hashing",
         input_role="body",
         apply=False,
@@ -203,20 +231,19 @@ async def test_write_errors_are_raised() -> None:
         await analyze_entity(
             broken,  # type: ignore[arg-type]
             EntityId("note"),
-            HashingEmbedder(),
+            FakeTextAnalyzer(),
             plugin_name="hashing",
             input_role="body",
         )
 
 
 async def test_embedding_bytes_match_the_format() -> None:
+    from axislar_core.contracts import decode_embedding
+
     engine = storage()
     await seed_text(engine)
     result = await analyze_entity(
-        engine, EntityId("note"), HashingEmbedder(), plugin_name="hashing", input_role="body"
+        engine, EntityId("note"), FakeTextAnalyzer(), plugin_name="hashing", input_role="body"
     )
     assert result.artifact is not None
-    from axislar_core.contracts import decode_embedding
-
-    expected = HashingEmbedder().vector("noir city")
-    assert decode_embedding(result.artifact.data) == pytest.approx(expected)
+    assert decode_embedding(result.artifact.data) == pytest.approx((1.0, 0.0))

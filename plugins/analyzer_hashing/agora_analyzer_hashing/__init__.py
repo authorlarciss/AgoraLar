@@ -22,8 +22,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from nu.psi.contracts.alpha import PluginKind, PluginManifest
-
 #: Имя: попадает в `Provenance.plugin`, ключ модели — `hashing@<version>`.
 NAME = "hashing"
 
@@ -90,14 +88,9 @@ def create_hashing_embedder(options: Mapping[str, Any]) -> HashingEmbedder:
     return HashingEmbedder(dims=int(options.get("dims", DEFAULT_DIMS)))
 
 
-def hashing_manifest() -> PluginManifest:
-    """Манифест встроенного анализатора-эмбеддера (ADR-0011)."""
-    return PluginManifest(
-        name=NAME,
-        kind=PluginKind.ANALYZER,
-        requires_contract=">=7,<8",
-        factory=create_hashing_embedder,
-    )
+def plugin() -> dict[str, Any]:
+    """Манифест плагина обычными данными (ADR-0011)."""
+    return {"requires_contract": ">=7,<8", "factory": create_hashing_embedder}
 
 
 __all__ = [
@@ -109,5 +102,5 @@ __all__ = [
     "VERSION",
     "HashingEmbedder",
     "create_hashing_embedder",
-    "hashing_manifest",
+    "plugin",
 ]

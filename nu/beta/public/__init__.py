@@ -10,8 +10,6 @@ from nu.beta.public.artifacts import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public.artifacts import objects_with_artifact as objects_with_artifact
 from nu.beta.public.artifacts import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public.artifacts import referenced_hashes as referenced_hashes
-from nu.beta.public.embeddings import HashingEmbedder as HashingEmbedder
-from nu.beta.public.embeddings import hashing_manifest as hashing_manifest
 from nu.beta.public.extractors import ExtractResult as ExtractResult
 from nu.beta.public.extractors import IExtractor as IExtractor
 from nu.beta.public.extractors import extract_facts as extract_facts
@@ -20,9 +18,6 @@ from nu.beta.public.graph import GraphEdge as GraphEdge
 from nu.beta.public.graph import GraphNode as GraphNode
 from nu.beta.public.graph import Subgraph as Subgraph
 from nu.beta.public.graph import subgraph as subgraph
-from nu.beta.public.images import ImagePreviewAnalyzer as ImagePreviewAnalyzer
-from nu.beta.public.images import MissingDependencyError as MissingDependencyError
-from nu.beta.public.images import image_manifest as image_manifest
 from nu.beta.public.journal import DEFAULT_LIMIT as JOURNAL_LIMIT
 from nu.beta.public.journal import Journal as Journal
 from nu.beta.public.journal import JournalEntry as JournalEntry
@@ -78,8 +73,6 @@ from nu.beta.public.sync_state import record as record_sync
 from nu.beta.public.sync_state import save_state as save_state
 from nu.beta.public.sync_state import state_path_for as state_path_for
 
-BUILTIN_ANALYZERS = (hashing_manifest(), image_manifest())
-
 __all__ = [
     "AnalyzeResult",
     "AnalyzeStatus",
@@ -114,10 +107,6 @@ __all__ = [
     "write_marker",
     "GraphEdge",
     "GraphNode",
-    "BUILTIN_ANALYZERS",
-    "HashingEmbedder",
-    "ImagePreviewAnalyzer",
-    "MissingDependencyError",
     "JOURNAL_LIMIT",
     "Journal",
     "JournalEntry",

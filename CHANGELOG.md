@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.51.0] - 2026-12-04
+
+### Changed
+
+- **Анализаторы — только плагины (8.3)**: встроенные `hashing` и `image`
+  вынесены в `agoralar-analyzer-hashing` и `agoralar-analyzer-image`;
+  в beta продукта builtin-анализаторов не осталось.
+- Оба плагина входят в курируемый набор зависимостей продукта; `image`
+  тянет Pillow, extra `agoralar[image]` больше не нужен.
+- Автопоиск через entry points работает как раньше: `analyze --analyzer
+  hashing|image` и `similar --embedder hashing` находят плагины сами.
+
 ## [0.50.0] - 2026-12-04
 
 ### Changed

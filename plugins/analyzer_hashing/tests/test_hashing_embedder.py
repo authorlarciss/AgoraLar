@@ -5,22 +5,20 @@ from __future__ import annotations
 import math
 import struct
 
-from nu.beta.public.embeddings import (
+from agora_analyzer_hashing import (
     MEDIA_TYPE,
     ROLE,
     VERSION,
     HashingEmbedder,
     create_hashing_embedder,
-    hashing_manifest,
+    plugin,
 )
-from nu.psi.contracts.alpha import PluginKind
 
 
 def test_manifest_is_plain_data() -> None:
-    manifest = hashing_manifest()
-    assert manifest.name == "hashing"
-    assert manifest.kind is PluginKind.ANALYZER
-    assert manifest.requires_contract == ">=7,<8"
+    manifest = plugin()
+    assert manifest["requires_contract"] == ">=7,<8"
+    assert callable(manifest["factory"])
 
 
 def test_factory_reads_dims() -> None:

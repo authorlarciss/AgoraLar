@@ -24,6 +24,8 @@ dependencies = [
     "agoralar-source-markdown>=0.1,<0.2",
     "agoralar-source-http>=0.2,<0.3",
     "agoralar-analyzer-text>=0.1,<0.2",
+    "agoralar-analyzer-hashing>=0.1,<0.2",
+    "agoralar-analyzer-image>=0.1,<0.2",
 ]
 
 [tool.uv.sources]
@@ -34,6 +36,8 @@ agoralar-source-sql = { path = "plugins/source_sql", editable = true }
 agoralar-source-markdown = { path = "plugins/source_markdown", editable = true }
 agoralar-source-http = { path = "plugins/source_http", editable = true }
 agoralar-analyzer-text = { path = "plugins/analyzer_text", editable = true }
+agoralar-analyzer-hashing = { path = "plugins/analyzer_hashing", editable = true }
+agoralar-analyzer-image = { path = "plugins/analyzer_image", editable = true }
 agoralar-extractor-ffprobe = { path = "plugins/extractor_ffprobe", editable = true }
 
 [project.optional-dependencies]
@@ -45,8 +49,6 @@ desktop = ["pywebview>=5.0"]
 desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
 # Экстрактор видео: ffprobe → duration/width/height/codec. Нужен ffprobe в PATH.
 extract-ffprobe = ["agoralar-extractor-ffprobe>=0.1,<0.2"]
-# Анализатор изображений (превью) встроен, но Pillow — опциональная зависимость.
-image = ["pillow>=10"]
 # Внешний интерфейс: статика и автопоиск через entry point agoralar.ui.
 ui = ["agoralar-ui>=0.2,<1"]
 dev = [
@@ -60,7 +62,6 @@ dev = [
     "pytest-cov>=5.0",
     "pytest-asyncio>=0.24",
     "import-linter>=2.0",
-    "pillow>=10",
 ]
 
 [project.urls]

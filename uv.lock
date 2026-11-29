@@ -6,6 +6,8 @@ requires-python = ">=3.13, <3.15"
 name = "agoralar"
 source = { editable = "." }
 dependencies = [
+    { name = "agoralar-analyzer-hashing" },
+    { name = "agoralar-analyzer-image" },
     { name = "agoralar-analyzer-text" },
     { name = "agoralar-source-filesystem" },
     { name = "agoralar-source-http" },
@@ -31,7 +33,6 @@ dev = [
     { name = "agoralar-extractor-ffprobe" },
     { name = "import-linter" },
     { name = "mypy" },
-    { name = "pillow" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -41,12 +42,14 @@ dev = [
 extract-ffprobe = [
     { name = "agoralar-extractor-ffprobe" },
 ]
-image = [
-    { name = "pillow" },
+ui = [
+    { name = "agoralar-ui" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "agoralar-analyzer-hashing", editable = "plugins/analyzer_hashing" },
+    { name = "agoralar-analyzer-image", editable = "plugins/analyzer_image" },
     { name = "agoralar-analyzer-text", editable = "plugins/analyzer_text" },
     { name = "agoralar-extractor-ffprobe", marker = "extra == 'dev'", editable = "plugins/extractor_ffprobe" },
     { name = "agoralar-extractor-ffprobe", marker = "extra == 'extract-ffprobe'", editable = "plugins/extractor_ffprobe" },
@@ -56,13 +59,12 @@ requires-dist = [
     { name = "agoralar-source-sql", editable = "plugins/source_sql" },
     { name = "agoralar-store-json", editable = "plugins/store_json" },
     { name = "agoralar-store-sqlite", editable = "plugins/store_sqlite" },
+    { name = "agoralar-ui", marker = "extra == 'ui'", specifier = ">=0.2,<1" },
     { name = "axislar-contract", specifier = ">=7,<8" },
     { name = "axislar-core", specifier = ">=0.16,<1" },
     { name = "import-linter", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "packaging", specifier = ">=24.0" },
-    { name = "pillow", marker = "extra == 'dev'", specifier = ">=10" },
-    { name = "pillow", marker = "extra == 'image'", specifier = ">=10" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.6" },
     { name = "pyside6", marker = "extra == 'desktop-qt'", specifier = ">=6.6" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
@@ -73,7 +75,39 @@ requires-dist = [
     { name = "qtpy", marker = "extra == 'desktop-qt'", specifier = ">=2.4" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
 ]
-provides-extras = ["desktop", "desktop-qt", "extract-ffprobe", "image", "dev"]
+provides-extras = ["desktop", "desktop-qt", "extract-ffprobe", "ui", "dev"]
+
+[[package]]
+name = "agoralar-analyzer-hashing"
+version = "0.1.0"
+source = { editable = "plugins/analyzer_hashing" }
+
+[package.metadata]
+requires-dist = [
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+]
+provides-extras = ["dev"]
+
+[[package]]
+name = "agoralar-analyzer-image"
+version = "0.1.0"
+source = { editable = "plugins/analyzer_image" }
+dependencies = [
+    { name = "pillow" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "pillow", specifier = ">=10" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+]
+provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-analyzer-text"
@@ -227,6 +261,15 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "agoralar-ui"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/88/2e/6733ab69515e746e156a250b39e5b1354f3f66e011f980e62d052ce5f33e/agoralar_ui-0.2.0.tar.gz", hash = "sha256:14c5b01bd9d23034457feace50b40d129b9dc0352394a31a7aacb06c6417937f", size = 22353, upload-time = "2026-11-29T09:51:49.139Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d7/5d/541eaf18c5548d6cf361503dddb23f056bff265d558f64a005c0891da6f0/agoralar_ui-0.2.0-py3-none-any.whl", hash = "sha256:312039caf8be3e46b18eff259afebe361fbc6561cda9a82de5bd8754f6c2a356", size = 22029, upload-time = "2026-11-29T09:51:47.517Z" },
+]
 
 [[package]]
 name = "annotated-types"

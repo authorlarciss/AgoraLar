@@ -19,8 +19,6 @@ from dataclasses import dataclass
 from io import BytesIO
 from typing import Any
 
-from nu.psi.contracts.alpha import PluginKind, PluginManifest
-
 #: Имя анализатора: попадает в `Provenance.plugin`.
 NAME = "image"
 
@@ -102,14 +100,9 @@ def create_image_analyzer(options: Mapping[str, Any]) -> ImagePreviewAnalyzer:
     )
 
 
-def image_manifest() -> PluginManifest:
-    """Манифест встроенного анализатора изображений (ADR-0011)."""
-    return PluginManifest(
-        name=NAME,
-        kind=PluginKind.ANALYZER,
-        requires_contract=">=7,<8",
-        factory=create_image_analyzer,
-    )
+def plugin() -> dict[str, Any]:
+    """Манифест плагина обычными данными (ADR-0011)."""
+    return {"requires_contract": ">=7,<8", "factory": create_image_analyzer}
 
 
 __all__ = [
@@ -122,5 +115,5 @@ __all__ = [
     "ImagePreviewAnalyzer",
     "MissingDependencyError",
     "create_image_analyzer",
-    "image_manifest",
+    "plugin",
 ]
