@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.54.1] - 2026-12-04
+
+### Fixed
+
+- `serve --session-auth` действительно включает app-режим: флаг терялся по
+  дороге в `make_http_api`, и `/api/v1/pair` отвечал `pairing_disabled`.
+  Найдено сквозным запуском shell против реального middleware.
+
 ## [0.54.0] - 2026-12-04
 
 ### Added

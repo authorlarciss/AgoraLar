@@ -73,6 +73,7 @@ async def run_serve(args: argparse.Namespace, product: Product, config: Config) 
         allow_origins=args.allow_origin,
         ui_dir=ui_dir,
         ui_description=describe_ui(choice),
+        session_auth=bool(getattr(args, "session_auth", False)),
     )
     api.start_autosync()
     resolver.serve(
