@@ -37,6 +37,13 @@ from nu.beta.public.patch import FacetPatch as FacetPatch
 from nu.beta.public.patch import apply_patches as apply_patches
 from nu.beta.public.patch import bulk_patch as bulk_patch
 from nu.beta.public.patch import journaled_patch as journaled_patch
+from nu.beta.public.profiles import axes_for as profile_axes
+from nu.beta.public.profiles import axis_names as profile_axis_names
+from nu.beta.public.profiles import depth_axes as profile_depth_axes
+from nu.beta.public.profiles import is_excluded as profile_excludes
+from nu.beta.public.profiles import kind_for as profile_kind_for
+from nu.beta.public.profiles import uncovered_suffixes as profile_uncovered_suffixes
+from nu.beta.public.profiles import validate_profile as validate_profile
 from nu.beta.public.project import CONFIG_NAME as PROJECT_CONFIG_NAME
 from nu.beta.public.project import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public.project import Project as Project
@@ -161,4 +168,11 @@ __all__ = [
     "SimilarityUnavailableError",
     "similar_entity",
     "similar_text",
+    "profile_axes",
+    "profile_axis_names",
+    "profile_depth_axes",
+    "profile_excludes",
+    "profile_kind_for",
+    "profile_uncovered_suffixes",
+    "validate_profile",
 ]

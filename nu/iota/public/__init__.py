@@ -11,6 +11,10 @@ from nu.iota.public.parse import NULLARY_OPERATORS as NULLARY_OPERATORS
 from nu.iota.public.parse import NUMERIC_OPERATORS as NUMERIC_OPERATORS
 from nu.iota.public.parse import ParseError as ParseError
 from nu.iota.public.parse import parse_filter as parse_filter
+from nu.iota.public.profiles import FIELDS as PROFILE_FIELDS
+from nu.iota.public.profiles import ProfileError as ProfileError
+from nu.iota.public.profiles import parse_profile as parse_profile
+from nu.iota.public.profiles import render_profile as render_profile
 from nu.iota.public.templates import BUILTIN_TEMPLATES as BUILTIN_TEMPLATES
 from nu.iota.public.templates import Template as Template
 from nu.iota.public.templates import UnknownTemplateError as UnknownTemplateError
@@ -34,4 +38,8 @@ __all__ = [
     "UnknownTemplateError",
     "available_templates",
     "load_template",
+    "PROFILE_FIELDS",
+    "ProfileError",
+    "parse_profile",
+    "render_profile",
 ]

@@ -55,6 +55,12 @@ from nu.beta.public import make_entry as make_entry
 from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import preview_setup as preview_setup
+from nu.beta.public import profile_axes as profile_axes
+from nu.beta.public import profile_axis_names as profile_axis_names
+from nu.beta.public import profile_depth_axes as profile_depth_axes
+from nu.beta.public import profile_excludes as profile_excludes
+from nu.beta.public import profile_kind_for as profile_kind_for
+from nu.beta.public import profile_uncovered_suffixes as profile_uncovered_suffixes
 from nu.beta.public import project_data_dir as project_data_dir
 from nu.beta.public import recent_path as recent_path
 from nu.beta.public import record_sync as record_sync
@@ -70,6 +76,7 @@ from nu.beta.public import store_stats as store_stats
 from nu.beta.public import subgraph as subgraph
 from nu.beta.public import sync_now as sync_now
 from nu.beta.public import undo_last as undo_last
+from nu.beta.public import validate_profile as validate_profile
 from nu.beta.public import write_marker as write_marker
 
 __all__ = [
@@ -144,4 +151,11 @@ __all__ = [
     "SimilarityUnavailableError",
     "similar_entity",
     "similar_text",
+    "profile_axes",
+    "profile_axis_names",
+    "profile_depth_axes",
+    "profile_excludes",
+    "profile_kind_for",
+    "profile_uncovered_suffixes",
+    "validate_profile",
 ]

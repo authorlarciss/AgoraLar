@@ -2,10 +2,14 @@
 
 from nu.alpha.public import BUILTIN_STORE as BUILTIN_STORE
 from nu.alpha.public import DEFAULT_STORE as DEFAULT_STORE
+from nu.alpha.public import PROFILE_TABLE as PROFILE_TABLE
+from nu.alpha.public import PROFILE_VERSION as PROFILE_VERSION
 from nu.alpha.public import Config as Config
+from nu.alpha.public import DepthLevel as DepthLevel
 from nu.alpha.public import PluginKind as PluginKind
 from nu.alpha.public import PluginManifest as PluginManifest
 from nu.alpha.public import RejectedPlugin as RejectedPlugin
+from nu.alpha.public import SourceProfile as SourceProfile
 
 __all__ = [
     "BUILTIN_STORE",
@@ -14,4 +18,8 @@ __all__ = [
     "PluginKind",
     "PluginManifest",
     "RejectedPlugin",
+    "PROFILE_TABLE",
+    "PROFILE_VERSION",
+    "DepthLevel",
+    "SourceProfile",
 ]
