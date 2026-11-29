@@ -584,6 +584,21 @@ def serve_token(args: argparse.Namespace) -> str | None:
     return raw or None
 
 
+def should_open_browser(args: argparse.Namespace, *, interactive: bool | None = None) -> bool:
+    """Открывать ли браузер после старта сервера.
+
+    По умолчанию — да, но только в интерактивном терминале и на loopback:
+    в CI и в скриптах браузер не нужен. `--open` форсирует, `--no-open`
+    выключает.
+    """
+    if getattr(args, "no_open", False):
+        return False
+    if getattr(args, "open", False):
+        return True
+    is_tty = sys.stdout.isatty() if interactive is None else interactive
+    return is_tty and is_loopback(args.host)
+
+
 def is_loopback(host: str) -> bool:
     """Слушать без токена можно только на петле."""
     return host in {"localhost", "::1", "[::1]"} or host.startswith("127.")
@@ -812,6 +827,10 @@ async def run(args: argparse.Namespace) -> int:
         args.config = config_path
         args.host = "127.0.0.1"
         args.token = None
+        args.allow_origin = []
+        args.ui = None
+        args.open = True
+        args.no_open = False
 
     if args.command == "init":
         return await run_init(args)
@@ -1036,7 +1055,7 @@ async def run(args: argparse.Namespace) -> int:
             ui_description=describe_ui(choice),
         )
         api.start_autosync()
-        resolver.serve(api, args.host, args.port)
+        resolver.serve(api, args.host, args.port, open_browser=should_open_browser(args))
         return 0
 
     if args.command == "extract":
@@ -1277,6 +1296,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="ORIGIN",
         help="разрешить CORS для внешнего UI (например http://127.0.0.1:5173)",
+    )
+    browser = serve.add_mutually_exclusive_group()
+    browser.add_argument("--open", action="store_true", help="открыть интерфейс в браузере")
+    browser.add_argument(
+        "--no-open", dest="no_open", action="store_true", help="не открывать браузер"
     )
     serve.add_argument(
         "--token",

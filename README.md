@@ -289,7 +289,8 @@ API v1, ставится из PyPI и обслуживается без пере
 
 ```bash
 pip install "agoralar[ui]"     # или agoralar-ui отдельно
-agoralar serve                 # UI находится сам: http://127.0.0.1:8000
+agoralar serve                 # UI находится сам и открывается в браузере
+agoralar serve --no-open       # только сервер, без браузера
 agoralar serve --ui builtin    # встроенный fallback (deprecated)
 ```
 
@@ -333,7 +334,7 @@ agoralar serve --ui builtin    # встроенный fallback (deprecated)
 ## Качество
 
 `make check` — один гейт: ruff, mypy strict, шесть импорт-контрактов,
-контрактные наборы ядра, тесты. На 2026-12-04: **585 тестов**, покрытие
+контрактные наборы ядра, тесты. На 2026-12-04: **587 тестов**, покрытие
 **93%**, шесть контрактов. Долг фазы 6 по покрытию закрыт. UI вынесен в отдельный пакет `agoralar-ui` (ADR-0023 S4); встроенная статика в колесе — deprecated fallback.
 
 Покрытие видно без внешних сервисов: CI кладёт HTML-отчёт артефактом

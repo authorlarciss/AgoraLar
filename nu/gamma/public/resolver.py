@@ -59,9 +59,16 @@ class HttpResolver:
         """Готовый HTTP-сервер (не запущенный)."""
         return make_server(api, host, port)
 
-    def serve(self, api: HttpApi, host: str = "127.0.0.1", port: int = 8000) -> None:
+    def serve(
+        self,
+        api: HttpApi,
+        host: str = "127.0.0.1",
+        port: int = 8000,
+        *,
+        open_browser: bool = False,
+    ) -> None:
         """Запустить сервер и работать до остановки."""
-        serve(api, host, port)
+        serve(api, host, port, open_browser=open_browser)
 
 
 __all__ = ["CliMain", "GammaResolver", "HttpResolver"]

@@ -138,8 +138,11 @@ def test_serve_uses_installed_ui(
     target = ui_dir(tmp_path)
     captured: dict[str, Any] = {}
 
-    def fake_serve(self: object, api: object, host: str, port: int) -> None:
+    def fake_serve(
+        self: object, api: object, host: str, port: int, *, open_browser: bool = False
+    ) -> None:
         captured["api"] = api
+        captured["open_browser"] = open_browser
 
     def fake_make_api(self: object, product: object, **kwargs: Any) -> object:
         captured["kwargs"] = kwargs
@@ -156,6 +159,7 @@ def test_serve_uses_installed_ui(
     assert main(["--store", "memory", "serve", "--host", "127.0.0.1", "--port", "0"]) == 0
     assert captured["kwargs"]["ui_dir"] == target
     assert "installed agoralar-ui 0.2.0" in captured["kwargs"]["ui_description"]
+    assert captured["open_browser"] is False, "в тестах нет TTY — браузер не открываем"
     assert "deprecated" not in capsys.readouterr().err
 
 
@@ -171,7 +175,7 @@ def test_serve_falls_back_when_ui_incompatible(
         "resolve_ui",
         lambda explicit=None: UIInfo(source="incompatible", version="9", reason="нужен API 2"),
     )
-    monkeypatch.setattr(resolver_module.HttpResolver, "serve", lambda *args: None)
+    monkeypatch.setattr(resolver_module.HttpResolver, "serve", lambda *args, **kwargs: None)
     monkeypatch.setattr(
         resolver_module.HttpResolver,
         "make_http_api",
@@ -182,3 +186,60 @@ def test_serve_falls_back_when_ui_incompatible(
     err = capsys.readouterr().err
     assert "несовместим" in err and "нужен API 2" in err
     assert captured["ui_dir"] is None
+
+
+def test_should_open_browser_defaults_to_interactive_loopback() -> None:
+    import argparse
+
+    from nu.gamma._internal.cli import should_open_browser
+
+    args = argparse.Namespace(host="127.0.0.1")
+    assert should_open_browser(args, interactive=True)
+    assert not should_open_browser(args, interactive=False)
+
+    external = argparse.Namespace(host="0.0.0.0")
+    assert not should_open_browser(external, interactive=True)
+
+    forced = argparse.Namespace(host="0.0.0.0", open=True)
+    assert should_open_browser(forced, interactive=False)
+
+    disabled = argparse.Namespace(host="127.0.0.1", no_open=True)
+    assert not should_open_browser(disabled, interactive=True)
+
+
+def test_serve_open_flags_reach_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from nu.gamma._internal.cli import main
+    from nu.gamma.public import resolver as resolver_module
+
+    captured: dict[str, bool] = {}
+
+    class Api:
+        def start_autosync(self) -> None:
+            return None
+
+    def fake_serve(
+        self: object, api: object, host: str, port: int, *, open_browser: bool = False
+    ) -> None:
+        captured["open_browser"] = open_browser
+
+    monkeypatch.setattr(
+        ui_module,
+        "resolve_ui",
+        lambda explicit=None: UIInfo(source="builtin", reason="тест"),
+    )
+    monkeypatch.setattr(resolver_module.HttpResolver, "serve", fake_serve)
+    monkeypatch.setattr(
+        resolver_module.HttpResolver,
+        "make_http_api",
+        lambda self, product, **kwargs: Api(),
+    )
+
+    assert main(["--store", "memory", "serve", "--host", "127.0.0.1", "--port", "0", "--open"]) == 0
+    assert captured["open_browser"] is True
+
+    assert (
+        main(["--store", "memory", "serve", "--host", "127.0.0.1", "--port", "0", "--no-open"]) == 0
+    )
+    assert captured["open_browser"] is False

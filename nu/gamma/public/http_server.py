@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import signal
+import sys
 import threading
 import webbrowser
 from collections.abc import Iterable
@@ -184,7 +185,9 @@ def serve(
     host_name, port_number = str(server.server_address[0]), server.server_address[1]
     print(f"agoralar http: http://{host_name}:{port_number}", flush=True)
     if open_browser:
-        webbrowser.open(f"http://{host_name}:{port_number}/")
+        url = f"http://{host_name}:{port_number}/"
+        if not webbrowser.open(url):
+            print(f"warning: не удалось открыть браузер, откройте {url}", file=sys.stderr)
     try:
         server.serve_forever()
     except KeyboardInterrupt:  # pragma: no cover - страховка, если сигнал всё же вырвался
