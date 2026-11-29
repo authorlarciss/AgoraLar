@@ -74,7 +74,7 @@
   Тег поставлен в конце захода; CI должен опубликовать (проверить PyPI).
 - 8.2: cli.py 1397 → 207 строк, http_api.py 1371 → 294; команды и роутеры
   в модулях; поведение сохранено.
-- Тесты: 608, покрытие 93%, mypy strict.
+- Тесты: 609, покрытие 93%, mypy strict.
 
 ### UI (AgoraLarUI)
 - 0.1.0: статика вынесена, npm check/build, CLI `agoralar-ui`.
@@ -117,7 +117,7 @@
 
 Гейты:
 - Ядро: 354 теста, 96%.
-- Продукт: 608 тестов, 93%, mypy strict по 182 файлам.
+- Продукт: 609 тестов, 93%, mypy strict по 182 файлам.
 - UI: 8 pytest, npm check.
 - Shell: 5 node-тестов, npm check.
 
@@ -125,7 +125,7 @@
 - PyPI trusted publishers: agoralar, все плагины, agoralar-ui,
   analyzer-hashing, analyzer-image. Новый проект = pending publisher.
 - AUR-аккаунт/SSH ещё понадобится для agoralar-bin (8.6).
-- Образ: ghcr.io/authorlarciss/agoralar:0.55.0/latest (0.55.1 — проверить CI).
+- Образ: ghcr.io/authorlarciss/agoralar:0.55.0/latest (0.55.1 подтверждён).
 
 ## 4. Границы и правила
 
@@ -148,7 +148,7 @@
 ## 5. Планы
 
 Ближайшая очередь:
-1. Проверить выпуск 0.55.1 (CI, PyPI, образ).
+1. [x] Выпуск 0.55.1 проверен (PyPI, образ ghcr 0.55.1) — 2026-12-05.
 2. 8.6 упаковка: tar.zst + PKGBUILD agoralar-bin (AUR) + AppImage,
    встроенный python-build-standalone. Нужен AUR-аккаунт владельца.
 3. Фаза 9 (ADR-0033–0038):

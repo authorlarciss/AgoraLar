@@ -265,8 +265,8 @@ uv pip install agoralar
 # колеса: релиз AgoraLar содержит продукт и все плагины,
 # ядро берётся из релиза AxisLar
 mkdir -p wheels/axislar wheels/agoralar
-gh release download v0.12.1 -R authorlarciss/AxisLar -p '*.whl' --dir wheels/axislar
-gh release download v0.23.0 -R authorlarciss/AgoraLar -p '*.whl' --dir wheels/agoralar
+gh release download v0.17.0 -R authorlarciss/AxisLar -p '*.whl' --dir wheels/axislar
+gh release download v0.55.1 -R authorlarciss/AgoraLar -p '*.whl' --dir wheels/agoralar
 
 uv venv .venv
 uv pip install --python .venv/bin/python \
@@ -349,7 +349,7 @@ agoralar open ~/notes               # окно для папки-проекта
 ## Качество
 
 `make check` — один гейт: ruff, mypy strict, шесть импорт-контрактов,
-контрактные наборы ядра, тесты. На 2026-11-29: **588 тестов**, покрытие
+контрактные наборы ядра, тесты. На 2026-12-05: **609 тестов**, покрытие
 **93%**, шесть контрактов. Долг фазы 6 по покрытию закрыт. UI вынесен в отдельный пакет `agoralar-ui` (ADR-0023 S4); встроенная статика в колесе — deprecated fallback.
 
 Покрытие видно без внешних сервисов: CI кладёт HTML-отчёт артефактом
@@ -362,9 +362,16 @@ MIT — см. [LICENSE](LICENSE).
 
 ## Статус
 
-`0.24.0`: MIT, публикация по OIDC с PEP 740-аттестацией (`/integrity/<проект>/...)`, честные зависимости, ядро 0.14.1 (контракт 6: ревизии и политика удаления); реестр плагинов, бэкенды `json`/`sqlite` с артефактами,
-HTTP с bearer-токеном и образом в `Dockerfile`, анализатор текста,
-источники `markdown`, `filesystem`, `sql` и `http`, CLI (`sync`, `watch`, `serve` — HTTP), конфиг `agoralar.toml`,
-история прогонов, провенанс и reuse производных фактов по `content_hash`,
-обратные ссылки через `references_to`.
+`0.55.1`: MIT, публикация по OIDC с PEP 740-аттестацией
+(`/integrity/<проект>/...)`, честные зависимости; ядро 0.17.0 (контракт 7.2:
+ревизии и политика удаления, потоковые артефакты, каталог без байтов,
+близость).
+Реестр плагинов, бэкенды `json`/`sqlite` с артефактами, HTTP API v1 с
+bearer-токеном и pairing-cookie, образ в ghcr.io, анализаторы
+`text`/`hashing`/`image`, extractor `ffprobe`, источники `markdown`,
+`filesystem`, `sql` и `http`, CLI (`sync`, `watch`, `serve`, `project`,
+`artifact`, `similar`, `extract`), конфиг `agoralar.toml`, история прогонов,
+провенанс и reuse производных фактов по `content_hash`, обратные ссылки через
+`references_to`, реестр проектов (XDG, данные вне архива), UI отдельным
+пакетом `agoralar-ui` и Electron-оболочка `AgoraLarShell`.
 План — `lambda/PLAN.md`, решения — `lambda/adr/`.
