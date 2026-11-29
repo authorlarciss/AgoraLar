@@ -47,6 +47,13 @@ from nu.beta.public.project import load_recent as load_recent
 from nu.beta.public.project import recent_path as recent_path
 from nu.beta.public.project import remember as remember_project
 from nu.beta.public.project import write_marker as write_marker
+from nu.beta.public.projects import ProjectRecord as ProjectRecord
+from nu.beta.public.projects import ProjectRegistry as ProjectRegistry
+from nu.beta.public.projects import cache_root as cache_root
+from nu.beta.public.projects import config_root as config_root
+from nu.beta.public.projects import data_root as data_root
+from nu.beta.public.projects import project_data_dir as project_data_dir
+from nu.beta.public.projects import registry_path as registry_path
 from nu.beta.public.registry import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public.registry import PluginRegistry as PluginRegistry
 from nu.beta.public.registry import RegistryState as RegistryState
@@ -91,6 +98,13 @@ __all__ = [
     "IExtractor",
     "extract_facts",
     "PROJECT_MARKER",
+    "ProjectRecord",
+    "ProjectRegistry",
+    "cache_root",
+    "config_root",
+    "data_root",
+    "project_data_dir",
+    "registry_path",
     "SetupPreview",
     "TemplateCard",
     "apply_setup",

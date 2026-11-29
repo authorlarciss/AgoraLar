@@ -26,6 +26,7 @@ from nu.gamma._internal.commands.objects import (
 )
 from nu.gamma._internal.commands.patch import run_patch, run_undo
 from nu.gamma._internal.commands.project import _open_project
+from nu.gamma._internal.commands.projects import run_project
 from nu.gamma._internal.commands.serve import run_desktop_cmd, run_serve
 from nu.gamma._internal.commands.sync import run_sync, run_watch
 from nu.psi.product import build_product
@@ -47,6 +48,9 @@ async def run(args: argparse.Namespace) -> int:
 
     if args.command == "init":
         return await run_init(args)
+
+    if str(args.command).startswith("project-"):
+        return run_project(args)
 
     config = resolve_config(args)
     store = args.store or config.store

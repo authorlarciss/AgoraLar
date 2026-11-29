@@ -23,6 +23,8 @@ from nu.beta.public import LinkRow as LinkRow
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
 from nu.beta.public import PluginRegistry as PluginRegistry
+from nu.beta.public import ProjectRecord as ProjectRecord
+from nu.beta.public import ProjectRegistry as ProjectRegistry
 from nu.beta.public import RegistryState as RegistryState
 from nu.beta.public import ScalarStats as ScalarStats
 from nu.beta.public import SimilarityUnavailableError as SimilarityUnavailableError
@@ -36,6 +38,9 @@ from nu.beta.public import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import apply_setup as apply_setup
 from nu.beta.public import bulk_patch as bulk_patch
+from nu.beta.public import cache_root as cache_root
+from nu.beta.public import config_root as config_root
+from nu.beta.public import data_root as data_root
 from nu.beta.public import discover as discover
 from nu.beta.public import entity_links as entity_links
 from nu.beta.public import extract_facts as extract_facts
@@ -50,9 +55,11 @@ from nu.beta.public import make_entry as make_entry
 from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import preview_setup as preview_setup
+from nu.beta.public import project_data_dir as project_data_dir
 from nu.beta.public import recent_path as recent_path
 from nu.beta.public import record_sync as record_sync
 from nu.beta.public import referenced_hashes as referenced_hashes
+from nu.beta.public import registry_path as registry_path
 from nu.beta.public import remember_project as remember_project
 from nu.beta.public import save_state as save_state
 from nu.beta.public import setup_state as setup_state
@@ -83,6 +90,13 @@ __all__ = [
     "FacetPatch",
     "IExtractor",
     "PROJECT_MARKER",
+    "ProjectRecord",
+    "ProjectRegistry",
+    "cache_root",
+    "config_root",
+    "data_root",
+    "project_data_dir",
+    "registry_path",
     "GraphEdge",
     "GraphNode",
     "Subgraph",

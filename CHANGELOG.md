@@ -7,6 +7,19 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.52.0] - 2026-12-04
+
+### Added
+
+- **Реестр проектов (8.4, ADR-0029)**: глобальный `registry.sqlite` в
+  `~/.local/share/agoralar`, данные проекта — `projects/<id>/` вне архива.
+  В папке проекта продукт ничего не создаёт.
+- CLI `agoralar project add|list|show|remove|relink`: добавление, порядок по
+  последнему открытию, статус «недоступен», перепривязка с сохранением
+  данных, удаление записи отдельно от удаления данных.
+- XDG-каталоги с переопределением `AGORALAR_DATA_HOME/CONFIG_HOME/CACHE_HOME`
+  для тестов и оболочки; настройки приложения в `meta` реестра.
+
 ## [0.51.0] - 2026-12-04
 
 ### Changed
