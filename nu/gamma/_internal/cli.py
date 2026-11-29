@@ -8,33 +8,23 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import base64
 import json
-import os
 import sys
-import tomllib
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import TextIO
 
 from axislar_core.contracts import (
     ActionKind,
-    ArtifactRef,
     AxisDefinition,
     AxisKind,
-    CategoricalValue,
     DomainError,
-    Entity,
     EntityId,
     ErrorCode,
-    FacetValue,
     IReferenceIndex,
     IStorageEngine,
-    MeasurableValue,
     Query,
     QueryResult,
-    ReferenceValue,
     ScalarDefinition,
     StorageQueryError,
     StorageSchema,
@@ -45,6 +35,78 @@ from axislar_core.contracts import (
     plan_sync,
 )
 
+from nu.gamma._internal.commands.analysis import (
+    run_analyze as run_analyze,
+)
+from nu.gamma._internal.commands.analysis import (
+    run_extract as run_extract,
+)
+from nu.gamma._internal.commands.artifacts import (
+    collect_artifacts as collect_artifacts,
+)
+from nu.gamma._internal.commands.artifacts import (
+    get_artifact as get_artifact,
+)
+from nu.gamma._internal.commands.artifacts import (
+    put_artifact as put_artifact,
+)
+from nu.gamma._internal.commands.artifacts import (
+    remove_artifact as remove_artifact,
+)
+from nu.gamma._internal.commands.artifacts import (
+    render_artifacts as render_artifacts,
+)
+from nu.gamma._internal.commands.common import (
+    CliError as CliError,
+)
+from nu.gamma._internal.commands.common import (
+    _split_values as _split_values,
+)
+from nu.gamma._internal.commands.common import (
+    build_artifact_refs as build_artifact_refs,
+)
+from nu.gamma._internal.commands.common import (
+    build_entity as build_entity,
+)
+from nu.gamma._internal.commands.common import (
+    build_query as build_query,
+)
+from nu.gamma._internal.commands.common import (
+    journal_for as journal_for,
+)
+from nu.gamma._internal.commands.common import (
+    parse_facet as parse_facet,
+)
+from nu.gamma._internal.commands.common import (
+    parse_option_value as parse_option_value,
+)
+from nu.gamma._internal.commands.common import (
+    parse_options as parse_options,
+)
+from nu.gamma._internal.commands.common import (
+    parse_scalar as parse_scalar,
+)
+from nu.gamma._internal.commands.common import (
+    print_errors as print_errors,
+)
+from nu.gamma._internal.commands.common import (
+    resolve_config as resolve_config,
+)
+from nu.gamma._internal.commands.common import (
+    source_root_from_config as source_root_from_config,
+)
+from nu.gamma._internal.commands.serve import (
+    is_loopback as is_loopback,
+)
+from nu.gamma._internal.commands.serve import (
+    serve_token as serve_token,
+)
+from nu.gamma._internal.commands.serve import (
+    should_open_browser as should_open_browser,
+)
+from nu.gamma._internal.commands.serve import (
+    warn_builtin_ui as warn_builtin_ui,
+)
 from nu.gamma._internal.export import (
     ExportError,
     apply_export,
@@ -54,12 +116,10 @@ from nu.gamma._internal.export import (
 from nu.psi.contracts.alpha import BUILTIN_STORE, Config
 from nu.psi.contracts.beta import (
     FacetPatch,
-    Journal,
     JournalError,
     PluginRegistry,
     SyncState,
     UnknownPluginError,
-    journal_path_for,
     journaled_patch,
     load_state,
     make_entry,
@@ -87,96 +147,7 @@ from nu.psi.product import Product, build_product
 CLI_STREAM_CHUNK = 1 << 20
 
 
-class CliError(ValueError):
-    """Ошибка ввода пользователя: печатается без трейсбека."""
-
-
 # ------------------------------------------------------------------ разбор
-
-
-def parse_scalar(token: str) -> tuple[str, str]:
-    """`title=Alpha` → (name, value)."""
-    name, separator, value = token.partition("=")
-    if not separator or not name:
-        raise CliError(f"bad scalar {token!r}, expected name=value")
-    return name, value
-
-
-def parse_facet(schema: StorageSchema, token: str) -> tuple[str, tuple[FacetValue, ...]]:
-    """`theme=cyberpunk,noir` → фасет с типом из схемы."""
-    name, separator, raw = token.partition("=")
-    if not separator or not name:
-        raise CliError(f"bad facet {token!r}, expected axis=value[,value]")
-
-    axis = schema.axis(name)
-    if axis is None:
-        known = ", ".join(item.name for item in schema.axes) or "<нет осей>"
-        raise CliError(f"unknown axis {name!r}; declared: {known}")
-
-    raw_values = [piece for piece in raw.split(",") if piece]
-    if not raw_values:
-        raise CliError(f"facet {token!r} requires at least one value")
-
-    values: list[FacetValue] = []
-    for piece in raw_values:
-        if axis.kind is AxisKind.MEASURABLE:
-            try:
-                values.append(MeasurableValue(value=float(piece)))
-            except ValueError as error:
-                raise CliError(f"axis {name!r} is measurable, got {piece!r}") from error
-        elif axis.kind is AxisKind.REFERENCE:
-            values.append(ReferenceValue(target=EntityId(piece)))
-        else:
-            values.append(CategoricalValue(value=piece))
-    return name, tuple(values)
-
-
-async def build_entity(schema: StorageSchema, args: argparse.Namespace, product: Product) -> Entity:
-    facets: dict[str, tuple[FacetValue, ...]] = {}
-    for token in args.facet:
-        name, values = parse_facet(schema, token)
-        if name in facets:
-            raise CliError(f"facet {name!r} is given twice")
-        facets[name] = values
-    scalars = dict(parse_scalar(token) for token in args.scalar)
-    artifacts = await build_artifact_refs(product, args.artifact)
-    return Entity(
-        id=EntityId(args.id),
-        kind=args.kind,
-        scalars=scalars,
-        facets=facets,
-        artifacts=artifacts,
-    )
-
-
-async def build_artifact_refs(product: Product, tokens: Sequence[str]) -> dict[str, ArtifactRef]:
-    """`--artifact role=hash` → ссылки; метаданные берутся из хранилища.
-
-    Продукт не выдумывает `media_type` и `size`: он спрашивает хранилище,
-    поэтому ссылка всегда согласована с байтами.
-    """
-    references: dict[str, ArtifactRef] = {}
-    for token in tokens:
-        role, separator, content_hash = token.partition("=")
-        if not separator or not role or not content_hash:
-            raise CliError(f"bad --artifact {token!r}, expected role=hash")
-        if role in references:
-            raise CliError(f"artifact role {role!r} is given twice")
-        stored = await product.core.get_artifact(content_hash)
-        if stored is None:
-            raise CliError(f"unknown artifact {content_hash!r}")
-        references[role] = ArtifactRef(
-            content_hash=stored.content_hash, media_type=stored.media_type, size=stored.size
-        )
-    return references
-
-
-def build_query(args: argparse.Namespace) -> Query:
-    return Query(
-        all=tuple(parse_filter(token) for token in args.filter),
-        limit=args.limit,
-        offset=args.offset,
-    )
 
 
 def _sync_options(args: argparse.Namespace, config: Config) -> dict[str, object]:
@@ -203,31 +174,6 @@ def _sync_options(args: argparse.Namespace, config: Config) -> dict[str, object]
         options["codes"] = codes
     options.update(parse_options(args.option))
     return options
-
-
-def parse_options(tokens: Sequence[str]) -> dict[str, object]:
-    """`--option key=value` → словарь параметров плагина.
-
-    Значение разбирается как TOML-скаляр: `true`, `42`, `3.5`, `["a","b"]`
-    и `"строка"` работают как в конфиге. Что не является TOML — остаётся
-    строкой (`query=SELECT * FROM t` не требует кавычек).
-    """
-    options: dict[str, object] = {}
-    for token in tokens:
-        key, separator, raw = token.partition("=")
-        if not separator or not key:
-            raise CliError(f"bad --option {token!r}, expected key=value")
-        options[key] = parse_option_value(raw)
-    return options
-
-
-def parse_option_value(raw: str) -> object:
-    """Разобрать значение `--option` как TOML-скаляр, иначе — строка."""
-    try:
-        parsed = tomllib.loads(f"value = {raw}")
-    except tomllib.TOMLDecodeError:
-        return raw
-    return parsed.get("value", raw)
 
 
 def _state_file(args: argparse.Namespace) -> Path:
@@ -327,175 +273,7 @@ async def run_watch(args: argparse.Namespace, product: Product, config: Config) 
         await asyncio.sleep(args.interval)
 
 
-async def run_extract(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Извлечь факты из артефакта объекта экстрактором (6.1)."""
-    from nu.psi.contracts.alpha import PluginKind
-    from nu.psi.contracts.beta import extract_facts
-
-    extractors = [
-        manifest for manifest in product.registry.available if manifest.kind is PluginKind.EXTRACTOR
-    ]
-    if not extractors:
-        raise CliError("нет установленных экстракторов (вид плагина extractor)")
-    if args.extractor:
-        manifest = product.registry.get(args.extractor)
-        if manifest.kind is not PluginKind.EXTRACTOR:
-            raise CliError(f"plugin {args.extractor!r} не экстрактор")
-    else:
-        manifest = extractors[0]
-
-    extractor = manifest.factory(config.plugin_options_for(manifest.name))
-    result = await extract_facts(
-        product.core.storage,
-        EntityId(args.id),
-        extractor,
-        plugin_name=manifest.name,
-        role=args.role,
-        write=args.apply,
-    )
-    if result.facts:
-        print("факты: " + ", ".join(f"{name}={value}" for name, value in result.facts.items()))
-    if result.applied:
-        print("применено: " + ", ".join(result.applied))
-    for name, reason in result.skipped:
-        print(f"пропущено {name}: {reason}", file=sys.stderr)
-    if result.errors:
-        print_errors(list(result.errors))
-        return 2
-    if not args.apply:
-        print("dry-run: ничего не записано (--apply, чтобы применить)")
-    return 0
-
-
-async def run_analyze(args: argparse.Namespace, product: Product, config: Config) -> int:
-    """Производные артефакты: входная роль → роль, названная анализатором."""
-    manifest = product.registry.get(args.analyzer)
-    options: dict[str, object] = config.plugin_options_for(args.analyzer)
-    options.update(parse_options(args.option))
-    analyzer = manifest.factory(options)
-
-    from nu.psi.contracts.beta import IAnalyzer
-
-    if not isinstance(analyzer, IAnalyzer):
-        raise CliError(f"plugin {args.analyzer!r} is not an analyzer")
-
-    from nu.psi.contracts.beta import AnalyzeStatus, analyze_entity
-
-    entities = await product.core.storage.list_entities()
-    analyzed = skipped_type = up_to_date = 0
-    for entity in entities:
-        result = await analyze_entity(
-            product.core.storage,
-            entity.id,
-            analyzer,
-            plugin_name=args.analyzer,
-            input_role=args.input_role,
-            output_role=args.output_role,
-            force=args.force,
-            apply=args.apply,
-            at=sync_now(),
-        )
-        if result.status is AnalyzeStatus.ANALYZED:
-            analyzed += 1
-        elif result.status is AnalyzeStatus.WRONG_TYPE:
-            skipped_type += 1
-        elif result.status is AnalyzeStatus.UP_TO_DATE:
-            up_to_date += 1
-        elif result.status is AnalyzeStatus.MISSING_ARTIFACT:
-            print(
-                f"warning: artifact is missing for {entity.id}",
-                file=sys.stderr,
-            )
-
-    print(f"analyzer: {analyzer.describe()}")
-    print(
-        f"scanned: {len(entities)}; analyzed: {analyzed}; "
-        f"skipped by media type: {skipped_type}; up to date: {up_to_date}"
-    )
-    if not args.apply:
-        print("dry run: use --apply to write changes")
-    else:
-        print(f"applied: {analyzed}")
-    return 0
-
-
-async def put_artifact(args: argparse.Namespace, product: Product) -> int:
-    """Положить файл в хранилище артефактов потоком (ADR-0027); печатает адрес."""
-    if not args.media_type:
-        raise CliError("invalid artifact: media_type is required")
-    try:
-        size = args.file.stat().st_size
-        with args.file.open("rb") as stream:
-            written = await product.core.put_artifact_stream(stream, args.media_type, size=size)
-    except OSError as error:
-        raise CliError(f"cannot read {args.file}: {error}") from error
-
-    if written.errors or written.ref is None:
-        print_errors(written.errors)
-        return 2
-    print(f"{written.ref.content_hash} {written.ref.size}B (deduplicated by content)")
-    return 0
-
-
-async def get_artifact(args: argparse.Namespace, product: Product) -> int:
-    """Отдать байты артефакта: потоком в файл или base64 в stdout."""
-    stream = await product.core.open_artifact(args.hash)
-    if stream is None:
-        print(f"not found: {args.hash}", file=sys.stderr)
-        return 1
-
-    if args.out is None:
-        # base64 в stdout — формат ответа, а не способ хранения: здесь байты
-        # всё равно проходят через память.
-        with stream:
-            print(base64.b64encode(stream.read()).decode("ascii"))
-        return 0
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    total = 0
-    try:
-        with stream, args.out.open("wb") as target:
-            while chunk := stream.read(CLI_STREAM_CHUNK):
-                total += len(chunk)
-                target.write(chunk)
-    except OSError as error:
-        raise CliError(f"cannot write {args.out}: {error}") from error
-    print(f"{args.out} ({total}B)")
-    return 0
-
-
-async def collect_artifacts(args: argparse.Namespace, product: Product) -> int:
-    """Сборка мусора: удалить артефакты, на которые никто не ссылается."""
-    from nu.psi.contracts.beta import apply_artifact_gc, plan_artifact_gc
-
-    plan = await plan_artifact_gc(product.core.storage)
-    print(f"недостижимых артефактов: {plan.total_to_delete}, освободится: {plan.freed_bytes}B")
-    for content_hash in plan.unreachable[:20]:
-        print(f"  {content_hash}")
-    if not args.apply:
-        print("dry-run: ничего не удалено (--apply, чтобы удалить)")
-        return 0
-    plan, removed = await apply_artifact_gc(product.core.storage)
-    print(f"удалено: {len(removed)}")
-    return 0
-
-
-async def remove_artifact(args: argparse.Namespace, product: Product) -> int:
-    """Удалить артефакт, на который никто не ссылается."""
-    errors = await product.core.delete_artifact(args.hash)
-    if errors:
-        print_errors(errors)
-        return 2
-    print(f"deleted {args.hash}")
-    return 0
-
-
 # ------------------------------------------------------------------- печать
-
-
-def print_errors(errors: Sequence[DomainError]) -> None:
-    for error in errors:
-        print(str(error), file=sys.stderr)
 
 
 def render_schema(schema: StorageSchema, as_json: bool) -> str:
@@ -523,29 +301,6 @@ def render_result(result: QueryResult, as_json: bool) -> str:
     ids = "\n".join(str(entity_id) for entity_id in result.ids)
     header = f"# total={result.total} limit={result.limit} offset={result.offset}"
     return f"{header}\n{ids}".rstrip()
-
-
-def render_artifacts(references: Sequence[ArtifactRef], as_json: bool) -> str:
-    if as_json:
-        return json.dumps(
-            [
-                {
-                    "content_hash": reference.content_hash,
-                    "media_type": reference.media_type,
-                    "size": reference.size,
-                }
-                for reference in references
-            ],
-            ensure_ascii=False,
-            indent=2,
-        )
-    if not references:
-        return "<артефактов нет>"
-    lines = [
-        f"{reference.content_hash} {reference.media_type} {reference.size}B"
-        for reference in references
-    ]
-    return "\n".join(lines)
 
 
 def render_plugins(product: Product, as_json: bool) -> str:
@@ -578,43 +333,6 @@ def render_plugins(product: Product, as_json: bool) -> str:
 # ------------------------------------------------------------------ команды
 
 
-def serve_token(args: argparse.Namespace) -> str | None:
-    """Токен HTTP: аргумент, иначе переменная окружения, иначе нет."""
-    raw = args.token or os.environ.get("AGORALAR_TOKEN")
-    return raw or None
-
-
-def should_open_browser(args: argparse.Namespace, *, interactive: bool | None = None) -> bool:
-    """Открывать ли браузер после старта сервера.
-
-    Браузер — не основной UI: нативное окно даёт `agoralar desktop`. Здесь
-    только явный `--open` (диагностика и серверные сценарии); по умолчанию
-    сервер просто работает. `interactive` оставлен для совместимости тестов
-    и намеренно ни на что не влияет.
-    """
-    del interactive
-    return bool(getattr(args, "open", False))
-
-
-def is_loopback(host: str) -> bool:
-    """Слушать без токена можно только на петле."""
-    return host in {"localhost", "::1", "[::1]"} or host.startswith("127.")
-
-
-def source_root_from_config(config: Config) -> Path | None:
-    """Корень файлов источника: первая секция плагина с параметром `root`."""
-    for name in sorted(config.plugins):
-        root = config.plugins[name].get("root")
-        if isinstance(root, str) and root:
-            return Path(root)
-    return None
-
-
-def resolve_config(args: argparse.Namespace) -> Config:
-    """Прочитать конфиг: явный `--config` или поиск вверх от cwd."""
-    return load_config(args.config)
-
-
 def render_config_state(config: Config, path: Path | None) -> str:
     """Человекочитаемое состояние конфига."""
     source = str(path or find_config() or "<нет файла: значения по умолчанию>")
@@ -641,12 +359,6 @@ def use_store(args: argparse.Namespace, config: Config) -> int:
     return 0
 
 
-def journal_for(config: Config) -> Journal:
-    """Журнал правок рядом с данными хранилища."""
-    base = config.data.parent if config.data is not None else Path.cwd()
-    return Journal(journal_path_for(base))
-
-
 def build_patches(args: argparse.Namespace) -> list[FacetPatch]:
     """Операции из аргументов `patch`: set/add/unset."""
     patches: list[FacetPatch] = []
@@ -661,13 +373,6 @@ def build_patches(args: argparse.Namespace) -> list[FacetPatch]:
     if not patches:
         raise CliError("нужен хотя бы один из --set, --add, --unset")
     return patches
-
-
-def _split_values(raw: str) -> list[str]:
-    values = [piece.strip() for piece in raw.split(",") if piece.strip()]
-    if not values:
-        raise CliError("операция требует хотя бы одно значение")
-    return values
 
 
 async def run_patch(args: argparse.Namespace, product: Product, config: Config) -> int:
@@ -1088,16 +793,6 @@ async def run(args: argparse.Namespace) -> int:
 
 
 # ------------------------------------------------------------------ парсер
-
-
-def warn_builtin_ui(stream: TextIO | None = None) -> None:
-    """Встроенный UI — deprecated (ADR-0023 S4): подсказать внешний проект."""
-    print(
-        "warning: встроенный UI устарел (deprecated). Соберите agoralar-ui "
-        "(`npm run build`) и запустите `agoralar serve --ui dist "
-        "--allow-origin <origin>`",
-        file=stream or sys.stderr,
-    )
 
 
 def build_parser() -> argparse.ArgumentParser:
