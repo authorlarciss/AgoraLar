@@ -39,6 +39,7 @@ class HttpResolver:
         allow_origins: Sequence[str] = (),
         ui_dir: Path | None = None,
         ui_description: str = "builtin (deprecated fallback)",
+        session_auth: bool = False,
     ) -> HttpApi:
         """Маршруты продукта (тестируются без сокетов); `token` включает auth.
 
@@ -51,6 +52,7 @@ class HttpResolver:
             allow_origins=allow_origins,
             ui_dir=ui_dir,
             ui_description=ui_description,
+            session_auth=session_auth,
         )
 
     def make_http_server(

@@ -37,11 +37,15 @@ from nu.gamma.public.http_helpers import (  # noqa: F401 - реэкспорт д
     _setup_payload,
     _v1_error,
 )
+from nu.gamma.public.http_helpers import (
+    SESSION_COOKIE as SESSION_COOKIE,
+)
 from nu.gamma.public.routes.artifacts import ArtifactRoutes
 from nu.gamma.public.routes.auth import AuthRoutes
 from nu.gamma.public.routes.graph import GraphRoutes
 from nu.gamma.public.routes.legacy import LegacyRoutes
 from nu.gamma.public.routes.objects import ObjectRoutes
+from nu.gamma.public.routes.projects import ProjectRoutes
 from nu.gamma.public.routes.setup import SetupRoutes
 from nu.gamma.public.routes.static import StaticRoutes
 from nu.gamma.public.routes.stats import StatsRoutes
@@ -54,10 +58,6 @@ _LOG = logging.getLogger("agoralar.http")
 #: Методы, меняющие состояние: для них проверяется источник запроса.
 MUTATING_METHODS = frozenset({"POST", "PUT", "DELETE", "PATCH"})
 
-#: Имя сессионной cookie: `SameSite=Strict` — браузер не пришлёт её с чужой
-#: страницы, поэтому подделанное значение = признак вмешательства.
-SESSION_COOKIE = "agoralar_session"
-
 #: Каталог статики UI (лежит рядом с модулем, работает при любом имени пакета).
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -68,6 +68,7 @@ class HttpApi(
     StaticRoutes,
     ArtifactRoutes,
     ObjectRoutes,
+    ProjectRoutes,
     SyncRoutes,
     SetupRoutes,
     StatsRoutes,
@@ -87,6 +88,7 @@ class HttpApi(
         allow_origins: Sequence[str] = (),
         ui_dir: Path | None = None,
         ui_description: str = "builtin (deprecated fallback)",
+        session_auth: bool = False,
     ) -> None:
         self.product = product
         self.token = token or None
@@ -95,6 +97,8 @@ class HttpApi(
         self.ui_dir = Path(ui_dir).resolve() if ui_dir is not None else None
         #: Что отдаётся клиенту: installed/fallback/directory (ADR-0023 S4).
         self.ui_description = ui_description
+        #: App-режим (ADR-0028): cookie после /pair считается аутентификацией.
+        self.session_auth = session_auth
         #: Чужие origin'ы, которым разрешено ходить в API (ADR-0023 S2):
         #: внешний UI на другом порту. Пусто — только loopback.
         self.allow_origins = frozenset(item.rstrip("/") for item in allow_origins)
@@ -258,6 +262,8 @@ class HttpApi(
             return await self._v1_setup_preview(body)
         if head == "setup" and len(parts) == 2 and parts[1] == "apply" and method == "POST":
             return await self._v1_setup_apply(body)
+        if head == "pair" and len(parts) == 1 and method == "POST":
+            return self._v1_pair(headers)
         if head == "status" and len(parts) == 1 and method == "GET":
             return self._v1_status()
         if head == "recent" and len(parts) == 1 and method == "GET":
@@ -282,6 +288,21 @@ class HttpApi(
             return await self._stream_artifact(parts[1])
         if head == "objects" and len(parts) == 3 and parts[2] == "analyze" and method == "POST":
             return await self._v1_analyze_object(parts[1], body)
+        if head == "projects" and len(parts) == 1:
+            if method == "GET":
+                return self._v1_projects()
+            if method == "POST":
+                return self._v1_add_project(body)
+        if head == "projects" and len(parts) == 2:
+            if method == "GET":
+                return self._v1_project(parts[1])
+            if method == "DELETE":
+                return self._v1_remove_project(parts[1], params)
+        if head == "projects" and len(parts) == 3 and method == "POST":
+            if parts[2] == "touch":
+                return self._v1_touch_project(parts[1])
+            if parts[2] == "relink":
+                return self._v1_relink_project(parts[1], body)
         return 404, _v1_error("not_found", f"no v1 route {'/'.join(parts)}")
 
     # ----------------------------------------------------------- обработчики

@@ -7,6 +7,19 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.53.0] - 2026-12-04
+
+### Added
+
+- **App-режим (8.4)**: `POST /api/v1/pair` меняет bearer-токен на HttpOnly
+  SameSite=Strict cookie; при `--session-auth` cookie считается
+  аутентификацией, токен остаётся только для pairing. Без флага pairing
+  выключен.
+- HTTP-реестр проектов для shell: `GET/POST /api/v1/projects`,
+  `GET /api/v1/projects/{id}`, `POST .../touch`, `POST .../relink`,
+  `DELETE ...?delete_data=true`; пути и данные — из ADR-0029.
+- Тесты pairing и HTTP-реестра.
+
 ## [0.52.0] - 2026-12-04
 
 ### Added

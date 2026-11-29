@@ -21,6 +21,9 @@ Response = (
     | tuple[int, ArtifactBody, dict[str, str]]
 )
 
+#: Имя сессионной cookie: HttpOnly, SameSite=Strict (ADR-0028).
+SESSION_COOKIE = "agoralar_session"
+
 #: Хосты, которые считаются «своими» для loopback-режима.
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
 

@@ -228,6 +228,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-open", dest="no_open", action="store_true", help="не открывать браузер"
     )
     serve.add_argument(
+        "--session-auth",
+        dest="session_auth",
+        action="store_true",
+        help="app-режим: /pair меняет токен на HttpOnly cookie (ADR-0028)",
+    )
+    serve.add_argument(
         "--token",
         help="bearer-токен HTTP; иначе берётся из AGORALAR_TOKEN. "
         "Без токена сервер слушает только loopback",
