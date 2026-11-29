@@ -47,6 +47,8 @@ desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
 extract-ffprobe = ["agoralar-extractor-ffprobe>=0.1,<0.2"]
 # Анализатор изображений (превью) встроен, но Pillow — опциональная зависимость.
 image = ["pillow>=10"]
+# Внешний интерфейс: статика и автопоиск через entry point agoralar.ui.
+ui = ["agoralar-ui>=0.2,<1"]
 dev = [
     # extractor-плагин — только для разработки: в поставку продукта не входит,
     # но нужен, чтобы тесты и `agoralar extract` работали из репозитория.

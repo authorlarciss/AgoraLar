@@ -288,10 +288,12 @@ Web UI, cookbook) и их технические ограничения — `lam
 API v1, ставится из PyPI и обслуживается без пересборки продукта.
 
 ```bash
-pip install agoralar-ui
-agoralar serve --ui "$(agoralar-ui path)"   # http://127.0.0.1:8000
-agoralar serve                              # встроенный fallback (deprecated)
+pip install "agoralar[ui]"     # или agoralar-ui отдельно
+agoralar serve                 # UI находится сам: http://127.0.0.1:8000
+agoralar serve --ui builtin    # встроенный fallback (deprecated)
 ```
+
+Какой UI выбран, видно в логе при старте и в `/health` (`ui.description`).
 
 Внешний origin: `--allow-origin http://127.0.0.1:5173`, в UI —
 `window.AGORALAR_API_BASE = 'http://127.0.0.1:8000'`.
@@ -331,7 +333,7 @@ agoralar serve                              # встроенный fallback (dep
 ## Качество
 
 `make check` — один гейт: ruff, mypy strict, шесть импорт-контрактов,
-контрактные наборы ядра, тесты. На 2026-12-04: **573 теста**, покрытие
+контрактные наборы ядра, тесты. На 2026-12-04: **585 тестов**, покрытие
 **93%**, шесть контрактов. Долг фазы 6 по покрытию закрыт. UI вынесен в отдельный пакет `agoralar-ui` (ADR-0023 S4); встроенная статика в колесе — deprecated fallback.
 
 Покрытие видно без внешних сервисов: CI кладёт HTML-отчёт артефактом

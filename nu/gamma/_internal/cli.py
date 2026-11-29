@@ -1015,17 +1015,25 @@ async def run(args: argparse.Namespace) -> int:
             raise CliError(
                 f"refusing to listen on {args.host} without auth: set --token or AGORALAR_TOKEN"
             )
-        if args.ui is None:
+        from nu.gamma.public.ui import describe_ui, resolve_ui
+
+        choice = resolve_ui(args.ui)
+        if choice.source == "builtin":
             warn_builtin_ui()
-        resolver = HttpResolver()
-        ui_dir = Path(args.ui).expanduser() if args.ui else None
+        elif choice.source == "incompatible":
+            print(f"warning: {describe_ui(choice)}", file=sys.stderr)
+        ui_dir = choice.path if choice.usable else None
         if ui_dir is not None and not (ui_dir / "index.html").is_file():
             raise CliError(f"--ui: в {ui_dir} нет index.html")
+        if choice.source != "directory":
+            print(f"ui: {describe_ui(choice)}", file=sys.stderr)
+        resolver = HttpResolver()
         api = resolver.make_http_api(
             product,
             token=token,
             allow_origins=args.allow_origin,
             ui_dir=ui_dir,
+            ui_description=describe_ui(choice),
         )
         api.start_autosync()
         resolver.serve(api, args.host, args.port)

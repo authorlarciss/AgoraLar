@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.48.0] - 2026-12-04
+
+### Added
+
+- **Автопоиск UI (ADR-0025)**: `agoralar serve` без `--ui` берёт
+  установленный `agoralar-ui` через entry point `agoralar.ui`; `--ui DIR`
+  остаётся для своей сборки, `--ui builtin` форсирует fallback.
+- Проверка `requires_api`: несовместимый или сломанный UI не роняет сервер —
+  причина в stderr, отдаётся встроенный fallback.
+- Выбор UI виден в логе и в `/health`/`/api/v1/status` (`ui.description`).
+- Extra `agoralar[ui]` ставит `agoralar-ui>=0.2,<1`.
+
 ## [0.47.1] - 2026-12-04
 
 ### Changed

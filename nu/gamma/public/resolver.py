@@ -38,13 +38,20 @@ class HttpResolver:
         token: str | None = None,
         allow_origins: Sequence[str] = (),
         ui_dir: Path | None = None,
+        ui_description: str = "builtin (deprecated fallback)",
     ) -> HttpApi:
         """Маршруты продукта (тестируются без сокетов); `token` включает auth.
 
         `allow_origins` — origin'ы внешнего UI: только они получают CORS.
         `ui_dir` — каталог внешнего интерфейса вместо встроенной статики.
         """
-        return HttpApi(product, token=token, allow_origins=allow_origins, ui_dir=ui_dir)
+        return HttpApi(
+            product,
+            token=token,
+            allow_origins=allow_origins,
+            ui_dir=ui_dir,
+            ui_description=ui_description,
+        )
 
     def make_http_server(
         self, api: HttpApi, host: str = "127.0.0.1", port: int = 8000

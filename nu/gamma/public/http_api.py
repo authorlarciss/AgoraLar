@@ -119,12 +119,15 @@ class HttpApi:
         token: str | None = None,
         allow_origins: Sequence[str] = (),
         ui_dir: Path | None = None,
+        ui_description: str = "builtin (deprecated fallback)",
     ) -> None:
         self.product = product
         self.token = token or None
         #: Внешний интерфейс (ADR-0023, S2): свой каталог сборки вместо
         #: встроенной статики. `None` — встроенный клиент.
         self.ui_dir = Path(ui_dir).resolve() if ui_dir is not None else None
+        #: Что отдаётся клиенту: installed/fallback/directory (ADR-0023 S4).
+        self.ui_description = ui_description
         #: Чужие origin'ы, которым разрешено ходить в API (ADR-0023 S2):
         #: внешний UI на другом порту. Пусто — только loopback.
         self.allow_origins = frozenset(item.rstrip("/") for item in allow_origins)
@@ -182,6 +185,7 @@ class HttpApi:
                 "product": __version__,
                 "product_contract": CONTRACT_VERSION,
                 "kernel_contract": KERNEL_CONTRACT_VERSION,
+                "ui": self.ui_description,
                 "store": self.product.store,
             }
 
@@ -585,7 +589,8 @@ class HttpApi:
                 "running": bool(running),
                 "job": running[-1]["id"] if running else None,
                 "last": last,
-            }
+            },
+            "ui": {"description": self.ui_description},
         }
 
     def start_autosync(self) -> None:
