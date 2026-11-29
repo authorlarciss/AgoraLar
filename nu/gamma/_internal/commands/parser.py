@@ -228,6 +228,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-open", dest="no_open", action="store_true", help="не открывать браузер"
     )
     serve.add_argument(
+        "--ready-json",
+        dest="ready_json",
+        action="store_true",
+        help='напечатать {"port": N} после старта (для оболочки)',
+    )
+    serve.add_argument(
         "--session-auth",
         dest="session_auth",
         action="store_true",

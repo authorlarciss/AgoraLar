@@ -75,7 +75,13 @@ async def run_serve(args: argparse.Namespace, product: Product, config: Config) 
         ui_description=describe_ui(choice),
     )
     api.start_autosync()
-    resolver.serve(api, args.host, args.port, open_browser=should_open_browser(args))
+    resolver.serve(
+        api,
+        args.host,
+        args.port,
+        open_browser=should_open_browser(args),
+        ready_json=bool(getattr(args, "ready_json", False)),
+    )
     return 0
 
 

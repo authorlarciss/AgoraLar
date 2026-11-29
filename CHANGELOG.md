@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.54.0] - 2026-12-04
+
+### Added
+
+- `serve --ready-json` печатает `{"port": N}` после старта — протокол запуска
+  оболочки (ADR-0028). Обычная строка с URL остаётся по умолчанию.
+- Поддержано в `HttpResolver.serve` (`ready_json=True`).
+
 ## [0.53.0] - 2026-12-04
 
 ### Added

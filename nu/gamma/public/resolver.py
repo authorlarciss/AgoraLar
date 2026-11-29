@@ -68,9 +68,10 @@ class HttpResolver:
         port: int = 8000,
         *,
         open_browser: bool = False,
+        ready_json: bool = False,
     ) -> None:
         """Запустить сервер и работать до остановки."""
-        serve(api, host, port, open_browser=open_browser)
+        serve(api, host, port, open_browser=open_browser, ready_json=ready_json)
 
 
 __all__ = ["CliMain", "GammaResolver", "HttpResolver"]

@@ -139,10 +139,17 @@ def test_serve_uses_installed_ui(
     captured: dict[str, Any] = {}
 
     def fake_serve(
-        self: object, api: object, host: str, port: int, *, open_browser: bool = False
+        self: object,
+        api: object,
+        host: str,
+        port: int,
+        *,
+        open_browser: bool = False,
+        ready_json: bool = False,
     ) -> None:
         captured["api"] = api
         captured["open_browser"] = open_browser
+        captured["ready_json"] = ready_json
 
     def fake_make_api(self: object, product: object, **kwargs: Any) -> object:
         captured["kwargs"] = kwargs
@@ -214,9 +221,16 @@ def test_serve_open_flags_reach_transport(
             return None
 
     def fake_serve(
-        self: object, api: object, host: str, port: int, *, open_browser: bool = False
+        self: object,
+        api: object,
+        host: str,
+        port: int,
+        *,
+        open_browser: bool = False,
+        ready_json: bool = False,
     ) -> None:
         captured["open_browser"] = open_browser
+        captured["ready_json"] = ready_json
 
     monkeypatch.setattr(
         ui_module,
@@ -232,6 +246,7 @@ def test_serve_open_flags_reach_transport(
 
     assert main(["--store", "memory", "serve", "--host", "127.0.0.1", "--port", "0", "--open"]) == 0
     assert captured["open_browser"] is True
+    assert captured["ready_json"] is False
 
     assert (
         main(["--store", "memory", "serve", "--host", "127.0.0.1", "--port", "0", "--no-open"]) == 0

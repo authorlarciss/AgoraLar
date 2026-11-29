@@ -161,6 +161,7 @@ def serve(
     port: int = 8000,
     *,
     open_browser: bool = False,
+    ready_json: bool = False,
 ) -> None:
     """Запустить сервер и работать до остановки (Ctrl+C или SIGTERM).
 
@@ -183,7 +184,11 @@ def serve(
 
     previous = {sig: signal.signal(sig, stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     host_name, port_number = str(server.server_address[0]), server.server_address[1]
-    print(f"agoralar http: http://{host_name}:{port_number}", flush=True)
+    if ready_json:
+        # Для оболочки: одна JSON-строка, из неё берётся порт (ADR-0028).
+        print(json.dumps({"port": port_number}), flush=True)
+    else:
+        print(f"agoralar http: http://{host_name}:{port_number}", flush=True)
     if open_browser:
         url = f"http://{host_name}:{port_number}/"
         if not webbrowser.open(url):
