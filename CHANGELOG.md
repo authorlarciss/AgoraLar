@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.45.0] - 2026-12-01
+
+### Added
+
+- **Анализатор изображений (6.4)**: встроенный `image` — `image/*` → превью
+  `image/png` (`max_px`, по умолчанию 512, пропорции сохраняются, апскейла
+  нет). Тот же контракт `IAnalyzer`, ядро не менялось; `analyze --analyzer
+  image --input-role original --apply`, опции `max_px` и `role`.
+- Extra `agoralar[image]` ставит Pillow; без него анализатор честно сообщает,
+  что нужен extra, а не отдаёт пустой результат. Pillow добавлен в dev-extra,
+  поэтому тесты и CI покрывают превью.
+
 ## [0.44.0] - 2026-11-30
 
 ### Added

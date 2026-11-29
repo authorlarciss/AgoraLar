@@ -45,6 +45,8 @@ desktop = ["pywebview>=5.0"]
 desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
 # Экстрактор видео: ffprobe → duration/width/height/codec. Нужен ffprobe в PATH.
 extract-ffprobe = ["agoralar-extractor-ffprobe>=0.1,<0.2"]
+# Анализатор изображений (превью) встроен, но Pillow — опциональная зависимость.
+image = ["pillow>=10"]
 dev = [
     # extractor-плагин — только для разработки: в поставку продукта не входит,
     # но нужен, чтобы тесты и `agoralar extract` работали из репозитория.
@@ -56,6 +58,7 @@ dev = [
     "pytest-cov>=5.0",
     "pytest-asyncio>=0.24",
     "import-linter>=2.0",
+    "pillow>=10",
 ]
 
 [project.urls]

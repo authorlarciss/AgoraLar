@@ -15,10 +15,12 @@ from nu.beta.public import GraphNode as GraphNode
 from nu.beta.public import HashingEmbedder as HashingEmbedder
 from nu.beta.public import IAnalyzer as IAnalyzer
 from nu.beta.public import IExtractor as IExtractor
+from nu.beta.public import ImagePreviewAnalyzer as ImagePreviewAnalyzer
 from nu.beta.public import Journal as Journal
 from nu.beta.public import JournalEntry as JournalEntry
 from nu.beta.public import JournalError as JournalError
 from nu.beta.public import LinkRow as LinkRow
+from nu.beta.public import MissingDependencyError as MissingDependencyError
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
 from nu.beta.public import PluginRegistry as PluginRegistry
@@ -37,6 +39,7 @@ from nu.beta.public import bulk_patch as bulk_patch
 from nu.beta.public import discover as discover
 from nu.beta.public import entity_links as entity_links
 from nu.beta.public import extract_facts as extract_facts
+from nu.beta.public import image_manifest as image_manifest
 from nu.beta.public import inspect_project as inspect_project
 from nu.beta.public import journal_path_for as journal_path_for
 from nu.beta.public import journaled_patch as journaled_patch
@@ -82,6 +85,8 @@ __all__ = [
     "GraphNode",
     "BUILTIN_ANALYZERS",
     "HashingEmbedder",
+    "ImagePreviewAnalyzer",
+    "MissingDependencyError",
     "Subgraph",
     "apply_patches",
     "bulk_patch",

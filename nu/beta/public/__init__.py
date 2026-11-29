@@ -16,6 +16,9 @@ from nu.beta.public.graph import GraphEdge as GraphEdge
 from nu.beta.public.graph import GraphNode as GraphNode
 from nu.beta.public.graph import Subgraph as Subgraph
 from nu.beta.public.graph import subgraph as subgraph
+from nu.beta.public.images import ImagePreviewAnalyzer as ImagePreviewAnalyzer
+from nu.beta.public.images import MissingDependencyError as MissingDependencyError
+from nu.beta.public.images import image_manifest as image_manifest
 from nu.beta.public.journal import DEFAULT_LIMIT as JOURNAL_LIMIT
 from nu.beta.public.journal import Journal as Journal
 from nu.beta.public.journal import JournalEntry as JournalEntry
@@ -71,7 +74,7 @@ from nu.beta.public.sync_state import record as record_sync
 from nu.beta.public.sync_state import save_state as save_state
 from nu.beta.public.sync_state import state_path_for as state_path_for
 
-BUILTIN_ANALYZERS = (hashing_manifest(),)
+BUILTIN_ANALYZERS = (hashing_manifest(), image_manifest())
 
 __all__ = [
     "AxisStats",
@@ -105,6 +108,8 @@ __all__ = [
     "GraphNode",
     "BUILTIN_ANALYZERS",
     "HashingEmbedder",
+    "ImagePreviewAnalyzer",
+    "MissingDependencyError",
     "JOURNAL_LIMIT",
     "Journal",
     "JournalEntry",
