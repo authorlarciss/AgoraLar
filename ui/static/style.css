@@ -1,0 +1,142 @@
+:root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 14%, transparent); }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: baseline; gap: 1rem; padding: .75rem 1rem;
+         border-bottom: 1px solid var(--line); position: sticky; top: 0;
+         background: Canvas; z-index: 2; }
+header h1 { font-size: 1.1rem; margin: 0; }
+main { display: grid; grid-template-columns: minmax(22rem, 1fr) minmax(22rem, 1fr);
+       gap: 1rem; padding: 1rem; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.panel { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem;
+         margin: 0 1rem 1rem; }
+main .panel { margin: 0; }
+.panel h2 { font-size: .95rem; margin: .25rem 0 .5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .6rem; }
+.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .3rem .15rem .55rem;
+        border: 1px solid var(--line); border-radius: 1rem; font-size: .85rem;
+        background: color-mix(in srgb, currentColor 7%, transparent); }
+.chip-remove { border: none; background: none; padding: 0 .25rem; font-size: 1rem;
+               line-height: 1; cursor: pointer; opacity: .6; }
+.chip-remove:hover { opacity: 1; }
+.filters { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.filters .grow { flex: 1 1 18rem; }
+
+.filters label { display: flex; flex-direction: column; font-size: .8rem; gap: .2rem; }
+.filters input { font: inherit; padding: .3rem .5rem; width: 100%; }
+.chip code { font-size: .8rem; }
+
+button { font: inherit; padding: .3rem .7rem; border-radius: .4rem;
+         border: 1px solid var(--line); background: transparent; cursor: pointer; }
+button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.hint, .muted { opacity: .65; font-size: .85rem; }
+.list { margin-top: .5rem; max-height: 55vh; overflow: auto; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: .5rem; padding: .35rem .5rem;
+        border-radius: .35rem; cursor: pointer; }
+.item:hover, .item.active { background: color-mix(in srgb, currentColor 10%, transparent); }
+.item .kind { opacity: .6; font-size: .8rem; }
+.item code { font-size: .75rem; opacity: .5; }
+.pager { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
+#card pre { overflow: auto; max-height: 40vh; padding: .5rem; border-radius: .4rem;
+            background: color-mix(in srgb, currentColor 6%, transparent); font-size: .8rem; }
+#links ul { list-style: none; padding: 0; margin: .25rem 0; }
+#links li { padding: .15rem 0; }
+#links a { color: inherit; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--line);
+         vertical-align: top; font-size: .85rem; }
+th { font-weight: 600; opacity: .7; }
+.num { text-align: right; white-space: nowrap; }
+.bar { display: inline-block; height: .55rem; background: currentColor; opacity: .35;
+       border-radius: .3rem; vertical-align: middle; }
+.pct { margin-left: .4rem; font-size: .8rem; opacity: .7; }
+.dist { margin: 0; padding: 0; list-style: none; }
+.dist li { display: flex; gap: .3rem; align-items: center; }
+.dist .value { min-width: 7rem; }
+.note { border-left: 3px solid currentColor; padding: .4rem .6rem; opacity: .85; }
+footer { padding: 0 1rem 1.5rem; }
+.err { color: crimson; }
+
+/* Правка (3.1): форма в карточке и диалог конфликта. Без зависимостей. */
+.editor { display: flex; flex-direction: column; gap: 0.5rem; }
+.field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; }
+.field input { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid var(--line);
+  border-radius: 4px; background: Canvas; color: CanvasText; }
+.field-error { color: #b00020; font-size: 0.8rem; }
+.editor-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+.dialog-mask {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); padding: 1rem;
+  display: flex; align-items: center; justify-content: center; z-index: 10;
+}
+/* Тема наследуется, а не «белое на белом»: при color-scheme: light dark
+   жёсткий #fff давал белый текст на белом фоне в тёмной теме. */
+.dialog {
+  background: Canvas; color: CanvasText; border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); padding: 1rem; border-radius: 0.6rem;
+  width: min(32rem, 92vw); max-height: 85vh; overflow: auto;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.dialog p { margin: 0; }
+.dialog pre {
+  max-height: 12rem; overflow: auto; font-size: 0.75rem;
+  background: color-mix(in srgb, CanvasText 6%, Canvas);
+}
+.dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+
+.batch {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end;
+  padding: 0.5rem; margin-bottom: 0.5rem;
+  background: color-mix(in srgb, CanvasText 6%, Canvas); border-radius: 6px;
+}
+.batch label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; }
+.batch label.inline { flex-direction: row; align-items: center; gap: 0.3rem; }
+.batch input[type="text"], .batch select, .batch input:not([type]) {
+  font: inherit; padding: 0.25rem 0.35rem; border: 1px solid var(--line); border-radius: 4px;
+  background: Canvas; color: CanvasText;
+}
+.pick { margin-right: 0.35rem; }
+.toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+button.danger { border-color: #b00020; color: #b00020; }
+input.upload { font-size: 0.75rem; max-width: 12rem; }
+#graph { background: color-mix(in srgb, CanvasText 3%, Canvas);
+  border: 1px solid var(--line); border-radius: 6px; }
+#graph-axes label.inline { margin-right: 0.6rem; font-size: 0.8rem; }
+
+.recent { display: flex; flex-direction: column; gap: 0.3rem; }
+.recent-item { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.85rem; }
+.recent-item code { opacity: .7; }
+
+.dialog .editor { display: flex; flex-direction: column; gap: 0.4rem; }
+.dialog select { font: inherit; padding: 0.3rem 0.4rem; max-width: 100%;
+  background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 4px; }
+.dialog ul { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; }
+
+
+.artifacts {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.artifact {
+  border: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.artifact p {
+  margin: 0 0 6px;
+}
+
+.artifact-preview {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 6px;
+  background: color-mix(in srgb, CanvasText 5%, transparent);
+}
+
+.artifact-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}

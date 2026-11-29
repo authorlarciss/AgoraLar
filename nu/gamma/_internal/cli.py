@@ -16,6 +16,7 @@ import tomllib
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import TextIO
 
 from axislar_core.contracts import (
     ActionKind,
@@ -1014,6 +1015,8 @@ async def run(args: argparse.Namespace) -> int:
             raise CliError(
                 f"refusing to listen on {args.host} without auth: set --token or AGORALAR_TOKEN"
             )
+        if args.ui is None:
+            warn_builtin_ui()
         resolver = HttpResolver()
         ui_dir = Path(args.ui).expanduser() if args.ui else None
         if ui_dir is not None and not (ui_dir / "index.html").is_file():
@@ -1064,6 +1067,16 @@ async def run(args: argparse.Namespace) -> int:
 
 
 # ------------------------------------------------------------------ парсер
+
+
+def warn_builtin_ui(stream: TextIO | None = None) -> None:
+    """Встроенный UI — deprecated (ADR-0023 S4): подсказать внешний проект."""
+    print(
+        "warning: встроенный UI устарел (deprecated). Соберите agoralar-ui "
+        "(`npm run build`) и запустите `agoralar serve --ui dist "
+        "--allow-origin <origin>`",
+        file=stream or sys.stderr,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:

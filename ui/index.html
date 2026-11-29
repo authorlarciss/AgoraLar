@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgoraLar</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>AgoraLar</h1>
+  <div class="meta"><span id="meta">загрузка…</span> · <span id="sync-status" class="muted"></span></div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="toolbar">
+      <button type="button" id="create">создать объект</button>
+      <button type="button" id="sync">синхронизировать</button>
+      <button type="button" id="setup">мастер проекта</button>
+      <button type="button" id="sync-cancel" hidden>отменить синхронизацию</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <form id="filters" class="filters">
+      <label class="grow">
+        добавить фильтр
+        <input id="filter-input" list="axis-list" placeholder="collection:contains=noir" autocomplete="off">
+      </label>
+      <datalist id="axis-list"></datalist>
+      <label>
+        строк
+        <select id="limit">
+          <option>25</option><option selected>50</option><option>100</option><option>200</option>
+        </select>
+      </label>
+      <button type="submit">применить</button>
+      <button type="button" id="clear">сбросить</button>
+    </form>
+    <p class="hint" id="filter-hint">
+      синтаксис: axis:op=значения · операторы: contains, any_of, none_of, exists, not_exists,
+      eq, gt, lt, gte, lte, between, scalar_eq · фильтры сохраняются в адресе страницы
+    </p>
+    <div class="batch" id="batch" hidden>
+      <strong>выбрано: <span id="batch-count">0</span></strong>
+      <label>ось
+        <select id="batch-axis"></select>
+      </label>
+      <label>операция
+        <select id="batch-mode">
+          <option value="set">заменить</option>
+          <option value="add">добавить</option>
+          <option value="unset">убрать</option>
+        </select>
+      </label>
+      <label class="grow">значения
+        <input id="batch-values" placeholder="через запятую" autocomplete="off">
+      </label>
+      <label class="inline"><input type="checkbox" id="batch-force"> перезаписать фасет источника</label>
+      <button type="button" id="batch-apply">применить</button>
+      <button type="button" id="batch-undo" title="отменить последнюю правку">отменить</button>
+    </div>
+    <p class="hint" id="batch-result" hidden></p>
+    <div class="list" id="objects">
+      <p class="muted">объектов нет — нажмите «найти»</p>
+    </div>
+    <div class="pager">
+      <button id="prev" type="button">← назад</button>
+      <span id="range" class="muted"></span>
+      <button id="next" type="button">вперёд →</button>
+    </div>
+  </section>
+
+  <section class="panel" id="card-panel">
+    <h2>карточка</h2>
+    <div id="card"><p class="muted">выберите объект в списке</p></div>
+    <div id="links"></div>
+    <details id="raw-wrap" hidden>
+      <summary>JSON объекта</summary>
+      <pre id="raw"></pre>
+    </details>
+  </section>
+</main>
+
+<section class="panel" id="graph-panel">
+  <h2>граф связей</h2>
+  <form id="graph-controls" class="filters">
+    <label>глубина
+      <select id="graph-depth"><option>1</option><option>2</option><option>3</option></select>
+    </label>
+    <label>направление
+      <select id="graph-direction">
+        <option value="both">в обе стороны</option>
+        <option value="out">исходящие</option>
+        <option value="in">входящие</option>
+      </select>
+    </label>
+    <span class="muted">оси: <span id="graph-axes"></span></span>
+    <button type="submit">построить вокруг выбранного</button>
+  </form>
+  <p class="hint" id="graph-hint">выберите объект в списке и нажмите «построить»</p>
+  <svg id="graph" width="100%" height="360" viewBox="0 0 800 360"></svg>
+</section>
+
+<section class="panel">
+  <h2>разреженность по осям</h2>
+  <p class="hint">доля объектов, у которых ось заполнена; пустая ось — либо забытый импорт, либо схема впереди данных</p>
+  <table id="stats">
+    <thead>
+      <tr><th>ось</th><th>тип</th><th class="num">заполнено</th><th>доля</th><th>распределение</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p id="stats-warning" class="note" hidden></p>
+</section>
+
+<footer class="muted">AgoraLar · работает локально, без сети</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

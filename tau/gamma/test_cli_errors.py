@@ -113,3 +113,18 @@ def test_analyze_counts_skipped_and_up_to_date(
     capsys.readouterr()
     assert run(tmp_path, "analyze", "--analyzer", "hashing", "--input-role", "body") == 0
     assert "up to date: 1" in capsys.readouterr().out
+
+
+def test_serve_refuses_public_without_token(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("AGORALAR_TOKEN", raising=False)
+    assert run(tmp_path, "serve", "--host", "0.0.0.0", "--port", "0") == 2
+    assert "without auth" in capsys.readouterr().err
+
+
+def test_serve_rejects_ui_without_index(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    empty = tmp_path / "ui"
+    empty.mkdir()
+    assert run(tmp_path, "serve", "--ui", str(empty), "--port", "0") == 2
+    assert "index.html" in capsys.readouterr().err

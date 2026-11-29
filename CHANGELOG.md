@@ -7,6 +7,20 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.47.0] - 2026-12-04
+
+### Changed
+
+- **UI вынесен в отдельный проект `ui/` (ADR-0023 S4)**: канон статики,
+  сборка `npm run build` → `dist/`, проверка `npm run check`; продукт
+  обслуживает его через `agoralar serve --ui dist` (и `--allow-origin` для
+  отдельного origin).
+- UI понимает `window.AGORALAR_API_BASE`: запросы к API и raw-артефактам идут
+  на заданную базу с `credentials: include`.
+- Встроенная статика в колесе — **deprecated fallback**: при `serve` без
+  `--ui` печатается предупреждение. Копии в колесе синхронизируются
+  `make ui-sync`, расхождение ловит тест.
+
 ## [0.46.1] - 2026-12-03
 
 ### Tests

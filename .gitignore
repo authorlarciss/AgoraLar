@@ -60,3 +60,5 @@ logs/
 # Состояние синхронизации (локальные прогоны)
 .agoralar/
 coverage-html/
+
+ui/dist/

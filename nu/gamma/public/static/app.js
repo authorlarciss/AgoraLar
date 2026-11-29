@@ -1,3 +1,16 @@
+// API-база: пусто — same-origin (встроенный UI или прокси); для отдельного
+// origin задайте window.AGORALAR_API_BASE = 'http://127.0.0.1:8000'.
+const API_BASE = (window.AGORALAR_API_BASE || '').replace(/\/$/, '');
+
+if (API_BASE) {
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input, init = {}) => {
+    const target =
+      typeof input === 'string' && input.startsWith('/api/v1') ? API_BASE + input : input;
+    return nativeFetch(target, { credentials: 'include', ...init });
+  };
+}
+
 'use strict';
 
 // Клиент AgoraLar: только чтение, только /api/v1. Никакой доменной логики —
@@ -285,7 +298,7 @@ function renderCard(card) {
 // ------------------------------------------------- артефакты и анализ (6.5)
 
 function artifactRawUrl(contentHash) {
-  return `/api/v1/artifacts/${encodeURIComponent(contentHash)}/raw`;
+  return `${API_BASE}/api/v1/artifacts/${encodeURIComponent(contentHash)}/raw`;
 }
 
 function artifactPreview(ref) {
