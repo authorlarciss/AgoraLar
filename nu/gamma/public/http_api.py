@@ -8,22 +8,19 @@
 from __future__ import annotations
 
 import asyncio
-import base64
-import binascii
 import json
 import logging
 import secrets
 import threading
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs
 from uuid import uuid4
 
 from axislar_core.contracts import (
     AxisDefinition,
-    DomainError,
     Entity,
     EntityId,
     ErrorCode,
@@ -33,19 +30,36 @@ from axislar_core.contracts import (
     StorageQueryError,
     SyncPolicy,
     apply_plan,
-    make_artifact,
     plan_sync,
     tombstone_entity,
 )
 
 from nu.gamma.public.api_contract import API_HEADER, API_VERSION, ENDPOINTS, accepts_api
+from nu.gamma.public.http_helpers import (  # noqa: F401 - реэкспорт для клиентов
+    LOOPBACK_HOSTS,
+    OPEN_PATH,
+    STATIC_TYPES,
+    Response,
+    _browser_request,
+    _cookie,
+    _dump,
+    _etag,
+    _external_asset,
+    _header,
+    _int_param,
+    _journal,
+    _json,
+    _known,
+    _parse_etag,
+    _patches,
+    _same_origin,
+    _setup_payload,
+    _v1_error,
+)
+from nu.gamma.public.routes.artifacts import ArtifactRoutes
 from nu.psi.contracts.beta import (
-    AnalyzeWriteError,
-    FacetPatch,
-    IAnalyzer,
     JournalError,
     UnknownPluginError,
-    analyze_entity,
     apply_setup,
     bulk_patch,
     entity_links,
@@ -72,40 +86,11 @@ MUTATING_METHODS = frozenset({"POST", "PUT", "DELETE", "PATCH"})
 #: страницы, поэтому подделанное значение = признак вмешательства.
 SESSION_COOKIE = "agoralar_session"
 
-#: Хосты, которые считаются «своими» для loopback-режима.
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
-
-#: (status, payload[, headers]) — ответ маршрута.
-#: Тело ответа: JSON (dict) или поток байтов с заголовками (артефакты).
-ArtifactBody = Iterable[bytes]
-Response = (
-    tuple[int, dict[str, Any]]
-    | tuple[int, dict[str, Any], dict[str, str]]
-    | tuple[int, ArtifactBody, dict[str, str]]
-)
-
-
-#: Путь, который остаётся открытым при включённом токене: пробы живости.
-OPEN_PATH = "/health"
-
 #: Каталог статики UI (лежит рядом с модулем, работает при любом имени пакета).
 STATIC_DIR = Path(__file__).parent / "static"
 
-#: Типы файлов статики; всё остальное не отдаётся.
-STATIC_TYPES = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "application/javascript; charset=utf-8",
-    ".mjs": "application/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".json": "application/json; charset=utf-8",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".woff2": "font/woff2",
-}
 
-
-class HttpApi:
+class HttpApi(ArtifactRoutes):
     """Маршруты продукта поверх `Product`.
 
     `token=None` — режим «только локально»: проверок нет, и это допустимо
@@ -1033,143 +1018,6 @@ class HttpApi:
 
     # ----------------------------------------------------------- артефакты
 
-    async def _list_artifacts(self) -> Response:
-        references = await self.product.core.list_artifacts()
-        return 200, {
-            "artifacts": [
-                {
-                    "content_hash": reference.content_hash,
-                    "media_type": reference.media_type,
-                    "size": reference.size,
-                }
-                for reference in references
-            ]
-        }
-
-    async def _put_artifact(self, body: bytes | None) -> Response:
-        payload = _json(body)
-        media_type = payload.get("media_type")
-        encoded = payload.get("data")
-        if not isinstance(media_type, str) or not media_type:
-            return 400, {"error": "media_type is required"}
-        if not isinstance(encoded, str):
-            return 400, {"error": "data must be a base64 string"}
-        try:
-            data = base64.b64decode(encoded, validate=True)
-            artifact = make_artifact(data, media_type)
-        except (binascii.Error, ValueError) as error:
-            return 400, {"error": f"invalid artifact: {error}"}
-
-        errors = await self.product.core.put_artifact(artifact)
-        if errors:
-            return 422, {"errors": [_dump(error) for error in errors]}
-        return 201, {
-            "content_hash": artifact.content_hash,
-            "media_type": artifact.media_type,
-            "size": artifact.size,
-        }
-
-    async def _v1_put_artifact(self, body: bytes | None) -> Response:
-        """Загрузка байтов в v1: тело `{media_type, data(base64)}`."""
-        try:
-            result = await self._put_artifact(body)
-        except ValueError as error:
-            return 400, _v1_error("invalid_body", str(error))
-        status, payload = result[0], result[1]
-        if status != 201 or not isinstance(payload, dict):
-            return result
-        return 201, {
-            "content_hash": payload["content_hash"],
-            "media_type": payload["media_type"],
-            "size": payload["size"],
-        }
-
-    async def _get_artifact(self, content_hash: str) -> Response:
-        artifact = await self.product.core.get_artifact(content_hash)
-        if artifact is None:
-            return 404, {"error": f"artifact {content_hash!r} not found"}
-        return 200, {
-            "artifact": {
-                "content_hash": artifact.content_hash,
-                "media_type": artifact.media_type,
-                "size": artifact.size,
-                "data": base64.b64encode(artifact.data).decode("ascii"),
-            }
-        }
-
-    async def _stream_artifact(self, content_hash: str) -> Response:
-        """Байты артефакта потоком, без base64 и без загрузки в память (6.5)."""
-        metadata = {item.content_hash: item for item in await self.product.core.list_artifacts()}
-        reference = metadata.get(content_hash)
-        if reference is None:
-            return 404, _v1_error("not_found", f"artifact {content_hash!r} not found")
-        stream = await self.product.core.open_artifact(content_hash)
-        if stream is None:  # принят без байтов (ADR-0028)
-            return 404, _v1_error("not_found", f"artifact {content_hash!r} has no bytes")
-        return (
-            200,
-            _stream_chunks(stream),
-            {
-                "Content-Type": reference.media_type,
-                "Content-Length": str(reference.size),
-                "Cache-Control": "no-store",
-            },
-        )
-
-    async def _v1_analyze_object(self, entity_id: str, body: bytes | None) -> Response:
-        """Прогнать анализатор по одному объекту и записать производный артефакт."""
-        payload = _json(body)
-        name = payload.get("analyzer")
-        input_role = payload.get("input_role")
-        if not isinstance(name, str) or not name:
-            return 400, _v1_error("invalid_body", "analyzer is required")
-        if not isinstance(input_role, str) or not input_role:
-            return 400, _v1_error("invalid_body", "input_role is required")
-        output_role = payload.get("output_role")
-        if output_role is not None and not isinstance(output_role, str):
-            return 400, _v1_error("invalid_body", "output_role must be a string")
-
-        try:
-            analyzer = self.product.registry.create(name, self.product.plugins.get(name, {}))
-        except UnknownPluginError as error:
-            return 404, _v1_error("unknown_plugin", str(error))
-        if not isinstance(analyzer, IAnalyzer):
-            return 400, _v1_error("not_analyzer", f"plugin {name!r} is not an analyzer")
-
-        try:
-            result = await analyze_entity(
-                self.product.core.storage,
-                EntityId(entity_id),
-                analyzer,
-                plugin_name=name,
-                input_role=input_role,
-                output_role=output_role,
-                force=bool(payload.get("force", False)),
-                at=datetime.now(UTC),
-            )
-        except AnalyzeWriteError as error:
-            return 422, {"errors": [_dump(item) for item in error.errors]}
-        except ValueError as error:
-            return 422, _v1_error("analyze_failed", str(error))
-
-        response: dict[str, Any] = {"status": result.status.value}
-        if result.artifact is not None:
-            response.update(
-                {
-                    "content_hash": result.artifact.content_hash,
-                    "media_type": result.artifact.media_type,
-                    "size": result.artifact.size,
-                    "role": result.role,
-                }
-            )
-        return 200, response
-
-    async def _delete_artifact(self, content_hash: str) -> Response:
-        errors = await self.product.core.delete_artifact(content_hash)
-        if errors:
-            return 409, {"errors": [_dump(error) for error in errors]}
-        return 200, {"deleted": content_hash}
-
     async def _query(self, body: bytes | None) -> Response:
         try:
             query = Query.model_validate(_json(body))
@@ -1183,189 +1031,8 @@ class HttpApi:
         return 200, json.loads(result.model_dump_json())
 
 
-def _setup_payload(view: Any) -> dict[str, Any]:
-    """Превью мастера в JSON: без доменных типов наружу."""
-    return {
-        "base": view.base,
-        "config_exists": view.config_exists,
-        "template": view.template,
-        "axes_to_add": list(view.axes_to_add),
-        "scalars_to_add": list(view.scalars_to_add),
-        "plugins": view.plugins,
-    }
-
-
-def _journal(product: Product, entry: Any) -> None:
-    """Записать действие в журнал, если хранилище его ведёт."""
-    if product.journal is not None:
-        product.journal.append([entry])
-
-
 #: ETag в v1 — ревизия объекта: `"r5"` (ADR-0021). Хеш тела не годится:
 #: `If-Match` обязан давать `expected_rev` без разбора документа.
-def _etag(entity: Entity) -> str:
-    return f'"r{entity.rev}"'
-
-
-def _parse_etag(value: str) -> int | None:
-    """`"r5"` / `W/"r5"` → 5; всё остальное → `None`."""
-    text = value.strip()
-    if text.startswith("W/"):
-        text = text[2:]
-    if len(text) < 4 or text[0] != '"' or text[-1] != '"' or text[1] != "r":
-        return None
-    try:
-        return int(text[2:-1])
-    except ValueError:
-        return None
-
-
-def _header(headers: Mapping[str, str] | None, name: str) -> str | None:
-    """Заголовок без учёта регистра: клиенты присылают по-разному."""
-    if not headers:
-        return None
-    wanted = name.lower()
-    for key, value in headers.items():
-        if key.lower() == wanted:
-            return value
-    return None
-
-
-def _patches(raw: Any) -> tuple[FacetPatch, ...]:
-    """Тело `ops` → операции `bulk_patch`."""
-    if not isinstance(raw, list) or not raw:
-        raise ValueError("ops must be a non-empty list")
-    patches: list[FacetPatch] = []
-    for item in raw:
-        if not isinstance(item, dict):
-            raise ValueError("each op must be an object with axis, mode, values")
-        axis = item.get("axis")
-        mode = item.get("mode")
-        values = item.get("values") or []
-        if not isinstance(axis, str) or not axis:
-            raise ValueError("op.axis must be a non-empty string")
-        if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
-            raise ValueError(f"op.values for {axis!r} must be a list of strings")
-        try:
-            patches.append(FacetPatch(axis=axis, mode=str(mode), values=tuple(values)))
-        except ValueError as error:
-            raise ValueError(str(error)) from error
-    return tuple(patches)
-
-
-def _browser_request(headers: Mapping[str, str] | None) -> bool:
-    """Признак запроса из браузера: он всегда шлёт `Origin` или `Sec-Fetch-Site`.
-
-    curl, скрипты и CLI не шлют ни того, ни другого, а веб-страница скрыть их
-    не может — значит для таких запросов CSRF-правило неприменимо.
-    """
-    return _header(headers, "Origin") is not None or _header(headers, "Sec-Fetch-Site") is not None
-
-
-def _external_asset(root: Path, route: str) -> tuple[bytes, str] | None:
-    """Файл внешнего UI: путь не должен выходить за каталог сборки."""
-    stripped = route.lstrip("/")
-    name = f"{stripped}index.html" if not stripped or stripped.endswith("/") else stripped
-    if any(part in {"", ".", ".."} for part in Path(name).parts):
-        return None
-    target = (root / name).resolve()
-    if not target.is_relative_to(root) or not target.is_file():
-        return None
-    content_type = STATIC_TYPES.get(target.suffix)
-    if content_type is None:
-        return None
-    return target.read_bytes(), content_type
-
-
-def _cookie(headers: Mapping[str, str] | None, name: str) -> str | None:
-    """Значение cookie из заголовка `Cookie` (без библиотеки)."""
-    raw = _header(headers, "Cookie")
-    if not raw:
-        return None
-    for chunk in raw.split(";"):
-        key, _, value = chunk.strip().partition("=")
-        if key == name:
-            return value
-    return None
-
-
-def _same_origin(
-    headers: Mapping[str, str] | None,
-    allow_origins: frozenset[str] = frozenset(),
-) -> bool:
-    """Не пришёл ли меняющий запрос с чужой страницы (ADR-0020, 5.7).
-
-    Защита от CSRF для локального сервиса: браузер обязан прислать `Origin`
-    на POST/PUT/DELETE, а `Sec-Fetch-Site` явно говорит `cross-site`.
-    Запросы без `Origin` (curl, скрипты, CLI) не блокируются: это локальные
-    процессы того же пользователя, и токен для них — отдельный рубеж.
-    """
-    origin = _header(headers, "Origin")
-    if origin is not None:
-        host = urlparse(origin).hostname
-        if host not in LOOPBACK_HOSTS and origin.rstrip("/") not in allow_origins:
-            return False
-    site = _header(headers, "Sec-Fetch-Site")
-    return site is None or site in {"same-origin", "same-site", "none"}
-
-
-def _v1_error(code: str, message: str, **context: Any) -> dict[str, Any]:
-    """Единая форма ошибки v1: код машинно-читаемый, контекст — поля."""
-    error: dict[str, Any] = {"code": code, "message": message}
-    error.update({key: value for key, value in context.items() if value is not None})
-    return {"error": error}
-
-
-def _int_param(params: dict[str, list[str]], name: str, default: int) -> int:
-    raw = params.get(name, [str(default)])[0]
-    try:
-        return int(raw)
-    except ValueError:
-        return default
-
-
-def _json(body: bytes | None) -> dict[str, Any]:
-    if not body:
-        raise ValueError("request body is required")
-    try:
-        payload = json.loads(body.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ValueError(f"invalid JSON: {error}") from error
-    if not isinstance(payload, dict):
-        raise ValueError("request body must be a JSON object")
-    return payload
-
-
-def _dump(value: Any) -> dict[str, Any]:
-    if isinstance(value, DomainError):
-        return {"code": value.code.value, "detail": value.detail, "axis": value.axis}
-    dumped: Any = json.loads(value.model_dump_json())
-    return dict(dumped)
-
-
-def _known(route: str, parts: list[str]) -> bool:
-    """Существует ли путь при другом методе."""
-    known_paths = {
-        "/health",
-        "/schema",
-        "/axes",
-        "/scalars",
-        "/query",
-        "/plugins",
-        "/artifacts",
-    }
-    if route in known_paths:
-        return True
-    return len(parts) == 2 and parts[0] in {"objects", "artifacts"}
 
 
 __all__ = ["HttpApi", "Response"]
-
-
-def _stream_chunks(stream: Any, chunk_size: int = 1 << 20) -> Iterable[bytes]:
-    """Куски файла с закрытием потока после выдачи."""
-    try:
-        while chunk := stream.read(chunk_size):
-            yield chunk
-    finally:
-        stream.close()
