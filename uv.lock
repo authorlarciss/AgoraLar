@@ -6,6 +6,7 @@ requires-python = ">=3.13, <3.15"
 name = "agoralar"
 source = { editable = "." }
 dependencies = [
+    { name = "agoralar-analyzer-hashing" },
     { name = "agoralar-analyzer-text" },
     { name = "agoralar-source-filesystem" },
     { name = "agoralar-source-http" },
@@ -43,6 +44,7 @@ extract-ffprobe = [
 
 [package.metadata]
 requires-dist = [
+    { name = "agoralar-analyzer-hashing", editable = "plugins/analyzer_hashing" },
     { name = "agoralar-analyzer-text", editable = "plugins/analyzer_text" },
     { name = "agoralar-extractor-ffprobe", marker = "extra == 'dev'", editable = "plugins/extractor_ffprobe" },
     { name = "agoralar-extractor-ffprobe", marker = "extra == 'extract-ffprobe'", editable = "plugins/extractor_ffprobe" },
@@ -68,6 +70,20 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
 ]
 provides-extras = ["desktop", "desktop-qt", "extract-ffprobe", "dev"]
+
+[[package]]
+name = "agoralar-analyzer-hashing"
+version = "0.1.0"
+source = { editable = "plugins/analyzer_hashing" }
+
+[package.metadata]
+requires-dist = [
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
+]
+provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-analyzer-text"

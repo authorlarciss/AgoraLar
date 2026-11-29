@@ -962,19 +962,39 @@ async def run(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "similar":
-        from nu.psi.contracts.beta import SimilarityUnavailableError, similar_entity
+        from nu.psi.contracts.beta import (
+            IAnalyzer,
+            SimilarityUnavailableError,
+            similar_entity,
+            similar_text,
+        )
 
         where = (
             Query(all=tuple(parse_filter(token) for token in args.filter)) if args.filter else None
         )
         try:
-            hits = await similar_entity(
-                product.core.storage,
-                EntityId(args.id),
-                k=args.k,
-                min_score=args.min_score,
-                where=where,
-            )
+            if args.text is not None:
+                name = args.embedder or "hashing"
+                analyzer = product.registry.create(name, product.plugins.get(name, {}))
+                if not isinstance(analyzer, IAnalyzer):
+                    raise CliError(f"плагин {name!r} не анализатор-эмбеддер")
+                hits = await similar_text(
+                    product.core.storage,
+                    name,
+                    analyzer,
+                    args.text,
+                    k=args.k,
+                    min_score=args.min_score,
+                    where=where,
+                )
+            else:
+                hits = await similar_entity(
+                    product.core.storage,
+                    EntityId(args.id),
+                    k=args.k,
+                    min_score=args.min_score,
+                    where=where,
+                )
         except SimilarityUnavailableError as error:
             raise CliError(str(error)) from error
         if args.json:
@@ -1152,8 +1172,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     visualize.set_defaults(command="visualize")
 
-    similar = subparsers.add_parser("similar", help="похожие объекты (эмбеддинги)")
-    similar.add_argument("--id", required=True, help="id объекта-источника")
+    similar = subparsers.add_parser("similar", help="похожие объекты или текст (эмбеддинги)")
+    source = similar.add_mutually_exclusive_group(required=True)
+    source.add_argument("--id", help="id объекта-источника")
+    source.add_argument("--text", help="текст запроса (вектор считает эмбеддер)")
+    similar.add_argument("--embedder", help="имя анализатора-эмбеддера (по умолчанию hashing)")
     similar.add_argument("--k", type=int, default=10, help="сколько соседей вернуть")
     similar.add_argument("--min-score", type=float, dest="min_score", help="минимальный косинус")
     similar.add_argument("--filter", action="append", default=[], help="axis:op=v1,v2")

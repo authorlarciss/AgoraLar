@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from axislar_core.contracts import (
+    EMBEDDING_MEDIA_TYPE,
     EMBEDDING_ROLE,
     EntityId,
     ISimilarityIndex,
@@ -18,6 +19,8 @@ from axislar_core.contracts import (
     decode_embedding,
     model_key,
 )
+
+from nu.beta.public.analyzers import IAnalyzer
 
 
 class SimilarityUnavailableError(RuntimeError):
@@ -61,4 +64,37 @@ async def similar_entity(
     return tuple(hit for hit in hits if hit.id != entity_id)[:k]
 
 
-__all__ = ["SimilarityUnavailableError", "similar_entity"]
+__all__ = ["SimilarityUnavailableError", "similar_entity", "similar_text"]
+
+
+async def similar_text(
+    storage: IStorageEngine,
+    analyzer_name: str,
+    analyzer: IAnalyzer,
+    text: str,
+    *,
+    k: int = 10,
+    min_score: float | None = None,
+    where: Query | None = None,
+) -> tuple[SimilarHit, ...]:
+    """Похожие на текст: вектор считает плагин-анализатор, не ядро и не CLI."""
+    if not isinstance(storage, ISimilarityIndex):
+        raise SimilarityUnavailableError(
+            "хранилище не умеет близость (нет Capability.SIMILARITY_SEARCH)"
+        )
+    if not analyzer.accepts("text/plain"):
+        raise SimilarityUnavailableError(
+            f"анализатор {analyzer_name!r} не принимает текст: {analyzer.describe()}"
+        )
+
+    role, data, media_type = analyzer.analyze(text.encode("utf-8"), "text/plain")
+    if role != EMBEDDING_ROLE or media_type != EMBEDDING_MEDIA_TYPE:
+        raise SimilarityUnavailableError(
+            f"анализатор {analyzer_name!r} не эмбеддер: роль {role!r}, тип {media_type!r}"
+        )
+    vector = decode_embedding(data)
+    if not any(vector):
+        raise SimilarityUnavailableError("в тексте нет слов: вектор пуст, сравнивать нечего")
+
+    model = f"{analyzer_name}@{analyzer.version}"
+    return await storage.similar_to(vector, model=model, k=k, min_score=min_score, where=where)

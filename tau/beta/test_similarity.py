@@ -20,7 +20,11 @@ from axislar_core.contracts import (
     model_key,
 )
 
-from nu.beta.public.similarity import SimilarityUnavailableError, similar_entity
+from nu.beta.public.similarity import (
+    SimilarityUnavailableError,
+    similar_entity,
+    similar_text,
+)
 
 PROVENANCE = Provenance(plugin="fake-embedder", version="1.0", at=datetime(2026, 1, 1, tzinfo=UTC))
 MODEL = model_key(PROVENANCE)
@@ -123,3 +127,57 @@ async def test_similar_entity_requires_model_provenance() -> None:
     assert await storage.upsert(entity) == []
     with pytest.raises(SimilarityUnavailableError, match="derived_by"):
         await similar_entity(storage, EntityId("no-provenance"))
+
+
+class FakeEmbedder:
+    """Анализатор-эмбеддер без внешних зависимостей: слова → измерения."""
+
+    version = "1"
+
+    def describe(self) -> str:
+        return "fake embedder"
+
+    def accepts(self, media_type: str) -> bool:
+        return media_type.startswith("text/")
+
+    def analyze(self, data: bytes, media_type: str) -> tuple[str, bytes, str]:
+        from axislar_core.contracts import EMBEDDING_MEDIA_TYPE, encode_embedding
+
+        words = set(data.decode("utf-8").casefold().split())
+        vector = tuple(1.0 if word in words else 0.0 for word in ("noir", "city", "bread"))
+        return EMBEDDING_ROLE, encode_embedding(vector), EMBEDDING_MEDIA_TYPE
+
+
+async def test_similar_text_uses_analyzer_model() -> None:
+    from axislar_core.contracts import encode_embedding, make_artifact
+
+    storage = store()
+    await add_axis(storage)
+    embedder = FakeEmbedder()
+    for entity_id, text in (("night", "noir city"), ("bakery", "bread")):
+        role, data, media_type = embedder.analyze(text.encode(), "text/plain")
+        assert role == EMBEDDING_ROLE
+        expected = tuple(1.0 if w in text else 0.0 for w in ("noir", "city", "bread"))
+        assert data == encode_embedding(expected)
+        artifact = make_artifact(data, media_type)
+        assert await storage.put_artifact(artifact) == []
+        reference = ArtifactRef(
+            content_hash=artifact.content_hash,
+            media_type=artifact.media_type,
+            size=artifact.size,
+            derived_by=Provenance(
+                plugin="fake", version=embedder.version, at=datetime(2026, 1, 1, tzinfo=UTC)
+            ),
+        )
+        assert (
+            await storage.upsert(
+                Entity(id=EntityId(entity_id), kind="note", artifacts={EMBEDDING_ROLE: reference})
+            )
+            == []
+        )
+
+    hits = await similar_text(storage, "fake", embedder, "noir city", min_score=0.5)
+    assert [hit.id for hit in hits] == [EntityId("night")]
+
+    with pytest.raises(SimilarityUnavailableError, match="нет слов"):
+        await similar_text(storage, "fake", embedder, "!!!")

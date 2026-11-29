@@ -53,6 +53,7 @@ from nu.beta.public import remember_project as remember_project
 from nu.beta.public import save_state as save_state
 from nu.beta.public import setup_state as setup_state
 from nu.beta.public import similar_entity as similar_entity
+from nu.beta.public import similar_text as similar_text
 from nu.beta.public import state_path_for as state_path_for
 from nu.beta.public import store_stats as store_stats
 from nu.beta.public import subgraph as subgraph
@@ -120,4 +121,5 @@ __all__ = [
     "sync_now",
     "SimilarityUnavailableError",
     "similar_entity",
+    "similar_text",
 ]
