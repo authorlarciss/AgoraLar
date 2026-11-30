@@ -86,6 +86,20 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    copy = subparsers.add_parser("copy", help="копия источника в данные проекта (ADR-0034)")
+    copy.add_argument("--source", required=True, help="корень источника")
+    copy.add_argument("--target", required=True, help="куда копировать")
+    copy.add_argument("--apply", action="store_true", help="выполнить копирование")
+    copy.add_argument("--move", action="store_true", help="аварийный move вместо copy")
+    copy.add_argument(
+        "--confirm-move",
+        dest="confirm_move",
+        action="store_true",
+        help="подтверждение необратимого удаления источника",
+    )
+    copy.add_argument("--force", action="store_true", help="копировать, даже если места мало")
+    copy.add_argument("--json", action="store_true", help="машинный план")
+
     tree = subparsers.add_parser("tree", help="отчёт о структуре дерева (ADR-0041)")
     tree_sub = tree.add_subparsers(dest="tree_command", required=True)
     tree_analyze = tree_sub.add_parser("analyze", help="структура дерева: зоны и выбросы")

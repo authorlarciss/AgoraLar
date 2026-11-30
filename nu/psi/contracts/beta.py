@@ -10,6 +10,9 @@ from nu.beta.public import AnalyzeStatus as AnalyzeStatus
 from nu.beta.public import AnalyzeWriteError as AnalyzeWriteError
 from nu.beta.public import AxisStats as AxisStats
 from nu.beta.public import BulkPatchResult as BulkPatchResult
+from nu.beta.public import CopyItem as CopyItem
+from nu.beta.public import CopyPlan as CopyPlan
+from nu.beta.public import CopyResult as CopyResult
 from nu.beta.public import ExtractResult as ExtractResult
 from nu.beta.public import FacetPatch as FacetPatch
 from nu.beta.public import GcPlan as GcPlan
@@ -44,6 +47,7 @@ from nu.beta.public import ZoneCandidate as ZoneCandidate
 from nu.beta.public import analyze_entity as analyze_entity
 from nu.beta.public import analyze_tree as analyze_tree
 from nu.beta.public import apply_artifact_gc as apply_artifact_gc
+from nu.beta.public import apply_copy as apply_copy
 from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import apply_setup as apply_setup
 from nu.beta.public import bulk_patch as bulk_patch
@@ -64,6 +68,7 @@ from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
 from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
+from nu.beta.public import plan_copy as plan_copy
 from nu.beta.public import plan_tree_export as plan_tree_export
 from nu.beta.public import preview_setup as preview_setup
 from nu.beta.public import profile_axes as profile_axes
@@ -184,4 +189,9 @@ __all__ = [
     "plan_tree_export",
     "render_tree",
     "ensure_writable",
+    "CopyItem",
+    "CopyPlan",
+    "CopyResult",
+    "apply_copy",
+    "plan_copy",
 ]

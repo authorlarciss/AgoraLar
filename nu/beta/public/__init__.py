@@ -10,6 +10,11 @@ from nu.beta.public.artifacts import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public.artifacts import objects_with_artifact as objects_with_artifact
 from nu.beta.public.artifacts import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public.artifacts import referenced_hashes as referenced_hashes
+from nu.beta.public.copy import CopyItem as CopyItem
+from nu.beta.public.copy import CopyPlan as CopyPlan
+from nu.beta.public.copy import CopyResult as CopyResult
+from nu.beta.public.copy import apply_copy as apply_copy
+from nu.beta.public.copy import plan_copy as plan_copy
 from nu.beta.public.extractors import ExtractResult as ExtractResult
 from nu.beta.public.extractors import IExtractor as IExtractor
 from nu.beta.public.extractors import extract_facts as extract_facts
@@ -201,4 +206,9 @@ __all__ = [
     "plan_tree_export",
     "render_tree",
     "ensure_writable",
+    "CopyItem",
+    "CopyPlan",
+    "CopyResult",
+    "apply_copy",
+    "plan_copy",
 ]

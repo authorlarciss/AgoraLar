@@ -15,6 +15,7 @@ from nu.gamma._internal.commands.artifacts import (
 )
 from nu.gamma._internal.commands.common import CliError, resolve_config
 from nu.gamma._internal.commands.config import render_plugins, use_store
+from nu.gamma._internal.commands.copy import run_copy
 from nu.gamma._internal.commands.export import run_export, run_visualize
 from nu.gamma._internal.commands.init import run_init
 from nu.gamma._internal.commands.links import run_links
@@ -95,6 +96,9 @@ async def run(args: argparse.Namespace) -> int:
     store = args.store or config.store
     options = {"path": str(args.data)} if args.data is not None else {}
     product = build_product(store, options, config=config)
+
+    if args.command == "copy":
+        return await run_copy(args, product)
 
     if args.command == "config-show":
         return await run_config_show(args, config)
