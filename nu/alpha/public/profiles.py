@@ -52,7 +52,8 @@ class ZoneProfile:
     зона выигрывает; файл без зоны разбирается по правилам профиля.
     """
 
-    match: str
+    #: Пути-шаблоны зоны. Несколько — одна зона для однородных ветвей.
+    matches: tuple[str, ...]
     depth: tuple[DepthLevel, ...] = ()
     exclude: tuple[str, ...] = ()
     kind: str | None = None

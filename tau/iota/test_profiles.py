@@ -119,7 +119,7 @@ def test_zones_are_parsed_and_version_one_is_accepted() -> None:
     }
     profile = parse_profile(table)
     zone = profile.zones[0]
-    assert zone.match == "Characters/*"
+    assert zone.matches == ("Characters/*",)
     assert zone.kind == "character-note"
     assert zone.strip_codes is False
     assert zone.extra is not None and zone.extra.axis == "character"

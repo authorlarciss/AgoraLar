@@ -47,6 +47,8 @@ class ZoneCandidate:
     levels: tuple[LevelStat, ...]
     outliers: tuple[str, ...] = ()
     different_from_siblings: bool = False
+    #: Ветка без внутренних уровней: объекты лежат прямо в ней (ADR-0043).
+    flat: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +85,7 @@ class StructureReport:
                     ],
                     "outliers": list(zone.outliers),
                     "different_from_siblings": zone.different_from_siblings,
+                    "flat": zone.flat,
                 }
                 for zone in self.zones
             ],
@@ -103,6 +106,8 @@ class StructureReport:
                 for level in zone.levels
             )
             mark = " ≠ соседи" if zone.different_from_siblings else ""
+            if zone.flat:
+                mark += " (без внутренних уровней)"
             lines.append(
                 f"  {zone.path or '.'}: {zone.objects} объектов, глубина {zone.depth}{mark}"
             )
@@ -158,6 +163,7 @@ def analyze_tree(
             levels=zone.levels,
             outliers=zone.outliers,
             different_from_siblings=zone.path in different,
+            flat=zone.flat,
         )
         for zone in minimal
     )
@@ -218,8 +224,7 @@ def _candidate(
     depths = Counter(len(item.parent.parts) - len(directory) for item in items)
     depth, dominant = depths.most_common(1)[0]
     share = dominant / len(items)
-    if share < fill_threshold or depth < 1:
-        # Глубина 0 — это просто файлы в одном каталоге, а не структура.
+    if share < fill_threshold:
         return None
     levels = []
     for index in range(depth):
@@ -247,13 +252,14 @@ def _candidate(
         depth_share=share,
         levels=tuple(levels),
         outliers=outliers,
+        flat=depth == 0,
     )
 
 
 def _minimal(candidates: list[ZoneCandidate]) -> list[ZoneCandidate]:
     """Оставить самые верхние кандидаты: вложенные уже покрыты родителем."""
 
-    root_zone = next((zone for zone in candidates if not zone.path), None)
+    root_zone = next((zone for zone in candidates if not zone.path and not zone.flat), None)
     if root_zone is not None:
         # Корень покрывает всё дерево: вложенные кандидаты ему не противоречат.
         return [root_zone]

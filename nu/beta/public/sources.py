@@ -87,7 +87,8 @@ class ProfiledSource(IEntitySource):
         scanned = 0
         async for entity in self.inner.scan():
             relative = self._relative(entity)
-            zone = profile_zone(self.profile, relative.parent) if relative is not None else None
+            match = profile_zone(self.profile, relative.parent) if relative is not None else None
+            zone, pattern = match if match is not None else (None, "")
             if relative is not None and profile_excludes(self.profile, zone, relative):
                 excluded += 1
                 continue
@@ -97,7 +98,7 @@ class ProfiledSource(IEntitySource):
             if kind != entity.kind:
                 update["kind"] = kind
             directories = relative.parent.parts if relative is not None else ()
-            inside = profile_zone_dirs(zone, directories) if zone is not None else directories
+            inside = profile_zone_dirs(pattern, directories) if zone is not None else directories
             facets, level_warnings = profile_axes(
                 self.profile,
                 inside if inside is not None else (),
@@ -105,7 +106,7 @@ class ProfiledSource(IEntitySource):
                 depth=profile_zone_depth(self.profile, zone),
             )
             warnings.extend(level_warnings)
-            extra = profile_extra(self.profile, zone, directories)
+            extra = profile_extra(self.profile, zone, directories, pattern=pattern)
             if extra is not None:
                 facets[extra[0]] = (extra[1],)
                 extras[extra[0]] += 1

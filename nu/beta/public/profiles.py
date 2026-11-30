@@ -50,39 +50,55 @@ def validate_profile(profile: SourceProfile) -> None:
             raise ProfileError(f"профиль {profile.name!r}: пустое имя оси в tags_axis/links_axis")
     seen_matches: set[str] = set()
     for zone in profile.zones:
-        if not zone.match.strip():
-            raise ProfileError(f"профиль {profile.name!r}: пустой match у зоны")
-        if zone.match in seen_matches:
-            raise ProfileError(f"профиль {profile.name!r}: зона {zone.match!r} объявлена дважды")
-        seen_matches.add(zone.match)
+        if not zone.matches:
+            raise ProfileError(f"профиль {profile.name!r}: у зоны нет match")
+        for pattern in zone.matches:
+            if not pattern.strip():
+                raise ProfileError(f"профиль {profile.name!r}: пустой match у зоны")
+            if pattern in seen_matches:
+                raise ProfileError(f"профиль {profile.name!r}: зона {pattern!r} объявлена дважды")
+            seen_matches.add(pattern)
         zone_axes = [level.axis for level in zone.depth]
         if len(set(zone_axes)) != len(zone_axes):
-            raise ProfileError(f"профиль {profile.name!r}: в зоне {zone.match!r} ось повторяется")
+            raise ProfileError(
+                f"профиль {profile.name!r}: в зоне {zone.matches[0]!r} ось повторяется"
+            )
         if zone.extra is not None:
             if not zone.extra.axis.strip():
                 raise ProfileError(
-                    f"профиль {profile.name!r}: пустая ось в extra зоны {zone.match!r}"
+                    f"профиль {profile.name!r}: пустая ось в extra зоны {zone.matches[0]!r}"
                 )
             if zone.extra.axis in zone_axes:
                 raise ProfileError(
                     f"профиль {profile.name!r}: ось {zone.extra.axis!r} в extra совпадает с уровнем зоны"
                 )
         if zone.kind is not None and not zone.kind.strip():
-            raise ProfileError(f"профиль {profile.name!r}: пустой kind у зоны {zone.match!r}")
+            raise ProfileError(f"профиль {profile.name!r}: пустой kind у зоны {zone.matches[0]!r}")
         for pattern in zone.exclude:
             if not pattern.strip():
                 raise ProfileError(f"профиль {profile.name!r}: пустой шаблон exclude в зоне")
 
 
-def select_zone(profile: SourceProfile, directory: PurePosixPath) -> ZoneProfile | None:
-    """Зона, которой принадлежит каталог объекта: первая подошедшая."""
+def select_zone(profile: SourceProfile, directory: PurePosixPath) -> tuple[ZoneProfile, str] | None:
+    """Зона и подошедший шаблон: выигрывает самая специфичная.
+
+    Зона — поддерево: правило действует и глубже шаблона. Специфичность —
+    длина фиксированного префикса шаблона; при равенстве остаётся первая
+    объявленная, чтобы результат не зависел от порядка файлов.
+    """
     label = directory.as_posix() if directory.as_posix() != "." else ""
     path = PurePosixPath(label)
-    for zone in profile.zones:
-        # Зона — поддерево: её правило действует и глубже самого шаблона.
-        if path.full_match(zone.match) or path.full_match(f"{zone.match}/**"):
-            return zone
-    return None
+    best: tuple[int, int, ZoneProfile, str] | None = None
+    for order, zone in enumerate(profile.zones):
+        for pattern in zone.matches:
+            if not (path.full_match(pattern) or path.full_match(f"{pattern}/**")):
+                continue
+            fixed = len(zone_pattern_prefix(pattern))
+            if best is None or fixed > best[0]:
+                best = (fixed, order, zone, pattern)
+    if best is None:
+        return None
+    return best[2], best[3]
 
 
 def zone_depth(profile: SourceProfile, zone: ZoneProfile | None) -> tuple[DepthLevel, ...]:
@@ -112,26 +128,30 @@ def zone_excludes(
 _GLOB_CHARS = frozenset("*?[")
 
 
-def zone_prefix(zone: ZoneProfile) -> tuple[str, ...]:
-    """Фиксированный префикс пути зоны: уровни считаются от него."""
+def zone_pattern_prefix(pattern: str) -> tuple[str, ...]:
+    """Фиксированный префикс шаблона: уровни считаются от него."""
     parts: list[str] = []
-    for part in PurePosixPath(zone.match).parts:
+    for part in PurePosixPath(pattern).parts:
         if _GLOB_CHARS & set(part):
             break
         parts.append(part)
     return tuple(parts)
 
 
-def zone_directories(zone: ZoneProfile, directories: Sequence[str]) -> tuple[str, ...] | None:
+def zone_directories(pattern: str, directories: Sequence[str]) -> tuple[str, ...] | None:
     """Каталоги объекта относительно начала зоны (None — объект вне зоны)."""
-    prefix = zone_prefix(zone)
+    prefix = zone_pattern_prefix(pattern)
     if tuple(directories[: len(prefix)]) != prefix:
         return None
     return tuple(directories[len(prefix) :])
 
 
 def extra_facet(
-    profile: SourceProfile, zone: ZoneProfile | None, directories: Sequence[str]
+    profile: SourceProfile,
+    zone: ZoneProfile | None,
+    directories: Sequence[str],
+    *,
+    pattern: str = "",
 ) -> tuple[str, str] | None:
     """Ось из редкого более глубокого уровня: только у тех объектов, где он есть.
 
@@ -139,7 +159,7 @@ def extra_facet(
     """
     if zone is None or zone.extra is None:
         return None
-    inside = zone_directories(zone, directories)
+    inside = zone_directories(pattern or zone.matches[0], directories)
     if inside is None:
         return None
     depth = len(zone_depth(profile, zone))

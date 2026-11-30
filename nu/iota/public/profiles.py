@@ -182,9 +182,7 @@ def _zones(raw: object, *, origin: str) -> tuple[ZoneProfile, ...]:
         unknown = sorted(set(item) - {"match", "depth", "exclude", "kind", "strip_codes", "extra"})
         if unknown:
             raise ProfileError(f"{origin}: {where}: неизвестные поля: {', '.join(unknown)}")
-        match = item.get("match")
-        if not isinstance(match, str) or not match.strip():
-            raise ProfileError(f"{origin}: {where}.match должен быть непустой строкой")
+        matches = _matches(item.get("match"), origin=origin, where=where)
         kind = item.get("kind")
         if kind is not None:
             kind = _require_name(kind, origin, f"{where}.kind")
@@ -193,7 +191,7 @@ def _zones(raw: object, *, origin: str) -> tuple[ZoneProfile, ...]:
             raise ProfileError(f"{origin}: {where}.strip_codes должен быть true или false")
         zones.append(
             ZoneProfile(
-                match=match,
+                matches=matches,
                 depth=_depth_levels(item, origin=origin),
                 exclude=_string_list(item, "exclude", origin=origin),
                 kind=kind,
@@ -202,6 +200,19 @@ def _zones(raw: object, *, origin: str) -> tuple[ZoneProfile, ...]:
             )
         )
     return tuple(zones)
+
+
+def _matches(raw: object, *, origin: str, where: str) -> tuple[str, ...]:
+    if isinstance(raw, str):
+        if not raw.strip():
+            raise ProfileError(f"{origin}: {where}.match должен быть непустой строкой")
+        return (raw,)
+    if isinstance(raw, (list, tuple)):
+        values = tuple(item for item in raw if isinstance(item, str) and item.strip())
+        if len(values) != len(raw) or not values:
+            raise ProfileError(f"{origin}: {where}.match должен быть строкой или массивом строк")
+        return values
+    raise ProfileError(f"{origin}: {where}.match должен быть строкой или массивом строк")
 
 
 def _extra(raw: object, *, origin: str, where: str = "extra") -> ExtraLevel | None:
@@ -224,7 +235,12 @@ def _depth_block(table: str, level: DepthLevel) -> list[str]:
 
 
 def _zone_block(table: str, zone: ZoneProfile) -> list[str]:
-    block = ["", f"[[{table}.zone]]", f"match = {_quote(zone.match)}"]
+    match = (
+        _quote(zone.matches[0])
+        if len(zone.matches) == 1
+        else "[" + ", ".join(_quote(item) for item in zone.matches) + "]"
+    )
+    block = ["", f"[[{table}.zone]]", f"match = {match}"]
     if zone.kind is not None:
         block.append(f"kind = {_quote(zone.kind)}")
     if zone.strip_codes is not None:

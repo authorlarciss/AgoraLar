@@ -85,3 +85,18 @@ def test_as_dict_is_sorted_and_serializable() -> None:
     assert isinstance(zone, dict) and zone["path"] == "Notes/Characters"
     levels = zone["levels"]
     assert isinstance(levels, list) and levels[0]["distinct"] == 2
+
+
+def test_flat_branch_is_a_candidate() -> None:
+    tree = [
+        "Owner/Video/Treat/Anime/VTA Berserk/clip.mp4",
+        "Owner/Video/Treat/Film/VTF Noir/clip2.mp4",
+        "Owner/Unsorted/pic1.png",
+        "Owner/Unsorted/vid1.mp4",
+    ]
+    report = analyze_tree(tree)
+    by_path = {zone.path: zone for zone in report.zones}
+    assert by_path["Owner/Unsorted"].flat is True, "ветка без внутренних уровней — тоже зона"
+    assert by_path["Owner/Unsorted"].depth == 0
+    assert by_path["Owner/Video"].flat is False
+    assert any("соседи различаются" in conflict for conflict in report.conflicts)

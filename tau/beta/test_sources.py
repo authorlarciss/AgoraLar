@@ -109,7 +109,7 @@ ZONED = SourceProfile(
     depth=(DepthLevel(axis="folder"),),
     zones=(
         ZoneProfile(
-            match="Characters/*",
+            matches=("Characters/*",),
             depth=(DepthLevel(axis="team"),),
             exclude=("Characters/*/drafts/**",),
             kind="character-note",
@@ -159,4 +159,40 @@ async def test_extra_axis_only_for_objects_that_have_it() -> None:
     assert isinstance(character, CategoricalValue) and character.value == "chars"
     assert "character" not in by_key["Characters/team-a/plain.md"].facets, (
         "редкий уровень не материализуется"
+    )
+
+
+async def test_one_zone_covers_several_branches() -> None:
+    profile = SourceProfile(
+        name="two-branches",
+        source="markdown",
+        default_kind="note",
+        zones=(
+            ZoneProfile(
+                matches=("Characters/*", "Worlds/*"),
+                depth=(DepthLevel(axis="group"),),
+                kind="entity-note",
+            ),
+        ),
+    )
+    source = ProfiledSource(FakeSource(["Characters/team-a/x.md", "Worlds/planet-1/y.md"]), profile)
+    entities = await collect(source)
+    for entity in entities:
+        assert entity.kind == "entity-note"
+        assert isinstance(entity.facets["group"][0], CategoricalValue)
+
+
+async def test_most_specific_zone_wins() -> None:
+    profile = SourceProfile(
+        name="nested-zones",
+        source="markdown",
+        zones=(
+            ZoneProfile(matches=("Characters/*",), depth=(DepthLevel(axis="team"),)),
+            ZoneProfile(matches=("Characters/team-a",), depth=(DepthLevel(axis="character"),)),
+        ),
+    )
+    source = ProfiledSource(FakeSource(["Characters/team-a/chars/hero.md"]), profile)
+    entities = await collect(source)
+    assert isinstance(entities[0].facets["character"][0], CategoricalValue), (
+        "выигрывает зона с более длинным фиксированным префиксом"
     )
