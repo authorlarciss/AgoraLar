@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from pathlib import PurePosixPath
 
 from nu.psi.contracts.alpha import DepthLevel, SourceProfile, ZoneProfile
@@ -77,6 +78,20 @@ def validate_profile(profile: SourceProfile) -> None:
         for pattern in zone.exclude:
             if not pattern.strip():
                 raise ProfileError(f"профиль {profile.name!r}: пустой шаблон exclude в зоне")
+
+
+def with_zone(profile: SourceProfile, zone: ZoneProfile) -> SourceProfile:
+    """Профиль с добавленной зоной; повтор шаблона — ошибка, а не тихая замена."""
+    taken = {pattern for item in profile.zones for pattern in item.matches}
+    clash = [pattern for pattern in zone.matches if pattern in taken]
+    if clash:
+        raise ProfileError(
+            f"профиль {profile.name!r}: шаблон {clash[0]!r} уже размечен — "
+            "измени его через конфиг, если нужно иначе"
+        )
+    updated = replace(profile, zones=(*profile.zones, zone))
+    validate_profile(updated)
+    return updated
 
 
 def select_zone(profile: SourceProfile, directory: PurePosixPath) -> tuple[ZoneProfile, str] | None:

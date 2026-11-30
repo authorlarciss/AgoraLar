@@ -95,6 +95,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tree_analyze.add_argument("--json", action="store_true", help="машинный вывод")
 
+    tree_apply = tree_sub.add_parser("apply", help="назначить оси поддереву (зона)")
+    tree_apply.add_argument("--match", required=True, help="шаблон пути ветви")
+    tree_apply.add_argument("--depth", default="", help="имена осей через запятую")
+    tree_apply.add_argument("--kind", default=None, help="вид объектов в этой ветви")
+    tree_apply.add_argument(
+        "--keep-codes", action="store_true", help="не снимать код из названия в этой ветви"
+    )
+    tree_apply.add_argument("--dry-run", action="store_true", help="показать и не писать")
+    tree_apply.add_argument("--config", default=None, help="конфиг проекта")
+
     links = subparsers.add_parser("links", help="кто ссылается на объект")
     links.add_argument("--id", required=True, help="id объекта")
     links.add_argument("--axis", action="append", default=[], help="ограничить осью")

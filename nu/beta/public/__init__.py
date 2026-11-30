@@ -44,6 +44,7 @@ from nu.beta.public.profiles import is_excluded as profile_excludes
 from nu.beta.public.profiles import kind_for as profile_kind_for
 from nu.beta.public.profiles import uncovered_suffixes as profile_uncovered_suffixes
 from nu.beta.public.profiles import validate_profile as validate_profile
+from nu.beta.public.profiles import with_zone as with_zone
 from nu.beta.public.project import CONFIG_NAME as PROJECT_CONFIG_NAME
 from nu.beta.public.project import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public.project import Project as Project
@@ -187,4 +188,5 @@ __all__ = [
     "StructureReport",
     "ZoneCandidate",
     "analyze_tree",
+    "with_zone",
 ]

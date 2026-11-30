@@ -83,6 +83,7 @@ from nu.beta.public import subgraph as subgraph
 from nu.beta.public import sync_now as sync_now
 from nu.beta.public import undo_last as undo_last
 from nu.beta.public import validate_profile as validate_profile
+from nu.beta.public import with_zone as with_zone
 from nu.beta.public import write_marker as write_marker
 
 __all__ = [
@@ -170,4 +171,5 @@ __all__ = [
     "LevelStat",
     "StructureReport",
     "ZoneCandidate",
+    "with_zone",
 ]

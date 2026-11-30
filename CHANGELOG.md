@@ -7,6 +7,16 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.64.0] - 2026-12-05
+
+### Added
+
+- **A3: пакетная разметка подграфа (ADR-0043).** `agoralar tree apply --match
+  "Owner/Video" --depth treat,section,title [--kind video] [--keep-codes]
+  [--dry-run]` пишет зону в `[source_profile]`: ветвь размечается одним
+  действием, а не по объекту. Повтор шаблона — ошибка, а не тихая замена.
+- `with_zone` в профиле: добавление зоны с полной валидацией результата.
+
 ## [0.63.0] - 2026-12-05
 
 ### Added
