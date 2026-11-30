@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -104,3 +105,70 @@ def test_apply_without_profile_is_an_error(
     (tmp_path / "agoralar.toml").write_text('store = "sqlite"', encoding="utf-8")
     assert apply(tmp_path, "--match", "Owner") == 2
     assert "нет [source_profile]" in capsys.readouterr().err
+
+
+def export_run(tmp_path: Path, *argv: str) -> int:
+    from nu.gamma._internal.commands.parser import build_parser
+    from nu.gamma._internal.commands.tree import run_tree_export
+
+    args = build_parser().parse_args(
+        ["tree", "export", "--config", str(tmp_path / "agoralar.toml"), *argv]
+    )
+    return asyncio.run(run_tree_export(args))
+
+
+def run_in(cwd: Path, *argv: str) -> int:
+    import os
+
+    previous = Path.cwd()
+    os.chdir(cwd)
+    try:
+        return main(list(argv))
+    finally:
+        os.chdir(previous)
+
+
+def store_with_object(tmp_path: Path) -> None:
+    make_config(tmp_path)
+    assert run_in(tmp_path, "schema", "add-axis", "--name", "zone", "--kind", "categorical") == 0
+    assert run_in(tmp_path, "schema", "add-scalar", "--name", "name") == 0
+    assert (
+        run_in(tmp_path, "put", "--id", "s1", "--kind", "skill", "--scalar", "name=Fireball") == 0
+    )
+
+
+def test_export_writes_tree(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    store_with_object(tmp_path)
+    out = tmp_path / "tree"
+    assert export_run(tmp_path, "--root", str(out), "--depth", "zone,name") == 0
+    assert "записано файлов" in capsys.readouterr().out
+    written = list(out.rglob("*.json"))
+    assert len(written) == 1
+    assert "Fireball" in written[0].read_text(encoding="utf-8")
+
+
+def test_export_json_plan(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    store_with_object(tmp_path)
+    assert (
+        export_run(
+            tmp_path, "--root", str(tmp_path / "tree2"), "--depth", "zone", "--json", "--dry-run"
+        )
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert '"files": 1' in out
+    assert "dry run" in out
+
+
+def test_export_dry_run_writes_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    store_with_object(tmp_path)
+    out = tmp_path / "tree"
+    assert export_run(tmp_path, "--root", str(out), "--depth", "zone", "--dry-run") == 0
+    assert "dry run" in capsys.readouterr().out
+    assert not out.exists()
+
+
+def test_export_requires_depth(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    make_config(tmp_path)
+    assert export_run(tmp_path, "--root", str(tmp_path / "tree")) == 2
+    assert "нужен --depth" in capsys.readouterr().err

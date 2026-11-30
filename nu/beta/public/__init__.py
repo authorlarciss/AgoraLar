@@ -93,6 +93,11 @@ from nu.beta.public.sync_state import now as sync_now
 from nu.beta.public.sync_state import record as record_sync
 from nu.beta.public.sync_state import save_state as save_state
 from nu.beta.public.sync_state import state_path_for as state_path_for
+from nu.beta.public.tree_export import Ambiguity as Ambiguity
+from nu.beta.public.tree_export import TreeEntry as TreeEntry
+from nu.beta.public.tree_export import TreePlan as TreePlan
+from nu.beta.public.tree_export import plan_tree_export as plan_tree_export
+from nu.beta.public.tree_export import render_tree as render_tree
 
 __all__ = [
     "AnalyzeResult",
@@ -189,4 +194,9 @@ __all__ = [
     "ZoneCandidate",
     "analyze_tree",
     "with_zone",
+    "Ambiguity",
+    "TreeEntry",
+    "TreePlan",
+    "plan_tree_export",
+    "render_tree",
 ]

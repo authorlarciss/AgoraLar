@@ -105,6 +105,19 @@ def build_parser() -> argparse.ArgumentParser:
     tree_apply.add_argument("--dry-run", action="store_true", help="показать и не писать")
     tree_apply.add_argument("--config", default=None, help="конфиг проекта")
 
+    tree_export = tree_sub.add_parser("export", help="проекция модели в линейное дерево")
+    tree_export.add_argument("--root", required=True, help="куда писать дерево")
+    tree_export.add_argument("--depth", default="", help="оси проекции через запятую")
+    tree_export.add_argument(
+        "--multi",
+        choices=("first", "all", "error"),
+        default="first",
+        help="что делать с мультизначными осями",
+    )
+    tree_export.add_argument("--dry-run", action="store_true", help="показать и не писать")
+    tree_export.add_argument("--json", action="store_true", help="машинный план")
+    tree_export.add_argument("--config", default=None, help="конфиг проекта")
+
     links = subparsers.add_parser("links", help="кто ссылается на объект")
     links.add_argument("--id", required=True, help="id объекта")
     links.add_argument("--axis", action="append", default=[], help="ограничить осью")

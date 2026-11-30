@@ -4,6 +4,7 @@ from nu.beta.public import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public import JOURNAL_LIMIT as JOURNAL_LIMIT
 from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public import STATE_VERSION as STATE_VERSION
+from nu.beta.public import Ambiguity as Ambiguity
 from nu.beta.public import AnalyzeResult as AnalyzeResult
 from nu.beta.public import AnalyzeStatus as AnalyzeStatus
 from nu.beta.public import AnalyzeWriteError as AnalyzeWriteError
@@ -36,6 +37,8 @@ from nu.beta.public import StructureReport as StructureReport
 from nu.beta.public import Subgraph as Subgraph
 from nu.beta.public import SyncState as SyncState
 from nu.beta.public import SyncStateError as SyncStateError
+from nu.beta.public import TreeEntry as TreeEntry
+from nu.beta.public import TreePlan as TreePlan
 from nu.beta.public import UnknownPluginError as UnknownPluginError
 from nu.beta.public import ZoneCandidate as ZoneCandidate
 from nu.beta.public import analyze_entity as analyze_entity
@@ -60,6 +63,7 @@ from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
 from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
+from nu.beta.public import plan_tree_export as plan_tree_export
 from nu.beta.public import preview_setup as preview_setup
 from nu.beta.public import profile_axes as profile_axes
 from nu.beta.public import profile_axis_names as profile_axis_names
@@ -73,6 +77,7 @@ from nu.beta.public import record_sync as record_sync
 from nu.beta.public import referenced_hashes as referenced_hashes
 from nu.beta.public import registry_path as registry_path
 from nu.beta.public import remember_project as remember_project
+from nu.beta.public import render_tree as render_tree
 from nu.beta.public import save_state as save_state
 from nu.beta.public import setup_state as setup_state
 from nu.beta.public import similar_entity as similar_entity
@@ -172,4 +177,9 @@ __all__ = [
     "StructureReport",
     "ZoneCandidate",
     "with_zone",
+    "Ambiguity",
+    "TreeEntry",
+    "TreePlan",
+    "plan_tree_export",
+    "render_tree",
 ]
