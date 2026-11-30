@@ -102,7 +102,7 @@ def create_image_analyzer(options: Mapping[str, Any]) -> ImagePreviewAnalyzer:
 
 def plugin() -> dict[str, Any]:
     """Манифест плагина обычными данными (ADR-0011)."""
-    return {"requires_contract": ">=7,<8", "factory": create_image_analyzer}
+    return {"requires_contract": ">=8,<9", "factory": create_image_analyzer}
 
 
 __all__ = [

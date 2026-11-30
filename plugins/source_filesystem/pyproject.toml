@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agoralar-source-filesystem"
-version = "0.3.12"
+version = "0.4.0"
 description = "Файловое дерево как источник объектов для AxisLar (плагин AgoraLar)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.15"
 # Ядро нужно на импорте контрактов; диапазон следует релизам ядра (контракт 6).
-dependencies = ["axislar-core>=0.16,<1", "axislar-contract>=7,<8"]
+dependencies = ["axislar-core>=0.18,<1", "axislar-contract>=8,<9"]
 
 [project.entry-points."agoralar.source"]
 filesystem = "agora_source_filesystem:plugin"

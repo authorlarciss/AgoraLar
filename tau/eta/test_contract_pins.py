@@ -30,16 +30,16 @@ def test_rewrite_replaces_only_contract_dependency() -> None:
         '    "agoralar-store-json>=0.5,<0.6",\n'
         "]\n"
     )
-    updated = rewrite(text, ">=7,<8")
-    assert '"axislar-contract>=7,<8"' in updated
+    updated = rewrite(text, ">=8,<9")
+    assert '"axislar-contract>=8,<9"' in updated
     assert "axislar-contract>=6" not in updated
     assert '"packaging>=24.0"' in updated
     assert '"agoralar-store-json>=0.5,<0.6"' in updated
 
 
 def test_rewrite_is_idempotent() -> None:
-    text = '"axislar-contract>=7,<8"'
-    assert rewrite(rewrite(text, ">=7,<8"), ">=7,<8") == text
+    text = '"axislar-contract>=8,<9"'
+    assert rewrite(rewrite(text, ">=8,<9"), ">=8,<9") == text
 
 
 def test_targets_cover_product_and_plugins() -> None:
@@ -50,7 +50,7 @@ def test_targets_cover_product_and_plugins() -> None:
 
 def test_check_accepts_current_state() -> None:
     """Самопроверка: в репозитории диапазон уже согласован."""
-    assert contract_pins.main(["--contract", "7.0.0", "--check"]) == 0
+    assert contract_pins.main(["--contract", "8.0.0", "--check"]) == 0
 
 
 def test_bad_version_returns_error(capsys: pytest.CaptureFixture[str]) -> None:
@@ -69,12 +69,12 @@ def test_main_rewrites_projects_and_check_detects_drift(
     plugin.write_text('dependencies = ["axislar-contract>=6,<7"]\n', encoding="utf-8")
     monkeypatch.setattr(contract_pins, "ROOT", tmp_path)
 
-    assert contract_pins.main(["--contract", "7.0.0", "--no-lock"]) == 0
-    assert "axislar-contract>=7,<8" in product.read_text(encoding="utf-8")
-    assert "axislar-contract>=7,<8" in plugin.read_text(encoding="utf-8")
+    assert contract_pins.main(["--contract", "8.0.0", "--no-lock"]) == 0
+    assert "axislar-contract>=8,<9" in product.read_text(encoding="utf-8")
+    assert "axislar-contract>=8,<9" in plugin.read_text(encoding="utf-8")
 
-    assert contract_pins.main(["--contract", "8.0.0", "--check"]) == 1
-    assert contract_pins.main(["--contract", "7.0.0", "--check"]) == 0
+    assert contract_pins.main(["--contract", "9.0.0", "--check"]) == 1
+    assert contract_pins.main(["--contract", "8.0.0", "--check"]) == 0
 
 
 def test_main_without_targets_reports_error(

@@ -41,7 +41,7 @@ from axislar_core.contracts import (
 )
 
 #: Контракт ядра, с которым совместим плагин.
-REQUIRES_CONTRACT = ">=7,<8"
+REQUIRES_CONTRACT = ">=8,<9"
 
 #: Вид объекта, если он не задан в настройках.
 DEFAULT_KIND = "record"

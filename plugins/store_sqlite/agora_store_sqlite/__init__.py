@@ -40,6 +40,7 @@ from axislar_core.contracts import (
     AxisDefinition,
     AxisKind,
     Capability,
+    DateValue,
     DomainError,
     Entity,
     EntityId,
@@ -76,7 +77,7 @@ STORE_VERSION = 3
 STREAM_CHUNK = 1 << 20
 
 #: Контракт ядра, с которым совместим плагин.
-REQUIRES_CONTRACT = ">=7,<8"
+REQUIRES_CONTRACT = ">=8,<9"
 
 #: Путь по умолчанию, если конфиг его не задал.
 DEFAULT_PATH = Path(".agoralar") / "vault.sqlite3"
@@ -891,7 +892,8 @@ def _facet_rows(entity: Entity) -> list[tuple[str, str, float | None, str]]:
         for value in values:
             if isinstance(value, ReferenceValue):
                 continue
-            if isinstance(value, MeasurableValue):
+            if isinstance(value, (MeasurableValue, DateValue)):
+                # Дата хранится секундами — сравнивается как число (ADR-0044).
                 rows.append((axis, repr(value.value), value.value, str(entity.id)))
             else:
                 rows.append((axis, str(value.value), None, str(entity.id)))
@@ -937,6 +939,15 @@ def _condition(schema: StorageSchema, condition: Filter) -> tuple[str, list[Any]
         )
 
     values = [str(value) for value in condition.values]
+    if condition.op is Operator.CONTAINS and axis.kind is AxisKind.TEXT:
+        # Текст: вхождение подстроки, а не равенство (ADR-0044).
+        return (
+            (
+                "EXISTS (SELECT 1 FROM facet_index i "
+                "WHERE i.entity_id = e.id AND i.axis = ? AND instr(i.value, ?) > 0)"
+            ),
+            [condition.axis, values[0]],
+        )
     if condition.op is Operator.CONTAINS:
         return (
             (

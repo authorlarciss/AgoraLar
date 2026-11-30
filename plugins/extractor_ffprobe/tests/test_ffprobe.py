@@ -86,4 +86,4 @@ def test_factory_reads_options() -> None:
     assert extractor.executable == "/opt/ffprobe"
     assert extractor.timeout == 5
     assert create({}).executable == "ffprobe"
-    assert plugin()["requires_contract"] == ">=7,<8"
+    assert plugin()["requires_contract"] == ">=8,<9"

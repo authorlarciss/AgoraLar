@@ -90,7 +90,7 @@ def create_hashing_embedder(options: Mapping[str, Any]) -> HashingEmbedder:
 
 def plugin() -> dict[str, Any]:
     """Манифест плагина обычными данными (ADR-0011)."""
-    return {"requires_contract": ">=7,<8", "factory": create_hashing_embedder}
+    return {"requires_contract": ">=8,<9", "factory": create_hashing_embedder}
 
 
 __all__ = [

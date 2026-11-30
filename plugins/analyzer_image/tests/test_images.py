@@ -25,7 +25,7 @@ def png(width: int, height: int) -> bytes:
 
 def test_manifest_is_plain_data() -> None:
     manifest = plugin()
-    assert manifest["requires_contract"] == ">=7,<8"
+    assert manifest["requires_contract"] == ">=8,<9"
     assert callable(manifest["factory"])
 
 

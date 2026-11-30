@@ -60,8 +60,8 @@ requires-dist = [
     { name = "agoralar-store-json", editable = "plugins/store_json" },
     { name = "agoralar-store-sqlite", editable = "plugins/store_sqlite" },
     { name = "agoralar-ui", marker = "extra == 'ui'", specifier = ">=0.2,<1" },
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "import-linter", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "packaging", specifier = ">=24.0" },
@@ -79,7 +79,7 @@ provides-extras = ["desktop", "desktop-qt", "extract-ffprobe", "ui", "dev"]
 
 [[package]]
 name = "agoralar-analyzer-hashing"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "plugins/analyzer_hashing" }
 
 [package.metadata]
@@ -93,7 +93,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-analyzer-image"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "plugins/analyzer_image" }
 dependencies = [
     { name = "pillow" },
@@ -111,7 +111,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-analyzer-text"
-version = "0.1.6"
+version = "0.2.0"
 source = { editable = "plugins/analyzer_text" }
 
 [package.metadata]
@@ -125,7 +125,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-extractor-ffprobe"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "plugins/extractor_ffprobe" }
 dependencies = [
     { name = "axislar-contract" },
@@ -134,8 +134,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
@@ -144,7 +144,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-source-filesystem"
-version = "0.3.8"
+version = "0.4.0"
 source = { editable = "plugins/source_filesystem" }
 dependencies = [
     { name = "axislar-contract" },
@@ -153,8 +153,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
@@ -164,7 +164,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-source-http"
-version = "0.2.8"
+version = "0.3.0"
 source = { editable = "plugins/source_http" }
 dependencies = [
     { name = "axislar-contract" },
@@ -173,8 +173,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
@@ -184,7 +184,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-source-markdown"
-version = "0.1.4"
+version = "0.2.0"
 source = { editable = "plugins/source_markdown" }
 dependencies = [
     { name = "axislar-contract" },
@@ -193,8 +193,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
@@ -204,7 +204,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-source-sql"
-version = "0.2.8"
+version = "0.3.0"
 source = { editable = "plugins/source_sql" }
 dependencies = [
     { name = "axislar-contract" },
@@ -213,8 +213,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
@@ -224,7 +224,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-store-json"
-version = "0.5.9"
+version = "0.6.0"
 source = { editable = "plugins/store_json" }
 dependencies = [
     { name = "axislar-contract" },
@@ -233,8 +233,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
@@ -244,7 +244,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-store-sqlite"
-version = "0.4.9"
+version = "0.5.0"
 source = { editable = "plugins/store_sqlite" }
 dependencies = [
     { name = "axislar-contract" },
@@ -253,8 +253,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "axislar-contract", specifier = ">=7,<8" },
-    { name = "axislar-core", specifier = ">=0.16,<1" },
+    { name = "axislar-contract", specifier = ">=8,<9" },
+    { name = "axislar-core", specifier = ">=0.18,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
@@ -345,24 +345,24 @@ wheels = [
 
 [[package]]
 name = "axislar-contract"
-version = "7.2.0"
+version = "8.0.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/af/14/f84142703208c7bb9f59964f72d69372dc4386784aa14c2fd1f384f20e14/axislar_contract-7.2.0.tar.gz", hash = "sha256:b3ed565492cd66bb080c83ddae1b915fe15daa26f41f605e8030b8efc65ad4f8", size = 2891, upload-time = "2026-11-29T07:19:09.032Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/da/8624c18cc289556bd4929a29ca22da8a1ce729f7dd4300024f2f15c1135c/axislar_contract-8.0.0.tar.gz", hash = "sha256:0bc5e29e70ee0a0e4695b24217a4e7002653956d4b93a0328cc4215e31537bf9", size = 2891, upload-time = "2026-11-30T13:55:29.995Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7c/b8/42357351325c9cd4aeb683679f4315c256246afc2c7bbd9a53ce150956ec/axislar_contract-7.2.0-py3-none-any.whl", hash = "sha256:189b2aa79f65cea8e3688a2932c2c71c50ca46c68676fcf6b157b4fbd65dfa60", size = 3452, upload-time = "2026-11-29T07:19:06.903Z" },
+    { url = "https://files.pythonhosted.org/packages/91/b9/2a71e37f46b9e0799d82cc0291f6ca896adedd73790bdf22d11c69e72c5d/axislar_contract-8.0.0-py3-none-any.whl", hash = "sha256:2c0d7260b6a0bcec09da81ac990a16c3fdd8e365918ce5c4773125251dbae353", size = 3451, upload-time = "2026-11-30T13:55:28.777Z" },
 ]
 
 [[package]]
 name = "axislar-core"
-version = "0.17.0"
+version = "0.18.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "axislar-contract" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/19/c8/103faf34236a181218f963f95634473f7e8f1d326e667aac76af3787e03c/axislar_core-0.17.0.tar.gz", hash = "sha256:5fd1b03b47f54e407bbe373ec0d43012b8ad4cab76bbf4f45f79218a809be1e5", size = 62647, upload-time = "2026-11-29T07:19:13.076Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/61/45/28379ac46cbf66c069818f9bc22899f583fb632ab74578833bf3a7d2bb5a/axislar_core-0.18.2.tar.gz", hash = "sha256:5e048e8eee2e3e8d56632f515d7ae723f0b866878364554e2dd2cfdd49088b8e", size = 63511, upload-time = "2026-11-30T16:23:39.134Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/77/b7/3816e9107fb6de9e561edc03ac6ea02375c449ba72a194ba34bdbd1ec48d/axislar_core-0.17.0-py3-none-any.whl", hash = "sha256:467091ec3aa11441990f66aafd5b168d61a28b532f70e0b588dde15adbe53094", size = 80437, upload-time = "2026-11-29T07:19:10.836Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/0e/01110c8bfdb966758b37d8b9d5cb1a2fefd4505f649829c280926a8f33be/axislar_core-0.18.2-py3-none-any.whl", hash = "sha256:8991e92ab20b70143ad64756152d97df13056b8d5cab75b64c1949be4dd0559b", size = 81354, upload-time = "2026-11-30T16:22:51.771Z" },
 ]
 
 [[package]]

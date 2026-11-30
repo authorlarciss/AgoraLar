@@ -53,7 +53,7 @@ READABLE_VERSIONS = (1, 2, STORE_VERSION)
 STREAM_CHUNK = 1 << 20
 
 #: Контракт ядра, с которым совместим плагин.
-REQUIRES_CONTRACT = ">=7,<8"
+REQUIRES_CONTRACT = ">=8,<9"
 
 #: Путь по умолчанию, если конфиг его не задал.
 DEFAULT_PATH = Path(".agoralar") / "vault.json"

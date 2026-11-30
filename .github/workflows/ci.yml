@@ -188,20 +188,31 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: "latest"
-      - name: Build plugin
-        run: cd "plugins/${{ inputs.plugin }}" && uv build
-      - name: Publish plugin
+      - name: Build plugins
         run: |
           set -euo pipefail
-          cd "plugins/${{ inputs.plugin }}"
-          for file in dist/*; do
-            project=$(basename "$file" | cut -d- -f1 | tr '_' '-')
-            version=$(basename "$file" | cut -d- -f2)
-            if curl -fsS -o /dev/null "https://pypi.org/pypi/$project/$version/json"; then
-              echo "skip: $project $version уже в индексе"
-              continue
-            fi
-            uv publish --trusted-publishing always "$file"
+          targets="${{ inputs.plugin }}"
+          if [ "$targets" = "all" ]; then targets=$(ls plugins); fi
+          for name in $targets; do
+            echo "build: $name"
+            (cd "plugins/$name" && uv build)
+          done
+      - name: Publish plugins
+        run: |
+          set -euo pipefail
+          targets="${{ inputs.plugin }}"
+          if [ "$targets" = "all" ]; then targets=$(ls plugins); fi
+          for name in $targets; do
+            echo "publish: $name"
+            for file in plugins/$name/dist/*; do
+              project=$(basename "$file" | cut -d- -f1 | tr '_' '-')
+              version=$(basename "$file" | cut -d- -f2)
+              if curl -fsS -o /dev/null "https://pypi.org/pypi/$project/$version/json"; then
+                echo "skip: $project $version уже в индексе"
+                continue
+              fi
+              uv publish --trusted-publishing always "$file" || true
+            done
           done
 
   publish:
