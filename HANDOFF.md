@@ -228,7 +228,8 @@ curl -X POST -H 'Authorization: Bearer t' /api/v1/pair
 3. lambda/PLAN.md — фазы 8–9, критерии.
 4. ADR продукта 0033–0038 (рамка), 0027–0032 (приложение),
    0025–0026 (UI/окно).
-5. .dsh/AGENT-GUIDE.md — грабли, релиз, правила.
+5. lambda/DELIVERY.md — что делать следующим и когда релизить.
+6. .dsh/AGENT-GUIDE.md — грабли, релиз, правила.
 6. AxisLar/lambda/DOMAIN.md и ADR 0027–0029 — модель/контракт.
 7. .dsh/NOTES.md — свежие грабли.
 
