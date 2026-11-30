@@ -2,7 +2,7 @@
 
 from axislar_core.contracts import CONTRACT_VERSION as KERNEL_CONTRACT_VERSION
 
-__version__ = "0.69.2"
+__version__ = "0.69.3"
 
 #: Версия публичного контракта продукта (DTO, реестр, интерфейсы).
 CONTRACT_VERSION = "1"
