@@ -147,3 +147,11 @@ __all__ = [
     "state_dir",
     "write_marker",
 ]
+
+
+def ensure_writable(mode: str) -> None:
+    """В режиме просмотра правка модели запрещена (ADR-0034 §1)."""
+    if mode == "viewer":
+        raise PermissionError(
+            "режим viewer: правка модели запрещена; включите internal, чтобы менять данные"
+        )

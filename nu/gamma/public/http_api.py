@@ -58,6 +58,22 @@ _LOG = logging.getLogger("agoralar.http")
 #: Методы, меняющие состояние: для них проверяется источник запроса.
 MUTATING_METHODS = frozenset({"POST", "PUT", "DELETE", "PATCH"})
 
+#: Что в viewer запрещено: правка модели и журнала. Синхронизация, анализ и
+#: артефакты разрешены — это производные данные (ADR-0034 §2).
+ABSTRACT_MODEL_WRITES = frozenset({("POST", "patch"), ("POST", "undo")})
+
+
+def _model_write(method: str, parts: Sequence[str]) -> bool:
+    """Запрос меняет модель, а не производные данные."""
+    prefixed = len(parts) >= 2 and parts[0] == "api" and parts[1] == "v1"
+    rest = parts[2:] if prefixed else list(parts)
+    if not rest:
+        return False
+    if (method, rest[0]) in ABSTRACT_MODEL_WRITES:
+        return True
+    return rest[0] == "objects" and method in {"PUT", "PATCH", "DELETE"}
+
+
 #: Каталог статики UI (лежит рядом с модулем, работает при любом имени пакета).
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -126,6 +142,13 @@ class HttpApi(
             return self._preflight(headers)
 
         if method in MUTATING_METHODS:
+            if self.product.mode == "viewer" and _model_write(method, parts):
+                return 403, {
+                    "error": (
+                        "режим viewer: правка модели запрещена; "
+                        "включите internal, чтобы менять данные"
+                    )
+                }
             if not _same_origin(headers, self.allow_origins):
                 return 403, {"error": "cross-origin request rejected"}
             presented = _cookie(headers, SESSION_COOKIE)

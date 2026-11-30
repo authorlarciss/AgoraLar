@@ -13,7 +13,13 @@ from pathlib import Path
 from typing import Any
 
 from nu.iota.public.profiles import parse_profile, render_profile
-from nu.psi.contracts.alpha import BUILTIN_STORE, PROFILE_TABLE, Config
+from nu.psi.contracts.alpha import (
+    BUILTIN_STORE,
+    DEFAULT_MODE,
+    MODES,
+    PROFILE_TABLE,
+    Config,
+)
 
 #: Имя файла конфига по умолчанию.
 DEFAULT_CONFIG_NAME = "agoralar.toml"
@@ -51,6 +57,10 @@ def parse_config(text: str, *, source: Path | None = None) -> Config:
     store = raw.get("store", BUILTIN_STORE)
     if not isinstance(store, str) or not store:
         raise ConfigError(f"config {_name(source)}: 'store' must be a non-empty string")
+
+    mode = raw.get("mode", DEFAULT_MODE)
+    if not isinstance(mode, str) or mode not in MODES:
+        raise ConfigError(f"config {_name(source)}: 'mode' must be one of {', '.join(MODES)}")
 
     data = raw.get("data")
     if data is not None and not isinstance(data, str):
@@ -95,6 +105,7 @@ def parse_config(text: str, *, source: Path | None = None) -> Config:
 
     return Config(
         store=store,
+        mode=mode,
         data=Path(data) if data else None,
         plugins=plugins,
         sync=sync,
@@ -105,6 +116,8 @@ def parse_config(text: str, *, source: Path | None = None) -> Config:
 def render_config(config: Config) -> str:
     """Сериализовать конфиг в TOML (плоские пары + секции плагинов)."""
     lines = [f'store = "{config.store}"']
+    if config.mode != DEFAULT_MODE:
+        lines.append(f'mode = "{config.mode}"')
     if config.data is not None:
         lines.append(f'data = "{config.data}"')
     if config.sync:

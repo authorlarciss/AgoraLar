@@ -51,6 +51,7 @@ from nu.beta.public import cache_root as cache_root
 from nu.beta.public import config_root as config_root
 from nu.beta.public import data_root as data_root
 from nu.beta.public import discover as discover
+from nu.beta.public import ensure_writable as ensure_writable
 from nu.beta.public import entity_links as entity_links
 from nu.beta.public import extract_facts as extract_facts
 from nu.beta.public import inspect_project as inspect_project
@@ -182,4 +183,5 @@ __all__ = [
     "TreePlan",
     "plan_tree_export",
     "render_tree",
+    "ensure_writable",
 ]

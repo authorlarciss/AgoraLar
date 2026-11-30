@@ -17,6 +17,11 @@ from nu.alpha.public.profiles import SourceProfile
 #: Имя встроенного бэкенда ядра (без плагинов): эталон для тестов и демо.
 BUILTIN_STORE = "memory"
 
+#: Режим проекта (ADR-0034): просмотр без правок или полноценная работа.
+MODES = ("viewer", "internal")
+VIEWER = "viewer"
+DEFAULT_MODE = "internal"
+
 #: Бэкенд по умолчанию для продукта. SQLite, а не json: инкрементальная
 #: запись, индексы по фасетам и ссылкам, открытие на порядок быстрее
 #: (замеры в `scripts/bench.py`). `json` остаётся в комплекте — он удобен для
@@ -29,6 +34,8 @@ class Config:
     """Настройки продукта."""
 
     store: str = DEFAULT_STORE
+    #: `viewer` — анализ без правок модели, `internal` — можно править.
+    mode: str = DEFAULT_MODE
     data: Path | None = None
     plugins: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     #: Автосинхронизация (5.6): `source`, `interval` (сек, 0 — только при

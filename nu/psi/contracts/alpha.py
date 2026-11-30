@@ -1,9 +1,12 @@
 """Контракт alpha продукта: DTO плагинов."""
 
 from nu.alpha.public import BUILTIN_STORE as BUILTIN_STORE
+from nu.alpha.public import DEFAULT_MODE as DEFAULT_MODE
 from nu.alpha.public import DEFAULT_STORE as DEFAULT_STORE
+from nu.alpha.public import MODES as MODES
 from nu.alpha.public import PROFILE_TABLE as PROFILE_TABLE
 from nu.alpha.public import PROFILE_VERSION as PROFILE_VERSION
+from nu.alpha.public import VIEWER as VIEWER
 from nu.alpha.public import Config as Config
 from nu.alpha.public import DepthLevel as DepthLevel
 from nu.alpha.public import ExtraLevel as ExtraLevel
@@ -26,4 +29,7 @@ __all__ = [
     "SourceProfile",
     "ExtraLevel",
     "ZoneProfile",
+    "DEFAULT_MODE",
+    "MODES",
+    "VIEWER",
 ]

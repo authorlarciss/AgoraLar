@@ -49,6 +49,7 @@ from nu.beta.public.project import CONFIG_NAME as PROJECT_CONFIG_NAME
 from nu.beta.public.project import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public.project import Project as Project
 from nu.beta.public.project import RecentProject as RecentProject
+from nu.beta.public.project import ensure_writable as ensure_writable
 from nu.beta.public.project import inspect as inspect_project
 from nu.beta.public.project import list_projects as list_projects
 from nu.beta.public.project import load_recent as load_recent
@@ -199,4 +200,5 @@ __all__ = [
     "TreePlan",
     "plan_tree_export",
     "render_tree",
+    "ensure_writable",
 ]

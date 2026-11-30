@@ -32,6 +32,8 @@ class Product:
     plugins: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     #: Политика автосинхронизации из `[sync]`: source/interval/on_open (5.6).
     sync: Mapping[str, Any] = field(default_factory=dict)
+    #: Режим проекта (ADR-0034): `viewer` запрещает правку модели.
+    mode: str = "internal"
     #: Папка проекта, которую обслуживает сервер: её выбрал человек (CLI или
     #: оболочка), а не HTTP-клиент (ADR-0020). Мастер первого запуска работает
     #: только с ней.
@@ -65,7 +67,13 @@ def build_product(
     merged: dict[str, Any] = {**settings.options_for(chosen), **(options or {})}
 
     if chosen == BUILTIN_STORE:
-        return Product(core=build_core(), registry=registry, store=BUILTIN_STORE)
+        return Product(
+            core=build_core(),
+            registry=registry,
+            store=BUILTIN_STORE,
+            sync=dict(settings.sync),
+            mode=settings.mode,
+        )
 
     base = settings.data.parent if settings.data is not None else Path.cwd()
     journal = Journal(journal_path_for(base))
@@ -82,6 +90,7 @@ def build_product(
         journal=journal,
         plugins=dict(settings.plugins),
         sync=dict(settings.sync),
+        mode=settings.mode,
         base=base,
     )
 

@@ -15,7 +15,7 @@ from nu.gamma._internal.commands.common import (
 )
 from nu.gamma._internal.commands.config import render_config_state, render_result, render_schema
 from nu.psi.contracts.alpha import Config
-from nu.psi.contracts.beta import make_entry
+from nu.psi.contracts.beta import ensure_writable, make_entry
 from nu.psi.product import Product
 
 
@@ -50,6 +50,7 @@ async def run_schema(args: argparse.Namespace, product: Product) -> int:
 
 async def run_put(args: argparse.Namespace, product: Product, config: Config) -> int:
     """Записать объект из аргументов и отметить это в журнале."""
+    ensure_writable(config.mode)
     entity = await build_entity(await product.core.schema(), args, product)
     before = await product.core.get(entity.id)
     errors = await product.core.upsert(entity)

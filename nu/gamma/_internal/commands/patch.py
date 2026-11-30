@@ -19,6 +19,7 @@ from nu.psi.contracts.alpha import Config
 from nu.psi.contracts.beta import (
     FacetPatch,
     JournalError,
+    ensure_writable,
     journaled_patch,
     undo_last,
 )
@@ -46,6 +47,8 @@ def build_patches(args: argparse.Namespace) -> list[FacetPatch]:
 
 async def run_patch(args: argparse.Namespace, product: Product, config: Config) -> int:
     """Массовая правка: dry-run по умолчанию, журнал — только на `--apply`."""
+    if args.apply:
+        ensure_writable(config.mode)
     patches = build_patches(args)
     query = Query(all=tuple(parse_filter(token) for token in args.filter))
     result = await product.core.query(query)
@@ -83,6 +86,7 @@ async def run_patch(args: argparse.Namespace, product: Product, config: Config) 
 
 async def run_undo(args: argparse.Namespace, product: Product, config: Config) -> int:
     """Откат последних журнальных правок."""
+    ensure_writable(config.mode)
     journal = journal_for(config)
     done = 0
     for _ in range(max(1, args.steps)):

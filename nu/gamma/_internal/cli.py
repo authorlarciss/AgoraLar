@@ -181,6 +181,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:
         return asyncio.run(run(args))
+    except PermissionError as error:  # viewer: правка модели запрещена (ADR-0034)
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     except (CliError, ConfigError, ExportError, ParseError, UnknownPluginError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
