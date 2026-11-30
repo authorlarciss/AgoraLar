@@ -73,6 +73,10 @@ class FilesystemSource(IEntitySource):
     #: папке). Оси заполняются по позиции от корня, недостающие остаются
     #: разреженными, `title` берётся из имени файла.
     allow_short: bool = True
+    #: Разрешить более глубокие пути (ADR-0041): уровни заполняются по
+    #: позиции, лишние сегменты уходят в предупреждение, а профиль может
+    #: превратить их в отдельную ось ("редкая глубина").
+    allow_deep: bool = False
     #: Снимать легаси-код из начала названия (ADR-0041 §5). По умолчанию
     #: включено: иначе «название страны» в разных подграфах не совпадёт.
     strip_codes: bool = True
@@ -105,11 +109,16 @@ class FilesystemSource(IEntitySource):
         parts = relative.parts[:-1]
 
         if len(parts) > len(self.levels):
+            if not self.allow_deep:
+                self.warnings.append(
+                    f"{key}: дерево глубже ожидаемого — {len(parts)} уровней против "
+                    f"{len(self.levels)}; объект пропущен"
+                )
+                return None
             self.warnings.append(
-                f"{key}: дерево глубже ожидаемого — {len(parts)} уровней против "
-                f"{len(self.levels)}; объект пропущен"
+                f"{key}: дерево глубже ожидаемого — лишние уровни: "
+                f"{'/'.join(parts[len(self.levels) :])}"
             )
-            return None
         if len(parts) < len(self.levels) and not self.allow_short:
             self.warnings.append(
                 f"{key}: ожидалось {len(self.levels)} уровней каталогов, найдено {len(parts)}"
@@ -239,6 +248,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
     suffixes = options.get("suffixes")
     allow_short = options.get("allow_short", True)
     strip_codes = options.get("strip_codes", True)
+    allow_deep = options.get("allow_deep", False)
     return FilesystemSource(
         root=Path(str(root)),
         source_id=str(source_id),
@@ -247,6 +257,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
         suffixes=tuple(str(item) for item in suffixes) if suffixes else DEFAULT_SUFFIXES,
         allow_short=bool(allow_short),
         strip_codes=bool(strip_codes),
+        allow_deep=bool(allow_deep),
     )
 
 

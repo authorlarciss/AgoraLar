@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 #: Версия формата профиля. Меняется только вместе с ADR.
-PROFILE_VERSION = 1
+PROFILE_VERSION = 2
 
 #: Имя секции профиля в настройках проекта.
 PROFILE_TABLE = "source_profile"
@@ -30,6 +30,34 @@ class DepthLevel:
 
     axis: str
     glob: str = "*"
+
+
+@dataclass(frozen=True, slots=True)
+class ExtraLevel:
+    """Редкий более глубокий уровень, который становится отдельной осью.
+
+    Такой уровень не расширяет глубину зоны: его получают только объекты,
+    у которых он реально есть (фильм — персонаж, игра — локация).
+    """
+
+    axis: str
+    offset: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class ZoneProfile:
+    """Зона: участок дерева со своим смыслом уровней (ADR-0041 §2).
+
+    `match` — glob по пути каталога от корня источника. Первая подошедшая
+    зона выигрывает; файл без зоны разбирается по правилам профиля.
+    """
+
+    match: str
+    depth: tuple[DepthLevel, ...] = ()
+    exclude: tuple[str, ...] = ()
+    kind: str | None = None
+    strip_codes: bool | None = None
+    extra: ExtraLevel | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,3 +81,5 @@ class SourceProfile:
     #: умолчанию: иначе «название страны» в одном подграфе не равно
     #: «название страны» в другом. Флаг виден и отключаем до анализа.
     strip_codes: bool = True
+    #: Зоны дерева (ADR-0041). Пусто — плоский профиль, как в v1.
+    zones: tuple[ZoneProfile, ...] = ()

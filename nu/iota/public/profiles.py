@@ -19,7 +19,9 @@ from nu.psi.contracts.alpha import (
 )
 from nu.psi.contracts.alpha import (
     DepthLevel,
+    ExtraLevel,
     SourceProfile,
+    ZoneProfile,
 )
 
 #: Поля профиля. Неизвестное поле — ошибка, а не тихий пропуск: опечатка в
@@ -36,6 +38,7 @@ FIELDS = frozenset(
         "tags_axis",
         "links_axis",
         "strip_codes",
+        "zone",
     }
 )
 
@@ -126,9 +129,10 @@ def parse_profile(data: Mapping[str, Any], *, origin: str = "профиль") ->
     if unknown:
         raise ProfileError(f"{origin}: неизвестные поля профиля: {', '.join(unknown)}")
     version = data.get("version", PROFILE_VERSION)
-    if version != PROFILE_VERSION:
+    if version not in {1, PROFILE_VERSION}:
         raise ProfileError(
-            f"{origin}: версия профиля {version!r} не поддерживается (ожидается {PROFILE_VERSION})"
+            f"{origin}: версия профиля {version!r} не поддерживается "
+            f"(поддерживаются 1 и {PROFILE_VERSION})"
         )
     default_kind = data.get("default_kind", "object")
     if not isinstance(default_kind, str) or not default_kind.strip():
@@ -143,7 +147,80 @@ def parse_profile(data: Mapping[str, Any], *, origin: str = "профиль") ->
         tags_axis=_optional_string(data, "tags_axis", origin=origin),
         links_axis=_optional_string(data, "links_axis", origin=origin),
         strip_codes=_flag(data, "strip_codes", origin=origin),
+        zones=_zones(data.get("zone", ()), origin=origin),
     )
+
+
+def _zones(raw: object, *, origin: str) -> tuple[ZoneProfile, ...]:
+    if not isinstance(raw, (list, tuple)):
+        raise ProfileError(f"{origin}: поле 'zone' должно быть массивом таблиц")
+    zones: list[ZoneProfile] = []
+    for index, item in enumerate(raw):
+        where = f"zone[{index}]"
+        if not isinstance(item, Mapping):
+            raise ProfileError(f"{origin}: {where} должен быть таблицей")
+        unknown = sorted(set(item) - {"match", "depth", "exclude", "kind", "strip_codes", "extra"})
+        if unknown:
+            raise ProfileError(f"{origin}: {where}: неизвестные поля: {', '.join(unknown)}")
+        match = item.get("match")
+        if not isinstance(match, str) or not match.strip():
+            raise ProfileError(f"{origin}: {where}.match должен быть непустой строкой")
+        kind = item.get("kind")
+        if kind is not None:
+            kind = _require_name(kind, origin, f"{where}.kind")
+        strip = item.get("strip_codes")
+        if strip is not None and not isinstance(strip, bool):
+            raise ProfileError(f"{origin}: {where}.strip_codes должен быть true или false")
+        zones.append(
+            ZoneProfile(
+                match=match,
+                depth=_depth_levels(item, origin=origin),
+                exclude=_string_list(item, "exclude", origin=origin),
+                kind=kind,
+                strip_codes=strip,
+                extra=_extra(item.get("extra"), origin=origin, where=where),
+            )
+        )
+    return tuple(zones)
+
+
+def _extra(raw: object, *, origin: str, where: str = "extra") -> ExtraLevel | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise ProfileError(f"{origin}: {where}.extra должен быть таблицей")
+    axis = _require_name(raw.get("axis"), origin, f"{where}.extra.axis")
+    offset = raw.get("offset", 0)
+    if not isinstance(offset, int) or offset < 0:
+        raise ProfileError(f"{origin}: {where}.extra.offset должен быть целым >= 0")
+    return ExtraLevel(axis=axis, offset=offset)
+
+
+def _depth_block(table: str, level: DepthLevel) -> list[str]:
+    block = ["", f"[[{table}.depth]]", f"axis = {_quote(level.axis)}"]
+    if level.glob != "*":
+        block.append(f"glob = {_quote(level.glob)}")
+    return block
+
+
+def _zone_block(table: str, zone: ZoneProfile) -> list[str]:
+    block = ["", f"[[{table}.zone]]", f"match = {_quote(zone.match)}"]
+    if zone.kind is not None:
+        block.append(f"kind = {_quote(zone.kind)}")
+    if zone.strip_codes is not None:
+        block.append(f"strip_codes = {'true' if zone.strip_codes else 'false'}")
+    if zone.exclude:
+        items = ", ".join(_quote(item) for item in zone.exclude)
+        block.append(f"exclude = [{items}]")
+    if zone.extra is not None:
+        block.append("")
+        block.append(f"[{table}.zone.extra]")
+        block.append(f"axis = {_quote(zone.extra.axis)}")
+        if zone.extra.offset:
+            block.append(f"offset = {zone.extra.offset}")
+    for level in zone.depth:
+        block.extend(_depth_block(f"{table}.zone", level))
+    return block
 
 
 def _quote(value: str) -> str:
@@ -175,7 +252,7 @@ def render_profile(profile: SourceProfile, *, table: str = PROFILE_TABLE) -> str
             for suffix, kind in sorted(profile.kind_by_suffix.items())
         )
     for level in profile.depth:
-        lines.extend(("", f"[[{table}.depth]]", f"axis = {_quote(level.axis)}"))
-        if level.glob != "*":
-            lines.append(f"glob = {_quote(level.glob)}")
+        lines.extend(_depth_block(table, level))
+    for zone in profile.zones:
+        lines.extend(_zone_block(table, zone))
     return "\n".join(lines) + "\n"

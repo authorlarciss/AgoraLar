@@ -13,7 +13,7 @@ from axislar_core.contracts import (
     Origin,
 )
 
-from nu.alpha.public import DepthLevel, SourceProfile
+from nu.alpha.public import DepthLevel, ExtraLevel, SourceProfile, ZoneProfile
 from nu.beta.public.sources import ProfiledSource
 
 PROFILE = SourceProfile(
@@ -100,3 +100,63 @@ async def test_excluded_paths_do_not_reach_yield(key: str) -> None:
     source = ProfiledSource(FakeSource([key]), PROFILE)
     assert await collect(source) == []
     assert source.report.excluded == 1
+
+
+ZONED = SourceProfile(
+    name="zoned",
+    source="markdown",
+    default_kind="note",
+    depth=(DepthLevel(axis="folder"),),
+    zones=(
+        ZoneProfile(
+            match="Characters/*",
+            depth=(DepthLevel(axis="team"),),
+            exclude=("Characters/*/drafts/**",),
+            kind="character-note",
+            extra=ExtraLevel(axis="character"),
+        ),
+    ),
+)
+
+
+async def test_zone_overrides_depth_kind_and_exclude() -> None:
+    source = ProfiledSource(
+        FakeSource(
+            [
+                "Characters/team-a/alpha.md",
+                "Characters/team-a/chars/hero.md",
+                "Characters/team-a/drafts/skip.md",
+                "Worlds/planet-1/x.md",
+            ]
+        ),
+        ZONED,
+    )
+    entities = await collect(source)
+    keys = [entity.origin.key for entity in entities if entity.origin]
+    assert keys == [
+        "Characters/team-a/alpha.md",
+        "Characters/team-a/chars/hero.md",
+        "Worlds/planet-1/x.md",
+    ]
+    by_key = {entity.origin.key: entity for entity in entities if entity.origin}
+    inside = by_key["Characters/team-a/alpha.md"]
+    assert inside.kind == "character-note"
+    team = inside.facets["team"][0]
+    assert isinstance(team, CategoricalValue) and team.value == "team-a"
+    outside = by_key["Worlds/planet-1/x.md"]
+    assert outside.kind == "note"
+    assert source.report.extra == {"character": 1}
+    assert "доп. оси: character=1" in source.report.summary()
+
+
+async def test_extra_axis_only_for_objects_that_have_it() -> None:
+    source = ProfiledSource(
+        FakeSource(["Characters/team-a/chars/hero.md", "Characters/team-a/plain.md"]), ZONED
+    )
+    entities = await collect(source)
+    by_key = {entity.origin.key: entity for entity in entities if entity.origin}
+    character = by_key["Characters/team-a/chars/hero.md"].facets["character"][0]
+    assert isinstance(character, CategoricalValue) and character.value == "chars"
+    assert "character" not in by_key["Characters/team-a/plain.md"].facets, (
+        "редкий уровень не материализуется"
+    )

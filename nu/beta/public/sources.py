@@ -16,8 +16,12 @@ from pathlib import PurePosixPath
 from axislar_core.contracts import CategoricalValue, Entity, IEntitySource
 
 from nu.beta.public.profiles import axes_for as profile_axes
-from nu.beta.public.profiles import is_excluded as profile_excludes
-from nu.beta.public.profiles import kind_for as profile_kind_for
+from nu.beta.public.profiles import extra_facet as profile_extra
+from nu.beta.public.profiles import select_zone as profile_zone
+from nu.beta.public.profiles import zone_depth as profile_zone_depth
+from nu.beta.public.profiles import zone_directories as profile_zone_dirs
+from nu.beta.public.profiles import zone_excludes as profile_excludes
+from nu.beta.public.profiles import zone_kind as profile_kind_for
 from nu.psi.contracts.alpha import SourceProfile
 
 
@@ -29,6 +33,7 @@ class ImportReport:
     scanned: int = 0
     excluded: int = 0
     by_kind: Mapping[str, int] = field(default_factory=dict)
+    extra: Mapping[str, int] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, object]:
@@ -37,15 +42,20 @@ class ImportReport:
             "scanned": self.scanned,
             "excluded": self.excluded,
             "by_kind": dict(self.by_kind),
+            "extra": dict(self.extra),
             "warnings": list(self.warnings),
         }
 
     def summary(self) -> str:
         kinds = ", ".join(f"{kind}={count}" for kind, count in sorted(self.by_kind.items())) or "—"
-        return (
+        text = (
             f"profile {self.profile}: объектов {self.scanned}, исключено {self.excluded}, "
             f"виды: {kinds}, предупреждений {len(self.warnings)}"
         )
+        if self.extra:
+            extras = ", ".join(f"{axis}={count}" for axis, count in sorted(self.extra.items()))
+            text += f", доп. оси: {extras}"
+        return text
 
 
 class ProfiledSource(IEntitySource):
@@ -71,24 +81,34 @@ class ProfiledSource(IEntitySource):
 
     async def scan(self) -> AsyncIterator[Entity]:
         counts: Counter[str] = Counter()
+        extras: Counter[str] = Counter()
         warnings: list[str] = []
         excluded = 0
         scanned = 0
         async for entity in self.inner.scan():
             relative = self._relative(entity)
-            if relative is not None and profile_excludes(self.profile, relative):
+            zone = profile_zone(self.profile, relative.parent) if relative is not None else None
+            if relative is not None and profile_excludes(self.profile, zone, relative):
                 excluded += 1
                 continue
             scanned += 1
-            kind = profile_kind_for(self.profile, relative.suffix if relative else "")
+            kind = profile_kind_for(self.profile, zone, relative.suffix if relative else "")
             update: dict[str, object] = {}
             if kind != entity.kind:
                 update["kind"] = kind
             directories = relative.parent.parts if relative is not None else ()
+            inside = profile_zone_dirs(zone, directories) if zone is not None else directories
             facets, level_warnings = profile_axes(
-                self.profile, directories, where=relative.as_posix() if relative else entity.id
+                self.profile,
+                inside if inside is not None else (),
+                where=relative.as_posix() if relative else entity.id,
+                depth=profile_zone_depth(self.profile, zone),
             )
             warnings.extend(level_warnings)
+            extra = profile_extra(self.profile, zone, directories)
+            if extra is not None:
+                facets[extra[0]] = (extra[1],)
+                extras[extra[0]] += 1
             if facets:
                 merged = dict(entity.facets)
                 for axis, values in facets.items():
@@ -103,6 +123,7 @@ class ProfiledSource(IEntitySource):
             scanned=scanned,
             excluded=excluded,
             by_kind=dict(counts),
+            extra=dict(extras),
             warnings=tuple(warnings),
         )
 

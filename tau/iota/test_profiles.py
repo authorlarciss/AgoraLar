@@ -95,8 +95,47 @@ def test_render_minimal_profile() -> None:
     text = render_profile(profile)
     parsed = tomllib.loads(text)["source_profile"]
     assert parsed == {
-        "version": 1,
+        "version": 2,
         "name": "plain",
         "source": "filesystem",
         "default_kind": "object",
     }
+
+
+def test_zones_are_parsed_and_version_one_is_accepted() -> None:
+    table = {
+        "version": 1,
+        "name": "notes",
+        "source": "markdown",
+        "zone": [
+            {
+                "match": "Characters/*",
+                "kind": "character-note",
+                "strip_codes": False,
+                "depth": [{"axis": "team"}],
+                "extra": {"axis": "character", "offset": 0},
+            }
+        ],
+    }
+    profile = parse_profile(table)
+    zone = profile.zones[0]
+    assert zone.match == "Characters/*"
+    assert zone.kind == "character-note"
+    assert zone.strip_codes is False
+    assert zone.extra is not None and zone.extra.axis == "character"
+
+    restored = tomllib.loads(render_profile(profile))["source_profile"]
+    assert restored["version"] == 2, "рендер всегда пишет текущую версию"
+    assert restored["zone"][0]["match"] == "Characters/*"
+
+
+def test_zone_errors_are_reported() -> None:
+    base = {"name": "n", "source": "markdown"}
+    with pytest.raises(ProfileError, match="массивом таблиц"):
+        parse_profile({**base, "zone": "Characters/*"})
+    with pytest.raises(ProfileError, match="match"):
+        parse_profile({**base, "zone": [{"depth": []}]})
+    with pytest.raises(ProfileError, match="неизвестные поля"):
+        parse_profile({**base, "zone": [{"match": "a", "deep": True}]})
+    with pytest.raises(ProfileError, match="offset"):
+        parse_profile({**base, "zone": [{"match": "a", "extra": {"axis": "x", "offset": -1}}]})

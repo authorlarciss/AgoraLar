@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from pathlib import PurePosixPath
 
-from nu.psi.contracts.alpha import DepthLevel, SourceProfile
+from nu.psi.contracts.alpha import DepthLevel, SourceProfile, ZoneProfile
 from nu.psi.contracts.iota import ProfileError
 
 
@@ -48,6 +48,105 @@ def validate_profile(profile: SourceProfile) -> None:
     for axis in (profile.tags_axis, profile.links_axis):
         if axis is not None and not axis.strip():
             raise ProfileError(f"профиль {profile.name!r}: пустое имя оси в tags_axis/links_axis")
+    seen_matches: set[str] = set()
+    for zone in profile.zones:
+        if not zone.match.strip():
+            raise ProfileError(f"профиль {profile.name!r}: пустой match у зоны")
+        if zone.match in seen_matches:
+            raise ProfileError(f"профиль {profile.name!r}: зона {zone.match!r} объявлена дважды")
+        seen_matches.add(zone.match)
+        zone_axes = [level.axis for level in zone.depth]
+        if len(set(zone_axes)) != len(zone_axes):
+            raise ProfileError(f"профиль {profile.name!r}: в зоне {zone.match!r} ось повторяется")
+        if zone.extra is not None:
+            if not zone.extra.axis.strip():
+                raise ProfileError(
+                    f"профиль {profile.name!r}: пустая ось в extra зоны {zone.match!r}"
+                )
+            if zone.extra.axis in zone_axes:
+                raise ProfileError(
+                    f"профиль {profile.name!r}: ось {zone.extra.axis!r} в extra совпадает с уровнем зоны"
+                )
+        if zone.kind is not None and not zone.kind.strip():
+            raise ProfileError(f"профиль {profile.name!r}: пустой kind у зоны {zone.match!r}")
+        for pattern in zone.exclude:
+            if not pattern.strip():
+                raise ProfileError(f"профиль {profile.name!r}: пустой шаблон exclude в зоне")
+
+
+def select_zone(profile: SourceProfile, directory: PurePosixPath) -> ZoneProfile | None:
+    """Зона, которой принадлежит каталог объекта: первая подошедшая."""
+    label = directory.as_posix() if directory.as_posix() != "." else ""
+    path = PurePosixPath(label)
+    for zone in profile.zones:
+        # Зона — поддерево: её правило действует и глубже самого шаблона.
+        if path.full_match(zone.match) or path.full_match(f"{zone.match}/**"):
+            return zone
+    return None
+
+
+def zone_depth(profile: SourceProfile, zone: ZoneProfile | None) -> tuple[DepthLevel, ...]:
+    """Уровни разбора: свои у зоны, иначе общие у профиля."""
+    if zone is not None and zone.depth:
+        return zone.depth
+    return profile.depth
+
+
+def zone_kind(profile: SourceProfile, zone: ZoneProfile | None, suffix: str) -> str:
+    """Вид объекта: явный у зоны, иначе по суффиксу профиля."""
+    if zone is not None and zone.kind:
+        return zone.kind
+    return kind_for(profile, suffix)
+
+
+def zone_excludes(
+    profile: SourceProfile, zone: ZoneProfile | None, relative: PurePosixPath
+) -> bool:
+    """Исключение с учётом правил зоны."""
+    if is_excluded(profile, relative):
+        return True
+    return zone is not None and any(relative.full_match(pattern) for pattern in zone.exclude)
+
+
+#: Символы, которые делают сегмент шаблоном, а не фиксированным префиксом.
+_GLOB_CHARS = frozenset("*?[")
+
+
+def zone_prefix(zone: ZoneProfile) -> tuple[str, ...]:
+    """Фиксированный префикс пути зоны: уровни считаются от него."""
+    parts: list[str] = []
+    for part in PurePosixPath(zone.match).parts:
+        if _GLOB_CHARS & set(part):
+            break
+        parts.append(part)
+    return tuple(parts)
+
+
+def zone_directories(zone: ZoneProfile, directories: Sequence[str]) -> tuple[str, ...] | None:
+    """Каталоги объекта относительно начала зоны (None — объект вне зоны)."""
+    prefix = zone_prefix(zone)
+    if tuple(directories[: len(prefix)]) != prefix:
+        return None
+    return tuple(directories[len(prefix) :])
+
+
+def extra_facet(
+    profile: SourceProfile, zone: ZoneProfile | None, directories: Sequence[str]
+) -> tuple[str, str] | None:
+    """Ось из редкого более глубокого уровня: только у тех объектов, где он есть.
+
+    Уровень берётся позиционно: сразу после уровней зоны плюс `offset`.
+    """
+    if zone is None or zone.extra is None:
+        return None
+    inside = zone_directories(zone, directories)
+    if inside is None:
+        return None
+    depth = len(zone_depth(profile, zone))
+    index = depth + zone.extra.offset
+    if len(inside) <= index:
+        return None
+    return zone.extra.axis, inside[index]
 
 
 def is_excluded(profile: SourceProfile, relative: PurePosixPath) -> bool:
@@ -71,6 +170,7 @@ def axes_for(
     directories: Sequence[str],
     *,
     where: str = "",
+    depth: tuple[DepthLevel, ...] | None = None,
 ) -> tuple[dict[str, tuple[str, ...]], list[str]]:
     """Значения осей по уровням каталогов и предупреждения о несоответствиях.
 
@@ -78,21 +178,22 @@ def axes_for(
     не подошедший под шаблон, попадают в предупреждения: объект всё равно
     импортируется (ADR-0016 — адаптер сообщает, а не решает молча).
     """
+    levels = profile.depth if depth is None else depth
     facets: dict[str, tuple[str, ...]] = {}
     warnings: list[str] = []
     label = where or "/".join(directories) or "."
-    for level, segment in zip(profile.depth, directories, strict=False):
+    for level, segment in zip(levels, directories, strict=False):
         facets[level.axis] = (segment,)
         if level.glob != "*" and not PurePosixPath(segment).full_match(level.glob):
             warnings.append(
                 f"{label}: сегмент {segment!r} не подходит под шаблон {level.glob!r} "
                 f"оси {level.axis!r}"
             )
-    if len(directories) > len(profile.depth):
-        extra = "/".join(directories[len(profile.depth) :])
+    if len(directories) > len(levels):
+        extra = "/".join(directories[len(levels) :])
         warnings.append(
             f"{label}: дерево глубже профиля — {len(directories)} уровней против "
-            f"{len(profile.depth)}; лишние уровни: {extra}"
+            f"{len(levels)}; лишние уровни: {extra}"
         )
     return facets, warnings
 

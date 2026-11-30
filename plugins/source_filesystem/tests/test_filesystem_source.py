@@ -226,3 +226,15 @@ def test_parse_filename_drops_implausible_timestamp() -> None:
     author, taken = parse_filename("someone_7075073325")
     assert author == "someone"
     assert taken is None, "неправдоподобная дата не материализуется"
+
+
+async def test_deep_path_can_be_allowed(tmp_path: Path) -> None:
+    folder = tmp_path / "Owner" / "Video" / "Treat" / "Anime" / "VTA Berserk" / "extra"
+    folder.mkdir(parents=True)
+    (folder / "x.mp4").write_bytes(b"x")
+    src = source(tmp_path, allow_deep=True)
+    entities = [entity async for entity in src.scan()]
+    assert len(entities) == 1, "профиль сам решит, что делать с редкой глубиной"
+    title = entities[0].facets["title"][0]
+    assert isinstance(title, CategoricalValue) and title.value == "Berserk"
+    assert any("лишние уровни: extra" in warning for warning in src.warnings)

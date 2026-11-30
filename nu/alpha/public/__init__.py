@@ -9,7 +9,9 @@ from nu.alpha.public.plugins import RejectedPlugin as RejectedPlugin
 from nu.alpha.public.profiles import PROFILE_TABLE as PROFILE_TABLE
 from nu.alpha.public.profiles import PROFILE_VERSION as PROFILE_VERSION
 from nu.alpha.public.profiles import DepthLevel as DepthLevel
+from nu.alpha.public.profiles import ExtraLevel as ExtraLevel
 from nu.alpha.public.profiles import SourceProfile as SourceProfile
+from nu.alpha.public.profiles import ZoneProfile as ZoneProfile
 
 __all__ = [
     "BUILTIN_STORE",
@@ -22,4 +24,6 @@ __all__ = [
     "PROFILE_VERSION",
     "DepthLevel",
     "SourceProfile",
+    "ExtraLevel",
+    "ZoneProfile",
 ]
