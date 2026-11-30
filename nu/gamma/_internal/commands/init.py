@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from axislar_core.contracts import (
@@ -34,7 +35,8 @@ async def run_init(args: argparse.Namespace) -> int:
     """
     if args.list_templates:
         for template in available_templates():
-            print(template.describe())
+            profile = f", профиль {template.profile.name}" if template.profile else ""
+            print(f"{template.describe()}{profile}")
         return 0
     if not args.template:
         print("error: нужен --template (список: agoralar init --list)", file=sys.stderr)
@@ -50,12 +52,18 @@ async def run_init(args: argparse.Namespace) -> int:
         return 2
     if not target.exists():
         save_config(
-            Config(store=template.store, plugins=dict(template.plugins)),
+            Config(store=template.store, plugins=dict(template.plugins), profile=template.profile),
             target,
         )
         print(f"config {target} created from template {template.name}")
+        if template.profile is not None:
+            print(f"profile {template.profile.name} ({template.profile.source}) is set")
 
     config = load_config(target)
+    if template.profile is not None and config.profile is None:
+        save_config(replace(config, profile=template.profile), target)
+        config = load_config(target)
+        print(f"profile {template.profile.name} ({template.profile.source}) added to {target}")
     product = build_product(config=config)
     added: list[str] = []
     skipped: list[str] = []

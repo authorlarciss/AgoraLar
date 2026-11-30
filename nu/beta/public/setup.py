@@ -28,6 +28,7 @@ class TemplateCard:
     name: str
     summary: str
     store: str
+    profile: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,13 +41,19 @@ class SetupPreview:
     axes_to_add: tuple[str, ...]
     scalars_to_add: tuple[str, ...]
     plugins: dict[str, dict[str, Any]]
+    profile: str | None = None
 
 
 def setup_state(base: Path) -> tuple[bool, tuple[TemplateCard, ...]]:
     """Нужен ли мастер и какие шаблоны есть."""
     exists = (Path(base) / CONFIG_FILE).is_file()
     cards = tuple(
-        TemplateCard(name=item.name, summary=item.summary, store=item.store)
+        TemplateCard(
+            name=item.name,
+            summary=item.summary,
+            store=item.store,
+            profile=item.profile.name if item.profile else None,
+        )
         for item in available_templates()
     )
     return exists, cards
@@ -76,6 +83,7 @@ async def preview_setup(base: Path, template_name: str, engine: IStorageEngine) 
         axes_to_add=tuple(item.name for item in axes),
         scalars_to_add=tuple(item.name for item in scalars),
         plugins={name: dict(options) for name, options in template.plugins.items()},
+        profile=template.profile.name if template.profile else None,
     )
 
 
@@ -109,7 +117,7 @@ async def apply_setup(
 
         target.mkdir(parents=True, exist_ok=True)
         save_config(
-            Config(store=template.store, plugins=dict(template.plugins)),
+            Config(store=template.store, plugins=dict(template.plugins), profile=template.profile),
             config,
         )
     return preview_data, tuple(errors)

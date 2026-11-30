@@ -22,6 +22,8 @@ from typing import Any
 
 from axislar_core.contracts import AxisDefinition, AxisKind, ScalarDefinition
 
+from nu.psi.contracts.alpha import DepthLevel, SourceProfile
+
 
 class UnknownTemplateError(ValueError):
     """Шаблона с таким именем нет."""
@@ -37,6 +39,9 @@ class Template:
     axes: tuple[AxisDefinition, ...]
     scalars: tuple[ScalarDefinition, ...]
     plugins: Mapping[str, Mapping[str, Any]]
+    #: Профиль источника (ADR-0039): попадает в `[source_profile]` конфига,
+    #: чтобы `sync` сразу знал, что исключить и какие оси взять из пути.
+    profile: SourceProfile | None = None
 
     def describe(self) -> str:
         return f"{self.name}: {self.summary}"
@@ -76,6 +81,26 @@ VIDEO_ARCHIVE = Template(
             "levels": ["collection", "section", "title"],
         },
     },
+    profile=SourceProfile(
+        name="video-archive",
+        source="filesystem",
+        default_kind="video",
+        exclude=("**/Thumbs.db", "**/.DS_Store"),
+        depth=(
+            DepthLevel(axis="collection"),
+            DepthLevel(axis="section"),
+            DepthLevel(axis="title"),
+        ),
+        kind_by_suffix={
+            ".mp4": "video",
+            ".mkv": "video",
+            ".webm": "video",
+            ".mov": "video",
+            ".jpg": "image",
+            ".jpeg": "image",
+            ".png": "image",
+        },
+    ),
 )
 
 #: Заметки в духе Obsidian: папка и теги как оси, `[[wiki-links]]` — как
@@ -106,11 +131,55 @@ OBSIDIAN_VAULT = Template(
         "sqlite": {"path": "vault.sqlite3"},
         "markdown": {"root": "vault", "source_id": "vault"},
     },
+    profile=SourceProfile(
+        name="obsidian-notes",
+        source="markdown",
+        default_kind="note",
+        exclude=(".obsidian/**", "**/.trash/**", "**/templates/**"),
+        depth=(DepthLevel(axis="folder"),),
+        tags_axis="tags",
+        links_axis="links",
+    ),
+)
+
+#: Дерево навыков: JSON-файлы в `<zone>/<title>/`, вид даёт расширение, а не
+#: имя каталога (ADR-0038: новый пример — профиль и параметры источника).
+SKILL_TREE = Template(
+    name="skill-tree",
+    summary="дерево навыков: зоны, навыки, JSON-описания",
+    store="sqlite",
+    axes=(
+        AxisDefinition(name="zone", kind=AxisKind.CATEGORICAL, description="зона навыка"),
+        AxisDefinition(name="title", kind=AxisKind.CATEGORICAL, description="навык"),
+        AxisDefinition(name="code", kind=AxisKind.CATEGORICAL, description="код навыка"),
+        AxisDefinition(name="format", kind=AxisKind.CATEGORICAL, description="расширение"),
+    ),
+    scalars=(
+        ScalarDefinition(name="path", searchable=True),
+        ScalarDefinition(name="filename", searchable=True),
+    ),
+    plugins={
+        "sqlite": {"path": "vault.sqlite3"},
+        "filesystem": {
+            "root": "skills",
+            "source_id": "skills",
+            "levels": ["zone", "title"],
+            "suffixes": [".json"],
+        },
+    },
+    profile=SourceProfile(
+        name="skill-tree",
+        source="filesystem",
+        default_kind="skill",
+        exclude=("**/node_modules/**",),
+        depth=(DepthLevel(axis="zone"), DepthLevel(axis="title")),
+        kind_by_suffix={".json": "skill"},
+    ),
 )
 
 #: Все встроенные шаблоны по имени.
 BUILTIN_TEMPLATES: Mapping[str, Template] = {
-    template.name: template for template in (VIDEO_ARCHIVE, OBSIDIAN_VAULT)
+    template.name: template for template in (VIDEO_ARCHIVE, OBSIDIAN_VAULT, SKILL_TREE)
 }
 
 
