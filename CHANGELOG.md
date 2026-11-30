@@ -7,6 +7,17 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.69.2] - 2026-12-05
+
+### Added
+
+- **Генератор фасадов `eta.sync_facade`.** `public/__init__.py` и
+  `psi/contracts/<axis>.py` выводятся из дерева модулей; алиасы переносятся
+  из HEAD. `make contracts` перегенерирует, `make check` проверяет
+  расхождение — ручные правки этих файлов больше не нужны.
+- **`scripts/agent.sh`**: `status`, `verify`, `gate`, `release`, `watch` —
+  короткий вывод вместо длинных логов и ручных последовательностей.
+
 ## [0.69.1] - 2026-12-05
 
 ### Fixed

@@ -80,6 +80,7 @@ lint-imports:
 
 contracts:
 	$(PY) -m eta.sync_contracts
+	$(PY) -m eta.sync_facade
 
 pin-contract:
 	@test -n "$(CONTRACT)" || (echo "usage: make pin-contract CONTRACT=7.0.0" >&2; exit 2)
@@ -87,6 +88,7 @@ pin-contract:
 
 contracts-check:
 	$(PY) -m eta.sync_contracts --check
+	$(PY) -m eta.sync_facade --check
 
 demo:
 	PYTHON=$(CURDIR)/$(VENV)/bin/python bash scripts/demo.sh

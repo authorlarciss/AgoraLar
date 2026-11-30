@@ -1,4 +1,6 @@
-"""Публичный API модуля alpha продукта: DTO плагинов и настроек."""
+"""Публичный API модуля alpha: реэкспорт из подмодулей."""
+
+from __future__ import annotations
 
 from nu.alpha.public.config import BUILTIN_STORE as BUILTIN_STORE
 from nu.alpha.public.config import DEFAULT_MODE as DEFAULT_MODE
@@ -18,18 +20,18 @@ from nu.alpha.public.profiles import ZoneProfile as ZoneProfile
 
 __all__ = [
     "BUILTIN_STORE",
-    "DEFAULT_STORE",
     "Config",
+    "DEFAULT_MODE",
+    "DEFAULT_STORE",
+    "DepthLevel",
+    "ExtraLevel",
+    "MODES",
+    "PROFILE_TABLE",
+    "PROFILE_VERSION",
     "PluginKind",
     "PluginManifest",
     "RejectedPlugin",
-    "PROFILE_TABLE",
-    "PROFILE_VERSION",
-    "DepthLevel",
     "SourceProfile",
-    "ExtraLevel",
-    "ZoneProfile",
-    "DEFAULT_MODE",
-    "MODES",
     "VIEWER",
+    "ZoneProfile",
 ]
