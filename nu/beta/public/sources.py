@@ -60,6 +60,15 @@ class ProfiledSource(IEntitySource):
     def describe(self) -> str:
         return f"{self.inner.describe()} (профиль {self.profile.name})"
 
+    @property
+    def stripped(self) -> int:
+        """Сколько названий изменила чистка кодов у источника."""
+        return int(getattr(self.inner, "stripped", 0))
+
+    @property
+    def stripped_examples(self) -> list[str]:
+        return list(getattr(self.inner, "stripped_examples", []))
+
     async def scan(self) -> AsyncIterator[Entity]:
         counts: Counter[str] = Counter()
         warnings: list[str] = []

@@ -35,6 +35,7 @@ FIELDS = frozenset(
         "kind_by_suffix",
         "tags_axis",
         "links_axis",
+        "strip_codes",
     }
 )
 
@@ -56,6 +57,13 @@ def _optional_string(data: Mapping[str, Any], key: str, *, origin: str) -> str |
         return None
     if not isinstance(value, str) or not value.strip():
         raise ProfileError(f"{origin}: поле {key!r} должно быть непустой строкой или отсутствовать")
+    return value
+
+
+def _flag(data: Mapping[str, Any], key: str, *, origin: str, default: bool = True) -> bool:
+    value = data.get(key, default)
+    if not isinstance(value, bool):
+        raise ProfileError(f"{origin}: поле {key!r} должно быть true или false")
     return value
 
 
@@ -134,6 +142,7 @@ def parse_profile(data: Mapping[str, Any], *, origin: str = "профиль") ->
         kind_by_suffix=_kind_map(data, origin=origin),
         tags_axis=_optional_string(data, "tags_axis", origin=origin),
         links_axis=_optional_string(data, "links_axis", origin=origin),
+        strip_codes=_flag(data, "strip_codes", origin=origin),
     )
 
 
@@ -157,6 +166,8 @@ def render_profile(profile: SourceProfile, *, table: str = PROFILE_TABLE) -> str
         lines.append(f"tags_axis = {_quote(profile.tags_axis)}")
     if profile.links_axis is not None:
         lines.append(f"links_axis = {_quote(profile.links_axis)}")
+    if not profile.strip_codes:
+        lines.append("strip_codes = false")
     if profile.kind_by_suffix:
         lines.extend(("", f"[{table}.kind_by_suffix]"))
         lines.extend(

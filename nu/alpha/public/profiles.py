@@ -49,3 +49,7 @@ class SourceProfile:
     kind_by_suffix: Mapping[str, str] = field(default_factory=dict)
     tags_axis: str | None = None
     links_axis: str | None = None
+    #: Снимать легаси-код из начала названия (ADR-0041 §5). Включено по
+    #: умолчанию: иначе «название страны» в одном подграфе не равно
+    #: «название страны» в другом. Флаг виден и отключаем до анализа.
+    strip_codes: bool = True

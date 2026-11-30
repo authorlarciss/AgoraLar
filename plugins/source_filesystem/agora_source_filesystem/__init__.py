@@ -73,19 +73,29 @@ class FilesystemSource(IEntitySource):
     #: папке). Оси заполняются по позиции от корня, недостающие остаются
     #: разреженными, `title` берётся из имени файла.
     allow_short: bool = True
+    #: Снимать легаси-код из начала названия (ADR-0041 §5). По умолчанию
+    #: включено: иначе «название страны» в разных подграфах не совпадёт.
+    strip_codes: bool = True
     warnings: list[str] = field(default_factory=list)
+    #: Сколько названий изменено чисткой (для отчёта) и примеры.
+    stripped: int = 0
+    stripped_examples: list[str] = field(default_factory=list)
 
     def describe(self) -> str:
         return f"filesystem:{self.root} (source_id={self.source_id})"
 
     async def scan(self) -> AsyncIterator[Entity]:
         self.warnings = []
+        self.stripped = 0
+        self.stripped_examples = []
         for path in sorted(self.root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in self.suffixes:
                 continue
             entity = self._build(path)
             if entity is not None:
                 yield entity
+        if not self.strip_codes:
+            self.warnings.append("чистка легаси-кодов отключена профилем: названия как в дереве")
 
     # ------------------------------------------------------------- построение
 
@@ -118,10 +128,14 @@ class FilesystemSource(IEntitySource):
 
         title = facets["title"][0]
         assert isinstance(title, CategoricalValue)
-        code_match = _CODE_RE.match(title.value)
+        code_match = _CODE_RE.match(title.value) if self.strip_codes else None
         if code_match:
             code = code_match.group("code")
-            facets["title"] = (CategoricalValue(value=code_match.group("title").strip()),)
+            clean = code_match.group("title").strip()
+            self.stripped += 1
+            if len(self.stripped_examples) < 3:
+                self.stripped_examples.append(f"{title.value} → {clean}")
+            facets["title"] = (CategoricalValue(value=clean),)
             facets["code"] = (CategoricalValue(value=code),)
             expected = self.codes.get(code)
             section = facets.get("section", ())
@@ -132,7 +146,7 @@ class FilesystemSource(IEntitySource):
                     f"{key}: код {code} соответствует section={expected!r}, "
                     f"а каталог даёт {actual!r}"
                 )
-        else:
+        elif self.strip_codes:
             self.warnings.append(f"{key}: в названии каталога нет кода (VTA/VTG/...)")
 
         author, taken_at = parse_filename(path.stem)
@@ -224,6 +238,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
     codes = options.get("codes")
     suffixes = options.get("suffixes")
     allow_short = options.get("allow_short", True)
+    strip_codes = options.get("strip_codes", True)
     return FilesystemSource(
         root=Path(str(root)),
         source_id=str(source_id),
@@ -231,6 +246,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
         codes={str(key): str(value) for key, value in (codes or {}).items()},
         suffixes=tuple(str(item) for item in suffixes) if suffixes else DEFAULT_SUFFIXES,
         allow_short=bool(allow_short),
+        strip_codes=bool(strip_codes),
     )
 
 

@@ -131,6 +131,28 @@ async def test_deep_path_is_still_reported(tmp_path: Path) -> None:
     assert any("глубже ожидаемого" in warning for warning in src.warnings)
 
 
+async def test_codes_are_stripped_and_counted(tmp_path: Path) -> None:
+    tree(tmp_path)
+    src = source(tmp_path)
+    entities = [entity async for entity in src.scan()]
+    title = entities[0].facets["title"][0]
+    assert isinstance(title, CategoricalValue) and title.value == "Berserk"
+    assert src.stripped == 1
+    assert src.stripped_examples == ["VTA Berserk → Berserk"]
+
+
+async def test_codes_can_be_kept(tmp_path: Path) -> None:
+    tree(tmp_path)
+    src = source(tmp_path, strip_codes=False)
+    entities = [entity async for entity in src.scan()]
+    title = entities[0].facets["title"][0]
+    assert isinstance(title, CategoricalValue), "фасет title — категориальное значение"
+    assert title.value == "VTA Berserk", "флаг отключает чистку"
+    assert "code" not in entities[0].facets
+    assert src.stripped == 0
+    assert any("чистка легаси-кодов отключена" in warning for warning in src.warnings)
+
+
 async def test_sparse_author_when_filename_has_no_author(tmp_path: Path) -> None:
     tree(tmp_path, name="plain-clip.mp4")
     entity = await anext(source(tmp_path).scan())

@@ -57,6 +57,8 @@ def _sync_options(args: argparse.Namespace, config: Config) -> dict[str, object]
                 raise CliError(f"bad --code {item!r}, expected CODE=section")
             codes[code] = section
         options["codes"] = codes
+    if config.profile is not None:
+        options.setdefault("strip_codes", config.profile.strip_codes)
     options.update(parse_options(args.option))
     return options
 
@@ -105,6 +107,10 @@ async def _sync_once(args: argparse.Namespace, product: Product, config: Config)
     print(f"[{sync_now().isoformat(timespec='seconds')}] scanned: {len(scanned)}; plan: {summary}")
     if isinstance(source, ProfiledSource):
         print(source.report.summary())
+    stripped = int(getattr(source, "stripped", 0))
+    if stripped:
+        examples = ", ".join(list(getattr(source, "stripped_examples", []))[:3])
+        print(f"коды сняты с названий: {stripped} (например: {examples})")
     if previous is not None:
         print(f"previous: {previous.describe()}")
     for conflict in plan.conflicts:
