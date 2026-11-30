@@ -39,6 +39,7 @@ from axislar_core.contracts import (
     MeasurableValue,
     Origin,
     ReferenceValue,
+    TextValue,
     entity_id_for,
 )
 
@@ -75,6 +76,8 @@ class MarkdownSource(IEntitySource):
     links_axis: str = "links"
     created_axis: str = "created"
     kind: str = "note"
+    #: Отдавать `name`/`path`/`filename` текстовыми осями (ADR-0044, B3).
+    text_axes: bool = False
     warnings: list[str] = field(default_factory=list)
 
     def describe(self) -> str:
@@ -126,11 +129,16 @@ class MarkdownSource(IEntitySource):
         if created is not None:
             facets[self.created_axis] = (MeasurableValue(value=created, unit="s"),)
 
-        scalars = {
-            "title": _title(front, path),
-            "path": key,
-            "filename": path.name,
-        }
+        if self.text_axes:
+            facets["name"] = (TextValue(value=_title(front, path)),)
+            facets["path"] = (TextValue(value=key),)
+            facets["filename"] = (TextValue(value=path.name),)
+
+        scalars = (
+            {}
+            if self.text_axes
+            else {"title": _title(front, path), "path": key, "filename": path.name}
+        )
         return Entity(
             id=entity_id_for(self.source_id, key),
             kind=self.kind,
@@ -314,6 +322,7 @@ def create(options: Mapping[str, Any]) -> MarkdownSource:
         links_axis=str(options.get("links_axis", "links")),
         created_axis=str(options.get("created_axis", "created")),
         kind=str(options.get("kind", "note")),
+        text_axes=bool(options.get("text_axes", False)),
     )
 
 

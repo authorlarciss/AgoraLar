@@ -14,6 +14,7 @@ from axislar_core.contracts import (
     ReferenceValue,
     ScalarDefinition,
     StorageSchema,
+    TextValue,
     entity_id_for,
     run_source_contract,
     run_source_sync_contract,
@@ -166,3 +167,17 @@ def test_manifest_is_plain_data() -> None:
     manifest = plugin()
     assert manifest["requires_contract"] == ">=8,<9"
     assert callable(manifest["factory"])
+
+
+async def test_text_axes_emit_name_path_filename(tmp_path: Path) -> None:
+    from agora_source_markdown import create
+
+    (tmp_path / "note.md").write_text("# Note\n", encoding="utf-8")
+    source = create({"root": str(tmp_path), "source_id": "v", "text_axes": True})
+    entity = await anext(source.scan())
+    assert entity.scalars == {}
+    name = entity.facets["name"][0]
+    assert isinstance(name, (CategoricalValue, TextValue)), "имя — фасет"
+    assert name.value in {"Note", "note"}
+    filename = entity.facets["filename"][0]
+    assert isinstance(filename, TextValue) and filename.value == "note.md"

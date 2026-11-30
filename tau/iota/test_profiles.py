@@ -166,3 +166,11 @@ def test_code_axes_are_parsed_and_rendered() -> None:
 def test_broken_code_axes_are_reported(code_axes: object) -> None:
     with pytest.raises(ProfileError):
         parse_profile({"name": "v", "source": "filesystem", "code_axes": code_axes})
+
+
+def test_text_axes_flag_round_trip() -> None:
+    profile = parse_profile({"name": "v", "source": "filesystem", "text_axes": True})
+    assert profile.text_axes is True
+    rendered = tomllib.loads(render_profile(profile))["source_profile"]
+    assert rendered["text_axes"] is True
+    assert parse_profile({"name": "v", "source": "filesystem"}).text_axes is False

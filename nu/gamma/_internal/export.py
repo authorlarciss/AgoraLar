@@ -101,7 +101,7 @@ def plan_export(
     for entity in entities:
         if entity.deleted_at is not None:
             continue
-        key = entity.scalars.get("path")
+        key = _path_of(entity)
         if not key:
             skipped.append(str(entity.id))
             continue
@@ -261,3 +261,17 @@ __all__ = [
     "plan_export",
     "render_plan",
 ]
+
+
+def _path_of(entity: object) -> str | None:
+    """Путь объекта: скаляр (старые данные) или текстовая ось (ADR-0044)."""
+    scalars = getattr(entity, "scalars", {})
+    value = scalars.get("path")
+    if isinstance(value, str) and value:
+        return value
+    facets = getattr(entity, "facets", {})
+    for candidate in facets.get("path", ()):
+        raw = getattr(candidate, "value", None)
+        if isinstance(raw, str) and raw:
+            return raw
+    return None

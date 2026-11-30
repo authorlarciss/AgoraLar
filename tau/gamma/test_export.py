@@ -223,3 +223,25 @@ def test_cli_unknown_multi_is_rejected_by_parser(
         run_in(tmp_path, "export", "--group-by", "folder", "--multi", "bogus")
     assert exit_info.value.code == 2
     assert "multi" in capsys.readouterr().err
+
+
+def test_path_is_read_from_text_axis_when_scalar_is_gone(tmp_path: Path) -> None:
+    """После перехода на оси путь живёт фасетом, а не скаляром (ADR-0044)."""
+    from axislar_core.contracts import Entity, EntityId, TextValue
+
+    from nu.gamma._internal.export import _path_of
+
+    entity = Entity(
+        id=EntityId("e-1"),
+        kind="video",
+        facets={"path": (TextValue(value="a/b.mp4"),)},
+    )
+    assert _path_of(entity) == "a/b.mp4"
+
+
+def test_entity_without_any_path_is_skipped() -> None:
+    from axislar_core.contracts import Entity, EntityId
+
+    from nu.gamma._internal.export import _path_of
+
+    assert _path_of(Entity(id=EntityId("e-2"), kind="note")) is None

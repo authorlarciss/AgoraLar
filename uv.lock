@@ -144,7 +144,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-source-filesystem"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "plugins/source_filesystem" }
 dependencies = [
     { name = "axislar-contract" },
@@ -184,7 +184,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "agoralar-source-markdown"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "plugins/source_markdown" }
 dependencies = [
     { name = "axislar-contract" },

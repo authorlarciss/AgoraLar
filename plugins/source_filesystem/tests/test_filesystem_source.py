@@ -11,6 +11,7 @@ from axislar_core.contracts import (
     CategoricalValue,
     ScalarDefinition,
     StorageSchema,
+    TextValue,
     run_source_sync_contract,
 )
 
@@ -259,3 +260,13 @@ async def test_deep_path_can_be_allowed(tmp_path: Path) -> None:
     title = entities[0].facets["title"][0]
     assert isinstance(title, CategoricalValue) and title.value == "Berserk"
     assert any("лишние уровни: extra" in warning for warning in src.warnings)
+
+
+async def test_text_axes_replace_scalars(tmp_path: Path) -> None:
+    tree(tmp_path)
+    src = source(tmp_path, text_axes=True)
+    entity = await anext(src.scan())
+    assert entity.scalars == {}, "скаляры уходят, когда включены текстовые оси"
+    path_value = entity.facets["path"][0]
+    assert isinstance(path_value, TextValue)
+    assert path_value.value.startswith("Owner/Video/")

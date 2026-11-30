@@ -61,6 +61,8 @@ VIDEO_ARCHIVE = Template(
         AxisDefinition(name="author", kind=AxisKind.CATEGORICAL, description="автор из имени"),
         AxisDefinition(name="taken_at", kind=AxisKind.MEASURABLE, description="снято, сек"),
         AxisDefinition(name="format", kind=AxisKind.CATEGORICAL, description="расширение"),
+        AxisDefinition(name="path", kind=AxisKind.TEXT, sortable=True, searchable=True),
+        AxisDefinition(name="filename", kind=AxisKind.TEXT, searchable=True),
         AxisDefinition(
             name="related",
             kind=AxisKind.REFERENCE,
@@ -69,16 +71,14 @@ VIDEO_ARCHIVE = Template(
             description="связанные выпуски",
         ),
     ),
-    scalars=(
-        ScalarDefinition(name="path", searchable=True),
-        ScalarDefinition(name="filename", searchable=True),
-    ),
+    scalars=(),
     plugins={
         "sqlite": {"path": "vault.sqlite3"},
         "filesystem": {
             "root": "library",
             "source_id": "library",
             "levels": ["collection", "section", "title"],
+            "text_axes": True,
         },
     },
     profile=SourceProfile(
@@ -112,6 +112,9 @@ OBSIDIAN_VAULT = Template(
     store="sqlite",
     axes=(
         AxisDefinition(name="folder", kind=AxisKind.CATEGORICAL, description="папка заметки"),
+        AxisDefinition(name="name", kind=AxisKind.TEXT, sortable=True, searchable=True),
+        AxisDefinition(name="path", kind=AxisKind.TEXT, sortable=True, searchable=True),
+        AxisDefinition(name="filename", kind=AxisKind.TEXT, searchable=True),
         AxisDefinition(name="tags", kind=AxisKind.CATEGORICAL, multi=True, description="теги"),
         AxisDefinition(name="created", kind=AxisKind.MEASURABLE, description="дата создания, сек"),
         AxisDefinition(
@@ -122,14 +125,10 @@ OBSIDIAN_VAULT = Template(
             description="wiki-ссылки",
         ),
     ),
-    scalars=(
-        ScalarDefinition(name="title", searchable=True),
-        ScalarDefinition(name="path", searchable=True),
-        ScalarDefinition(name="filename", searchable=True),
-    ),
+    scalars=(ScalarDefinition(name="title", searchable=True),),
     plugins={
         "sqlite": {"path": "vault.sqlite3"},
-        "markdown": {"root": "vault", "source_id": "vault"},
+        "markdown": {"root": "vault", "source_id": "vault", "text_axes": True},
     },
     profile=SourceProfile(
         name="obsidian-notes",
@@ -154,10 +153,7 @@ SKILL_TREE = Template(
         AxisDefinition(name="code", kind=AxisKind.CATEGORICAL, description="код навыка"),
         AxisDefinition(name="format", kind=AxisKind.CATEGORICAL, description="расширение"),
     ),
-    scalars=(
-        ScalarDefinition(name="path", searchable=True),
-        ScalarDefinition(name="filename", searchable=True),
-    ),
+    scalars=(),
     plugins={
         "sqlite": {"path": "vault.sqlite3"},
         "filesystem": {
@@ -165,6 +161,7 @@ SKILL_TREE = Template(
             "source_id": "skills",
             "levels": ["zone", "title"],
             "suffixes": [".json"],
+            "text_axes": True,
         },
     },
     profile=SourceProfile(

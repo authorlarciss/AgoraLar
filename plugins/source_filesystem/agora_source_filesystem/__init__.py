@@ -31,6 +31,7 @@ from axislar_core.contracts import (
     IEntitySource,
     MeasurableValue,
     Origin,
+    TextValue,
     entity_id_for,
 )
 
@@ -80,6 +81,10 @@ class FilesystemSource(IEntitySource):
     #: Снимать легаси-код из начала названия (ADR-0041 §5). По умолчанию
     #: включено: иначе «название страны» в разных подграфах не совпадёт.
     strip_codes: bool = True
+    #: Отдавать `path`/`filename` текстовыми осями, а не только скалярами
+    #: (ADR-0044, B3). Включается профилем; скаляры пока остаются для
+    #: совместимости и уйдут после перевода продукта.
+    text_axes: bool = False
     warnings: list[str] = field(default_factory=list)
     #: Код из названия раскладывается в оси: `VTA → {type: video, ...}`.
     code_axes: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
@@ -150,6 +155,10 @@ class FilesystemSource(IEntitySource):
 
         # Код из названия раскладывается в оси, а не в отдельный фасет.
         self._decompose_code(key, facets)
+        if self.text_axes:
+            facets["path"] = (TextValue(value=key),)
+            facets["filename"] = (TextValue(value=path.name),)
+
         author, taken_at = parse_filename(path.stem)
         if author:
             facets["author"] = (CategoricalValue(value=author),)
@@ -160,7 +169,7 @@ class FilesystemSource(IEntitySource):
         return Entity(
             id=entity_id_for(self.source_id, key),
             kind="video" if path.suffix.lower() in {".mp4", ".webm", ".mov", ".mkv"} else "image",
-            scalars={"path": key, "filename": path.name},
+            scalars={} if self.text_axes else {"path": key, "filename": path.name},
             facets=facets,
             owners={axis: FacetOwner.SOURCE for axis in facets},
             origin=Origin(
@@ -286,6 +295,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
     allow_short = options.get("allow_short", True)
     strip_codes = options.get("strip_codes", True)
     allow_deep = options.get("allow_deep", False)
+    text_axes = options.get("text_axes", False)
     code_axes_raw = options.get("code_axes") or {}
     return FilesystemSource(
         root=Path(str(root)),
@@ -296,6 +306,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
         allow_short=bool(allow_short),
         strip_codes=bool(strip_codes),
         allow_deep=bool(allow_deep),
+        text_axes=bool(text_axes),
         code_axes={
             str(code): {str(axis): str(value) for axis, value in dict(mapping).items()}
             for code, mapping in dict(code_axes_raw).items()

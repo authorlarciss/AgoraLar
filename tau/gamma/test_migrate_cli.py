@@ -73,3 +73,21 @@ def test_json_plan_is_printed(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     assert run_in(tmp_path, "migrate", "scalars", "--json") == 0
     out = capsys.readouterr().out
     assert '"axes_to_add"' in out
+
+
+def test_migrate_ignores_objects_without_scalars(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "agoralar.toml").write_text(
+        f'store = "sqlite"\ndata = "{tmp_path / "v.sqlite3"}"\n', encoding="utf-8"
+    )
+    assert run_in(tmp_path, "put", "--id", "e1", "--kind", "note") == 0
+    assert run_in(tmp_path, "migrate", "scalars", "--apply") == 0
+    assert "перенесено объектов: 0" in capsys.readouterr().out
+
+
+def test_migrate_add_axis_failure_stops(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project(tmp_path)
+    # ось name уже занята словарём: миграция должна отказать до записи
+    assert run_in(tmp_path, "schema", "add-axis", "--name", "name", "--kind", "categorical") == 0
+    assert run_in(tmp_path, "migrate", "scalars", "--apply") == 2
