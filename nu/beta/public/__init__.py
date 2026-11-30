@@ -30,6 +30,11 @@ from nu.beta.public.journal import JournalError as JournalError
 from nu.beta.public.journal import journal_path_for as journal_path_for
 from nu.beta.public.journal import make_entry as make_entry
 from nu.beta.public.journal import undo_last as undo_last
+from nu.beta.public.migrate import MigrationPlan as MigrationPlan
+from nu.beta.public.migrate import ScalarMove as ScalarMove
+from nu.beta.public.migrate import apply_scalar_migration as apply_scalar_migration
+from nu.beta.public.migrate import plan_scalar_migration as plan_scalar_migration
+from nu.beta.public.migrate import rewrite_entity as rewrite_entity
 from nu.beta.public.objects import TITLE_SCALAR as TITLE_SCALAR
 from nu.beta.public.objects import LinkRow as LinkRow
 from nu.beta.public.objects import ObjectList as ObjectList
@@ -211,4 +216,9 @@ __all__ = [
     "CopyResult",
     "apply_copy",
     "plan_copy",
+    "MigrationPlan",
+    "ScalarMove",
+    "apply_scalar_migration",
+    "plan_scalar_migration",
+    "rewrite_entity",
 ]

@@ -172,3 +172,46 @@ def test_export_requires_depth(tmp_path: Path, capsys: pytest.CaptureFixture[str
     make_config(tmp_path)
     assert export_run(tmp_path, "--root", str(tmp_path / "tree")) == 2
     assert "нужен --depth" in capsys.readouterr().err
+
+
+def test_export_reports_ambiguity(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Объект с двумя значениями по оси попадает в отчёт, а не в случайную папку."""
+    import asyncio
+
+    from axislar_core.contracts import CategoricalValue, Entity, EntityId
+
+    from nu.psi.contracts.iota import load_config
+    from nu.psi.product import build_product
+
+    make_config(tmp_path)
+    config = load_config(tmp_path / "agoralar.toml")
+
+    async def seed() -> None:
+        product = build_product(config=config)
+        await product.core.add_axis(
+            AxisDefinition(name="zone", kind=AxisKind.CATEGORICAL, multi=True)
+        )
+        await product.core.upsert(
+            Entity(
+                id=EntityId("m-1"),
+                kind="video",
+                facets={"zone": (CategoricalValue(value="one"), CategoricalValue(value="two"))},
+            )
+        )
+
+    from axislar_core.contracts import AxisDefinition, AxisKind
+
+    asyncio.run(seed())
+    assert export_run(tmp_path, "--root", str(tmp_path / "tree"), "--depth", "zone") == 0
+    err = capsys.readouterr().err
+    assert "несколько значений по zone" in err
+
+
+def test_export_rejects_unknown_multi_policy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make_config(tmp_path)
+    assert (
+        export_run(tmp_path, "--root", str(tmp_path / "t"), "--depth", "zone", "--multi", "all")
+        == 0
+    )

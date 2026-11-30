@@ -86,6 +86,15 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    migrate = subparsers.add_parser("migrate", help="миграция скаляров в оси (ADR-0044)")
+    migrate_sub = migrate.add_subparsers(dest="migrate_command", required=True)
+    migrate_scalars = migrate_sub.add_parser("scalars", help="перенести скаляры в оси")
+    migrate_scalars.add_argument("--apply", action="store_true", help="выполнить перенос")
+    migrate_scalars.add_argument(
+        "--map", action="append", default=[], help="скаляр=ось (можно несколько)"
+    )
+    migrate_scalars.add_argument("--json", action="store_true", help="машинный план")
+
     copy = subparsers.add_parser("copy", help="копия источника в данные проекта (ADR-0034)")
     copy.add_argument("--source", required=True, help="корень источника")
     copy.add_argument("--target", required=True, help="куда копировать")

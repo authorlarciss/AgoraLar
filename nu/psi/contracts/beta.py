@@ -26,6 +26,7 @@ from nu.beta.public import JournalEntry as JournalEntry
 from nu.beta.public import JournalError as JournalError
 from nu.beta.public import LevelStat as LevelStat
 from nu.beta.public import LinkRow as LinkRow
+from nu.beta.public import MigrationPlan as MigrationPlan
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
 from nu.beta.public import PluginRegistry as PluginRegistry
@@ -33,6 +34,7 @@ from nu.beta.public import ProfiledSource as ProfiledSource
 from nu.beta.public import ProjectRecord as ProjectRecord
 from nu.beta.public import ProjectRegistry as ProjectRegistry
 from nu.beta.public import RegistryState as RegistryState
+from nu.beta.public import ScalarMove as ScalarMove
 from nu.beta.public import ScalarStats as ScalarStats
 from nu.beta.public import SimilarityUnavailableError as SimilarityUnavailableError
 from nu.beta.public import StoreStats as StoreStats
@@ -49,6 +51,7 @@ from nu.beta.public import analyze_tree as analyze_tree
 from nu.beta.public import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public import apply_copy as apply_copy
 from nu.beta.public import apply_patches as apply_patches
+from nu.beta.public import apply_scalar_migration as apply_scalar_migration
 from nu.beta.public import apply_setup as apply_setup
 from nu.beta.public import bulk_patch as bulk_patch
 from nu.beta.public import cache_root as cache_root
@@ -69,6 +72,7 @@ from nu.beta.public import make_entry as make_entry
 from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import plan_copy as plan_copy
+from nu.beta.public import plan_scalar_migration as plan_scalar_migration
 from nu.beta.public import plan_tree_export as plan_tree_export
 from nu.beta.public import preview_setup as preview_setup
 from nu.beta.public import profile_axes as profile_axes
@@ -84,6 +88,7 @@ from nu.beta.public import referenced_hashes as referenced_hashes
 from nu.beta.public import registry_path as registry_path
 from nu.beta.public import remember_project as remember_project
 from nu.beta.public import render_tree as render_tree
+from nu.beta.public import rewrite_entity as rewrite_entity
 from nu.beta.public import save_state as save_state
 from nu.beta.public import setup_state as setup_state
 from nu.beta.public import similar_entity as similar_entity
@@ -194,4 +199,9 @@ __all__ = [
     "CopyResult",
     "apply_copy",
     "plan_copy",
+    "MigrationPlan",
+    "ScalarMove",
+    "apply_scalar_migration",
+    "plan_scalar_migration",
+    "rewrite_entity",
 ]

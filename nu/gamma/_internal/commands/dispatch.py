@@ -19,6 +19,7 @@ from nu.gamma._internal.commands.copy import run_copy
 from nu.gamma._internal.commands.export import run_export, run_visualize
 from nu.gamma._internal.commands.init import run_init
 from nu.gamma._internal.commands.links import run_links
+from nu.gamma._internal.commands.migrate import run_migrate
 from nu.gamma._internal.commands.objects import (
     run_config_show,
     run_put,
@@ -96,6 +97,9 @@ async def run(args: argparse.Namespace) -> int:
     store = args.store or config.store
     options = {"path": str(args.data)} if args.data is not None else {}
     product = build_product(store, options, config=config)
+
+    if args.command == "migrate":
+        return await run_migrate(args, product)
 
     if args.command == "copy":
         return await run_copy(args, product)
