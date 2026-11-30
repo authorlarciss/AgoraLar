@@ -7,6 +7,16 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.69.1] - 2026-12-05
+
+### Fixed
+
+- Пины всех плагинов подняты под контракт 8 (`source-sql` 0.3, `markdown`
+  0.2, `http` 0.3, анализаторы 0.2, `ffprobe` 0.2). Раньше подняты были
+  только три пина, и `pip install agoralar` подтягивал старый
+  `agoralar-source-http 0.2.8` с `axislar-contract<8` — контейнерный образ
+  не собирался (`ResolutionImpossible`).
+
 ## [0.69.0] - 2026-12-05
 
 ### Added

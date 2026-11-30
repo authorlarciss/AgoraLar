@@ -20,12 +20,12 @@ dependencies = [
     "agoralar-store-json>=0.6,<0.7",
     "agoralar-store-sqlite>=0.5,<0.6",
     "agoralar-source-filesystem>=0.4,<0.5",
-    "agoralar-source-sql>=0.2,<0.3",
-    "agoralar-source-markdown>=0.1,<0.2",
-    "agoralar-source-http>=0.2,<0.3",
-    "agoralar-analyzer-text>=0.1,<0.2",
-    "agoralar-analyzer-hashing>=0.1,<0.2",
-    "agoralar-analyzer-image>=0.1,<0.2",
+    "agoralar-source-sql>=0.3,<0.4",
+    "agoralar-source-markdown>=0.2,<0.3",
+    "agoralar-source-http>=0.3,<0.4",
+    "agoralar-analyzer-text>=0.2,<0.3",
+    "agoralar-analyzer-hashing>=0.2,<0.3",
+    "agoralar-analyzer-image>=0.2,<0.3",
 ]
 
 [tool.uv.sources]
@@ -48,13 +48,13 @@ desktop = ["pywebview>=5.0"]
 # QtWebEngine может отрисовать пустое окно — тогда нужен GTK-путь (см. README).
 desktop-qt = ["pywebview>=5.0", "pyside6>=6.6", "qtpy>=2.4"]
 # Экстрактор видео: ffprobe → duration/width/height/codec. Нужен ffprobe в PATH.
-extract-ffprobe = ["agoralar-extractor-ffprobe>=0.1,<0.2"]
+extract-ffprobe = ["agoralar-extractor-ffprobe>=0.2,<0.3"]
 # Внешний интерфейс: статика и автопоиск через entry point agoralar.ui.
 ui = ["agoralar-ui>=0.2,<1"]
 dev = [
     # extractor-плагин — только для разработки: в поставку продукта не входит,
     # но нужен, чтобы тесты и `agoralar extract` работали из репозитория.
-    "agoralar-extractor-ffprobe>=0.1,<0.2",
+    "agoralar-extractor-ffprobe>=0.2,<0.3",
     "pre-commit>=3.6",
     "ruff>=0.6",
     "mypy>=1.10",
