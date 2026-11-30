@@ -20,6 +20,7 @@ from nu.iota.public.templates import Template as Template
 from nu.iota.public.templates import UnknownTemplateError as UnknownTemplateError
 from nu.iota.public.templates import available_templates as available_templates
 from nu.iota.public.templates import load_template as load_template
+from nu.iota.public.walk import iter_files as iter_files
 
 __all__ = [
     "DEFAULT_CONFIG_NAME",
@@ -42,4 +43,5 @@ __all__ = [
     "ProfileError",
     "parse_profile",
     "render_profile",
+    "iter_files",
 ]

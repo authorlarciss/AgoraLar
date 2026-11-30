@@ -30,6 +30,7 @@ from nu.gamma._internal.commands.project import _open_project
 from nu.gamma._internal.commands.projects import run_project
 from nu.gamma._internal.commands.serve import run_desktop_cmd, run_serve
 from nu.gamma._internal.commands.sync import run_sync, run_watch
+from nu.gamma._internal.commands.tree import run_tree_analyze
 from nu.psi.product import build_product
 
 
@@ -49,6 +50,9 @@ async def run(args: argparse.Namespace) -> int:
 
     if args.command == "init":
         return await run_init(args)
+
+    if args.command == "tree":
+        return run_tree_analyze(args)
 
     if args.command == "serve" and getattr(args, "project", None):
         from dataclasses import replace

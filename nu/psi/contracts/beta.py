@@ -20,6 +20,7 @@ from nu.beta.public import ImportReport as ImportReport
 from nu.beta.public import Journal as Journal
 from nu.beta.public import JournalEntry as JournalEntry
 from nu.beta.public import JournalError as JournalError
+from nu.beta.public import LevelStat as LevelStat
 from nu.beta.public import LinkRow as LinkRow
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
@@ -31,11 +32,14 @@ from nu.beta.public import RegistryState as RegistryState
 from nu.beta.public import ScalarStats as ScalarStats
 from nu.beta.public import SimilarityUnavailableError as SimilarityUnavailableError
 from nu.beta.public import StoreStats as StoreStats
+from nu.beta.public import StructureReport as StructureReport
 from nu.beta.public import Subgraph as Subgraph
 from nu.beta.public import SyncState as SyncState
 from nu.beta.public import SyncStateError as SyncStateError
 from nu.beta.public import UnknownPluginError as UnknownPluginError
+from nu.beta.public import ZoneCandidate as ZoneCandidate
 from nu.beta.public import analyze_entity as analyze_entity
+from nu.beta.public import analyze_tree as analyze_tree
 from nu.beta.public import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import apply_setup as apply_setup
@@ -162,4 +166,8 @@ __all__ = [
     "validate_profile",
     "ImportReport",
     "ProfiledSource",
+    "analyze_tree",
+    "LevelStat",
+    "StructureReport",
+    "ZoneCandidate",
 ]

@@ -86,6 +86,15 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    tree = subparsers.add_parser("tree", help="отчёт о структуре дерева (ADR-0041)")
+    tree_sub = tree.add_subparsers(dest="tree_command", required=True)
+    tree_analyze = tree_sub.add_parser("analyze", help="структура дерева: зоны и выбросы")
+    tree_analyze.add_argument("--root", required=True, help="корень источника")
+    tree_analyze.add_argument(
+        "--suffixes", default="", help="какие расширения считать, через запятую"
+    )
+    tree_analyze.add_argument("--json", action="store_true", help="машинный вывод")
+
     links = subparsers.add_parser("links", help="кто ссылается на объект")
     links.add_argument("--id", required=True, help="id объекта")
     links.add_argument("--axis", action="append", default=[], help="ограничить осью")

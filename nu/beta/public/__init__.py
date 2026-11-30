@@ -80,6 +80,10 @@ from nu.beta.public.stats import AxisStats as AxisStats
 from nu.beta.public.stats import ScalarStats as ScalarStats
 from nu.beta.public.stats import StoreStats as StoreStats
 from nu.beta.public.stats import store_stats as store_stats
+from nu.beta.public.structure import LevelStat as LevelStat
+from nu.beta.public.structure import StructureReport as StructureReport
+from nu.beta.public.structure import ZoneCandidate as ZoneCandidate
+from nu.beta.public.structure import analyze_tree as analyze_tree
 from nu.beta.public.sync_state import STATE_VERSION as STATE_VERSION
 from nu.beta.public.sync_state import SyncState as SyncState
 from nu.beta.public.sync_state import SyncStateError as SyncStateError
@@ -179,4 +183,8 @@ __all__ = [
     "validate_profile",
     "ProfiledSource",
     "ImportReport",
+    "LevelStat",
+    "StructureReport",
+    "ZoneCandidate",
+    "analyze_tree",
 ]

@@ -20,6 +20,7 @@ from nu.iota.public import parse_profile as parse_profile
 from nu.iota.public import render_config as render_config
 from nu.iota.public import render_profile as render_profile
 from nu.iota.public import save_config as save_config
+from nu.iota.public.walk import iter_files as iter_files
 
 __all__ = [
     "DEFAULT_CONFIG_NAME",
@@ -42,4 +43,5 @@ __all__ = [
     "ProfileError",
     "parse_profile",
     "render_profile",
+    "iter_files",
 ]
