@@ -58,6 +58,9 @@ cmd_gate() {
   log="$(mktemp)"
   make check >"$log" 2>&1
   rc=$?
+  local summary
+  summary="$(grep -E "passed" "$log" | tail -1)"
+  printf '%s %s\n' "$(date -u '+%Y-%m-%dT%H:%MZ')" "$summary" > .dsh/last-gate.txt 2>/dev/null || true
   if [ $rc -eq 0 ]; then
     grep -E "passed|TOTAL" "$log" | tail -2
   else

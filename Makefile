@@ -86,6 +86,9 @@ pin-contract:
 	@test -n "$(CONTRACT)" || (echo "usage: make pin-contract CONTRACT=7.0.0" >&2; exit 2)
 	$(PY) -m eta.contract_pins --contract $(CONTRACT)
 
+state:
+	./scripts/state.sh
+
 contracts-check:
 	$(PY) -m eta.sync_contracts --check
 	$(PY) -m eta.sync_facade --check
