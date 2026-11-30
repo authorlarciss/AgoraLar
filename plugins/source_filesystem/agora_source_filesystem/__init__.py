@@ -68,6 +68,11 @@ class FilesystemSource(IEntitySource):
     levels: tuple[str, ...] = DEFAULT_LEVELS
     codes: Mapping[str, str] = field(default_factory=dict)
     suffixes: tuple[str, ...] = DEFAULT_SUFFIXES
+    #: Короткий путь — законный случай (ADR-0040): файл лежит выше, чем
+    #: ожидает профиль (эдит сразу по нескольким персонажам — в родительской
+    #: папке). Оси заполняются по позиции от корня, недостающие остаются
+    #: разреженными, `title` берётся из имени файла.
+    allow_short: bool = True
     warnings: list[str] = field(default_factory=list)
 
     def describe(self) -> str:
@@ -89,15 +94,27 @@ class FilesystemSource(IEntitySource):
         key = relative.as_posix()
         parts = relative.parts[:-1]
 
-        if len(parts) != len(self.levels):
+        if len(parts) > len(self.levels):
+            self.warnings.append(
+                f"{key}: дерево глубже ожидаемого — {len(parts)} уровней против "
+                f"{len(self.levels)}; объект пропущен"
+            )
+            return None
+        if len(parts) < len(self.levels) and not self.allow_short:
             self.warnings.append(
                 f"{key}: ожидалось {len(self.levels)} уровней каталогов, найдено {len(parts)}"
             )
             return None
 
         facets: dict[str, tuple[FacetValue, ...]] = {}
-        for level, value in zip(self.levels, parts, strict=True):
+        for level, value in zip(self.levels, parts, strict=False):
             facets[level] = (CategoricalValue(value=value),)
+        if "title" not in facets:
+            facets["title"] = (CategoricalValue(value=path.stem),)
+            self.warnings.append(
+                f"{key}: короткий путь ({len(parts)} из {len(self.levels)} уровней) — "
+                f"title взят из имени файла, остальные оси разреженные"
+            )
 
         title = facets["title"][0]
         assert isinstance(title, CategoricalValue)
@@ -206,12 +223,14 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
     levels = options.get("levels")
     codes = options.get("codes")
     suffixes = options.get("suffixes")
+    allow_short = options.get("allow_short", True)
     return FilesystemSource(
         root=Path(str(root)),
         source_id=str(source_id),
         levels=tuple(str(level) for level in levels) if levels else DEFAULT_LEVELS,
         codes={str(key): str(value) for key, value in (codes or {}).items()},
         suffixes=tuple(str(item) for item in suffixes) if suffixes else DEFAULT_SUFFIXES,
+        allow_short=bool(allow_short),
     )
 
 

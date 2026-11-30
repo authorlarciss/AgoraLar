@@ -166,7 +166,7 @@ make demo    # шаблон → синхронизация каталога → 
 Своё хранилище:
 
 ```bash
-agoralar init --list                      # шаблоны: video-archive, obsidian-vault
+agoralar init --list                      # шаблоны: video-archive, obsidian-vault, skill-tree
 agoralar init --template video-archive    # agoralar.toml + оси в сторе
 mkdir -p library/collection-a/noir/"VTA Night City"
 # ... положить файлы в library/<collection>/<section>/<title>/ ...
@@ -182,6 +182,12 @@ agoralar init --template obsidian-vault    # оси: folder, tags, created, link
 agoralar sync --source markdown --apply
 agoralar query --filter tags:contains=noir
 ```
+
+Шаблоны несут профиль источника (ADR-0039): `init` пишет его в
+`[source_profile]`, и `sync` сразу знает, что исключить и какие оси взять из
+пути. `skill-tree` — синтетическая фикстура универсальности (ADR-0038):
+настоящей структуры навыков пока нет, цель — вести дерево навыков в Agora
+как многомерную модель и экспортировать в линейное дерево для лоадера.
 
 Повторный `init` без `--force` отказывает, с `--force` только добавляет
 недостающие оси: оси неизменяемы (DOMAIN A4), переименовать их нельзя.

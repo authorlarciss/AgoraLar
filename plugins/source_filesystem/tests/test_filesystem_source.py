@@ -8,6 +8,7 @@ import pytest
 from axislar_core.contracts import (
     AxisDefinition,
     AxisKind,
+    CategoricalValue,
     ScalarDefinition,
     StorageSchema,
     run_source_sync_contract,
@@ -92,13 +93,42 @@ async def test_missing_code_is_reported(tmp_path: Path) -> None:
     assert any("нет кода" in warning for warning in src.warnings)
 
 
-async def test_unexpected_depth_is_skipped(tmp_path: Path) -> None:
+async def test_short_path_is_accepted_with_sparse_axes(tmp_path: Path) -> None:
+    folder = tmp_path / "Owner" / "Video"
+    folder.mkdir(parents=True)
+    (folder / "multi-characters.mp4").write_bytes(b"x")
+    src = source(tmp_path)
+    entities = [entity async for entity in src.scan()]
+    assert len(entities) == 1, "эдит по нескольким персонажам лежит в родительской папке"
+    entity = entities[0]
+    owner, media, title = (
+        entity.facets["owner"][0],
+        entity.facets["media"][0],
+        entity.facets["title"][0],
+    )
+    assert isinstance(owner, CategoricalValue) and owner.value == "Owner"
+    assert isinstance(media, CategoricalValue) and media.value == "Video"
+    assert "section" not in entity.facets, "недостающие уровни — разреженность"
+    assert isinstance(title, CategoricalValue) and title.value == "multi-characters"
+    assert any("короткий путь" in warning for warning in src.warnings)
+
+
+async def test_short_path_can_be_forbidden(tmp_path: Path) -> None:
     folder = tmp_path / "Owner" / "Video"
     folder.mkdir(parents=True)
     (folder / "x_1738099584068.mp4").write_bytes(b"x")
-    src = source(tmp_path)
+    src = source(tmp_path, allow_short=False)
     assert [entity async for entity in src.scan()] == []
     assert any("уровней каталогов" in warning for warning in src.warnings)
+
+
+async def test_deep_path_is_still_reported(tmp_path: Path) -> None:
+    folder = tmp_path / "Owner" / "Video" / "Treat" / "Anime" / "VTA Berserk" / "extra"
+    folder.mkdir(parents=True)
+    (folder / "x.mp4").write_bytes(b"x")
+    src = source(tmp_path)
+    assert [entity async for entity in src.scan()] == []
+    assert any("глубже ожидаемого" in warning for warning in src.warnings)
 
 
 async def test_sparse_author_when_filename_has_no_author(tmp_path: Path) -> None:

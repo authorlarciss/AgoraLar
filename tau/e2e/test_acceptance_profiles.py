@@ -165,9 +165,9 @@ levels = ["owner", "media", "shelf", "section", "title"]
     assert sync(tmp_path, "filesystem", library, "owner-media") == 0
     out = capsys.readouterr().out
     assert "profile video-archive" in out
-    assert "scanned: 1" in out
-    assert "виды: video=1" in out
-    assert "applied: 1" in out
+    assert "scanned: 2" in out, "эдит в родительской папке — короткий путь, не потеря"
+    assert "виды: video=2" in out
+    assert "applied: 2" in out
 
 
 @pytest.mark.e2e
