@@ -139,3 +139,30 @@ def test_zone_errors_are_reported() -> None:
         parse_profile({**base, "zone": [{"match": "a", "deep": True}]})
     with pytest.raises(ProfileError, match="offset"):
         parse_profile({**base, "zone": [{"match": "a", "extra": {"axis": "x", "offset": -1}}]})
+
+
+def test_code_axes_are_parsed_and_rendered() -> None:
+    profile = parse_profile(
+        {
+            "name": "video",
+            "source": "filesystem",
+            "code_axes": {"VTA": {"type": "video", "purpose": "treat"}},
+        }
+    )
+    assert profile.code_axes["VTA"]["purpose"] == "treat"
+    restored = tomllib.loads(render_profile(profile))["source_profile"]
+    assert restored["code_axes"]["VTA"]["type"] == "video"
+
+
+@pytest.mark.parametrize(
+    "code_axes",
+    [
+        {"VTA": {}},
+        {"": {"type": "video"}},
+        {"VTA": {"type": ""}},
+        "VTA=video",
+    ],
+)
+def test_broken_code_axes_are_reported(code_axes: object) -> None:
+    with pytest.raises(ProfileError):
+        parse_profile({"name": "v", "source": "filesystem", "code_axes": code_axes})

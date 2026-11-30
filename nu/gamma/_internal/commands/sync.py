@@ -59,6 +59,11 @@ def _sync_options(args: argparse.Namespace, config: Config) -> dict[str, object]
         options["codes"] = codes
     if config.profile is not None:
         options.setdefault("strip_codes", config.profile.strip_codes)
+        if config.profile.code_axes:
+            options.setdefault(
+                "code_axes",
+                {code: dict(mapping) for code, mapping in config.profile.code_axes.items()},
+            )
         if any(zone.extra is not None for zone in config.profile.zones):
             # Редкая глубина описана зоной: источник не должен терять такие
             # объекты до профиля (ADR-0041 §4).

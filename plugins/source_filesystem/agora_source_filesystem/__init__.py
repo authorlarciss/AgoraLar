@@ -81,9 +81,13 @@ class FilesystemSource(IEntitySource):
     #: включено: иначе «название страны» в разных подграфах не совпадёт.
     strip_codes: bool = True
     warnings: list[str] = field(default_factory=list)
+    #: Код из названия раскладывается в оси: `VTA → {type: video, ...}`.
+    code_axes: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
     #: Сколько названий изменено чисткой (для отчёта) и примеры.
     stripped: int = 0
     stripped_examples: list[str] = field(default_factory=list)
+    #: Коды, для которых нет разложения в оси (одно предупреждение на прогон).
+    unmapped_codes: list[str] = field(default_factory=list)
 
     def describe(self) -> str:
         return f"filesystem:{self.root} (source_id={self.source_id})"
@@ -92,12 +96,18 @@ class FilesystemSource(IEntitySource):
         self.warnings = []
         self.stripped = 0
         self.stripped_examples = []
+        self.unmapped_codes = []
         for path in sorted(self.root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in self.suffixes:
                 continue
             entity = self._build(path)
             if entity is not None:
                 yield entity
+        if self.unmapped_codes:
+            codes = ", ".join(sorted(set(self.unmapped_codes)))
+            self.warnings.append(
+                f"коды без разложения в оси (code_axes): {codes} — названия очищены, осей не добавлено"
+            )
         if not self.strip_codes:
             self.warnings.append("чистка легаси-кодов отключена профилем: названия как в дереве")
 
@@ -128,36 +138,18 @@ class FilesystemSource(IEntitySource):
         facets: dict[str, tuple[FacetValue, ...]] = {}
         for level, value in zip(self.levels, parts, strict=False):
             facets[level] = (CategoricalValue(value=value),)
-        if "title" not in facets:
+
+        # Название — только если человек объявил ось `title` (ADR-0042).
+        # Техническое имя файла живёт в скаляре `filename`, а не в названии.
+        if "title" in self.levels and "title" not in facets:
             facets["title"] = (CategoricalValue(value=path.stem),)
             self.warnings.append(
                 f"{key}: короткий путь ({len(parts)} из {len(self.levels)} уровней) — "
                 f"title взят из имени файла, остальные оси разреженные"
             )
 
-        title = facets["title"][0]
-        assert isinstance(title, CategoricalValue)
-        code_match = _CODE_RE.match(title.value) if self.strip_codes else None
-        if code_match:
-            code = code_match.group("code")
-            clean = code_match.group("title").strip()
-            self.stripped += 1
-            if len(self.stripped_examples) < 3:
-                self.stripped_examples.append(f"{title.value} → {clean}")
-            facets["title"] = (CategoricalValue(value=clean),)
-            facets["code"] = (CategoricalValue(value=code),)
-            expected = self.codes.get(code)
-            section = facets.get("section", ())
-            first_section = section[0] if section else None
-            actual = first_section.value if isinstance(first_section, CategoricalValue) else None
-            if expected is not None and actual is not None and expected.lower() != actual.lower():
-                self.warnings.append(
-                    f"{key}: код {code} соответствует section={expected!r}, "
-                    f"а каталог даёт {actual!r}"
-                )
-        elif self.strip_codes:
-            self.warnings.append(f"{key}: в названии каталога нет кода (VTA/VTG/...)")
-
+        # Код из названия раскладывается в оси, а не в отдельный фасет.
+        self._decompose_code(key, facets)
         author, taken_at = parse_filename(path.stem)
         if author:
             facets["author"] = (CategoricalValue(value=author),)
@@ -178,6 +170,51 @@ class FilesystemSource(IEntitySource):
                 hash_algo=f"partial-sha256-{HASH_CHUNK}",
             ),
         )
+
+    def _decompose_code(self, key: str, facets: dict[str, tuple[FacetValue, ...]]) -> None:
+        """Снять код с последнего уровня и разложить его в объявленные оси.
+
+        `VTA` — свёрнутая запись осей (`type`, `purpose`, `category`), поэтому
+        фасет `code` не создаётся (ADR-0042). Если разложения нет, код просто
+        снимается, а в отчёт попадает предупреждение.
+        """
+        axis = "title" if "title" in self.levels else (self.levels[-1] if self.levels else None)
+        if axis is None or axis not in facets:
+            return
+        value = facets[axis][0]
+        if not isinstance(value, CategoricalValue):
+            return
+        if not self.strip_codes:
+            return
+        match = _CODE_RE.match(value.value)
+        if match is None:
+            self.warnings.append(f"{key}: в названии каталога нет кода (VTA/VTG/...)")
+            return
+        code = match.group("code")
+        clean = match.group("title").strip()
+        self.stripped += 1
+        if len(self.stripped_examples) < 3:
+            self.stripped_examples.append(f"{value.value} → {clean}")
+        facets[axis] = (CategoricalValue(value=clean),)
+        # Устаревшая подсказка: `codes` сверяет код с ожидаемым разделом.
+        expected = self.codes.get(code)
+        section = facets.get("section", ())
+        first_section = section[0] if section else None
+        if (
+            isinstance(first_section, CategoricalValue)
+            and expected is not None
+            and expected.lower() != first_section.value.lower()
+        ):
+            self.warnings.append(
+                f"{key}: код {code} соответствует section={expected!r}, "
+                f"а каталог даёт {first_section.value!r}"
+            )
+        mapping = self.code_axes.get(code)
+        if not mapping:
+            self.unmapped_codes.append(code)
+            return
+        for target, raw in mapping.items():
+            facets[target] = (CategoricalValue(value=raw),)
 
 
 # ------------------------------------------------------------------- утилиты
@@ -249,6 +286,7 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
     allow_short = options.get("allow_short", True)
     strip_codes = options.get("strip_codes", True)
     allow_deep = options.get("allow_deep", False)
+    code_axes_raw = options.get("code_axes") or {}
     return FilesystemSource(
         root=Path(str(root)),
         source_id=str(source_id),
@@ -258,6 +296,10 @@ def create(options: Mapping[str, Any]) -> FilesystemSource:
         allow_short=bool(allow_short),
         strip_codes=bool(strip_codes),
         allow_deep=bool(allow_deep),
+        code_axes={
+            str(code): {str(axis): str(value) for axis, value in dict(mapping).items()}
+            for code, mapping in dict(code_axes_raw).items()
+        },
     )
 
 

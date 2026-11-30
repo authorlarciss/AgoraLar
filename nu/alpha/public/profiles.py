@@ -83,3 +83,6 @@ class SourceProfile:
     strip_codes: bool = True
     #: Зоны дерева (ADR-0041). Пусто — плоский профиль, как в v1.
     zones: tuple[ZoneProfile, ...] = ()
+    #: Код из названия раскладывается в оси (ADR-0042):
+    #: `{"VTA": {"type": "video", "purpose": "treat"}}`.
+    code_axes: Mapping[str, Mapping[str, str]] = field(default_factory=dict)

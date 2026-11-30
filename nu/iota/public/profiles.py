@@ -39,6 +39,7 @@ FIELDS = frozenset(
         "links_axis",
         "strip_codes",
         "zone",
+        "code_axes",
     }
 )
 
@@ -148,7 +149,26 @@ def parse_profile(data: Mapping[str, Any], *, origin: str = "профиль") ->
         links_axis=_optional_string(data, "links_axis", origin=origin),
         strip_codes=_flag(data, "strip_codes", origin=origin),
         zones=_zones(data.get("zone", ()), origin=origin),
+        code_axes=_code_axes(data.get("code_axes", {}), origin=origin),
     )
+
+
+def _code_axes(raw: object, *, origin: str) -> Mapping[str, Mapping[str, str]]:
+    if not isinstance(raw, Mapping):
+        raise ProfileError(f"{origin}: поле 'code_axes' должно быть таблицей")
+    result: dict[str, Mapping[str, str]] = {}
+    for code, mapping in raw.items():
+        if not isinstance(code, str) or not code.strip():
+            raise ProfileError(f"{origin}: код в code_axes должен быть непустой строкой")
+        if not isinstance(mapping, Mapping) or not mapping:
+            raise ProfileError(f"{origin}: code_axes[{code!r}] должен быть непустой таблицей")
+        values: dict[str, str] = {}
+        for axis, value in mapping.items():
+            values[_require_name(axis, origin, f"code_axes[{code!r}]")] = _require_name(
+                value, origin, f"code_axes[{code!r}][{axis!r}]"
+            )
+        result[code] = values
+    return result
 
 
 def _zones(raw: object, *, origin: str) -> tuple[ZoneProfile, ...]:
@@ -245,6 +265,11 @@ def render_profile(profile: SourceProfile, *, table: str = PROFILE_TABLE) -> str
         lines.append(f"links_axis = {_quote(profile.links_axis)}")
     if not profile.strip_codes:
         lines.append("strip_codes = false")
+    if profile.code_axes:
+        lines.extend(("", f"[{table}.code_axes]"))
+        for code, mapping in sorted(profile.code_axes.items()):
+            pairs = ", ".join(f"{key} = {_quote(value)}" for key, value in sorted(mapping.items()))
+            lines.append(f"{_quote(code)} = {{ {pairs} }}")
     if profile.kind_by_suffix:
         lines.extend(("", f"[{table}.kind_by_suffix]"))
         lines.extend(

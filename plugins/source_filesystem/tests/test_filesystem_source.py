@@ -66,7 +66,7 @@ async def test_axes_and_filename_facets(tmp_path: Path) -> None:
     assert values["shelf"] == "Treat"
     assert values["section"] == "Anime"
     assert values["title"] == "Berserk", "код должен уйти из title"
-    assert values["code"] == "VTA"
+    assert "code" not in entity.facets, "код — это оси, а не отдельный фасет (ADR-0042)"
     assert values["author"] == "gutsu"
     assert values["format"] == "mp4"
     assert values["taken_at"] == pytest.approx(1738099584.068)
@@ -74,6 +74,27 @@ async def test_axes_and_filename_facets(tmp_path: Path) -> None:
     assert entity.scalars["filename"].startswith("gutsu__")
     assert entity.scalars["path"].endswith(".mp4")
     assert entity.origin is not None and entity.origin.content_hash
+
+
+async def test_code_is_decomposed_into_axes(tmp_path: Path) -> None:
+    tree(tmp_path)
+    src = source(
+        tmp_path,
+        code_axes={"VTA": {"type": "video", "purpose": "treat", "category": "anime"}},
+    )
+    entities = [entity async for entity in src.scan()]
+    facets = entities[0].facets
+    for axis, expected in (("type", "video"), ("purpose", "treat"), ("category", "anime")):
+        value = facets[axis][0]
+        assert isinstance(value, CategoricalValue) and value.value == expected
+    assert "code" not in facets
+
+
+async def test_code_without_mapping_is_reported(tmp_path: Path) -> None:
+    tree(tmp_path)
+    src = source(tmp_path)
+    _ = [entity async for entity in src.scan()]
+    assert any("без разложения в оси" in warning and "VTA" in warning for warning in src.warnings)
 
 
 async def test_code_mismatch_is_reported(tmp_path: Path) -> None:

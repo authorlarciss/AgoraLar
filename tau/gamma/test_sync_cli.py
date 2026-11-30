@@ -177,7 +177,8 @@ def test_custom_levels_and_code_mapping(tmp_path: Path, capsys: pytest.CaptureFi
     )
     out = capsys.readouterr()
     assert "create=1" in out.out
-    assert "warning:" not in out.err, "код совпадает с каталогом — предупреждений нет"
+    assert "соответствует section" not in out.err, "код совпадает с каталогом — рассогласования нет"
+    assert "без разложения в оси" in out.err, "без code_axes код не превращается в оси — видно"
 
 
 def test_code_mismatch_is_printed_as_warning(
