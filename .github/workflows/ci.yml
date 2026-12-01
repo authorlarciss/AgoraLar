@@ -140,12 +140,46 @@ jobs:
             sleep 20
           done
           sha256sum dist/*.tar.zst > dist/agoralar-"$version"-linux.tar.zst.sha256
+      - name: Upload bundle for appimage job
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: dist/*.tar.zst
       - name: Attach bundle to release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/agoralar-*-linux.tar.zst
             dist/agoralar-*-linux.tar.zst.sha256
+
+  # AppImage (D1): упаковывает уже собранный и проверенный архив, а не PyPI —
+  # один источник правды. Скрипт сам распаковывает результат и запускает AppRun.
+  appimage:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: bundle
+          path: dist
+      - name: Build AppImage
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          VERSION="$version" OUT=dist bash scripts/build_appimage.sh
+          cd dist
+          sha256sum agoralar-"$version"-x86_64.AppImage > agoralar-"$version"-x86_64.AppImage.sha256
+      - name: Attach AppImage to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/agoralar-*-x86_64.AppImage
+            dist/agoralar-*-x86_64.AppImage.sha256
 
   # Образ для серверного сценария: собирается из PyPI (как у пользователя)
   # и публикуется в ghcr.io. Идёт после publish, иначе pip в сборке не увидит

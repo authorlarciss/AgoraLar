@@ -1,9 +1,9 @@
 # Maintainer: <владелец> (заменить перед публикацией в AUR)
 pkgname=agoralar-bin
-pkgver=0.81.1
+pkgver=0.85.0
 pkgrel=1
 pkgdesc="Среда работы с архивом по осям: CLI, HTTP API и браузерный интерфейс"
-arch=('x86_64' 'aarch64')
+arch=('x86_64')
 url="https://github.com/authorlarciss/AgoraLar"
 license=('MIT')
 depends=()
@@ -11,6 +11,8 @@ provides=('agoralar')
 conflicts=('agoralar')
 options=('!strip')
 source=("$pkgname-$pkgver.tar.zst::$url/releases/download/v$pkgver/agoralar-$pkgver-linux.tar.zst")
+# Сумму подставляет релизный скрипт/владелец: SKIP остаётся только
+# до публикации в AUR (реестр закрыт), архив проверяется по .sha256.
 sha256sums=('SKIP')
 
 package() {

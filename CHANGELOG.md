@@ -7,6 +7,28 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.85.0] - 2026-12-01
+
+### Added
+
+- **AppImage (D1).** `scripts/build_appimage.sh` упаковывает в squashfs уже
+  собранный и проверенный `agoralar-$VERSION-linux.tar.zst`, а не ставит
+  пакет заново: один источник правды. Внутри — `AppRun`, `.desktop`,
+  `.DirIcon` (PNG 256×256) и иконка; `agoralar-ui` остаётся доступным
+  подкомандой.
+- **Самопроверка сборки AppImage.** Скрипт распаковывает результат
+  (`--appimage-extract`, без FUSE) и запускает `AppRun --help` и
+  `plugins list`; job `appimage` публикует ассет только после этого.
+- Job `appimage` в CI: зависит от `bundle`, берёт его артефакт из
+  workflow, кладёт `agoralar-X.Y.Z-x86_64.AppImage` и `.sha256` в релиз.
+
+### Changed
+
+- `packaging/PKGBUILD`: `pkgver` 0.81.1 → 0.85.0, `arch` — только `x86_64`
+  (архив и AppImage собираются под эту архитектуру), пояснение к
+  `sha256sums=SKIP`.
+- `PLAN` §3.9: строка про `x86_64` распространена на AppImage.
+
 ## [0.84.2] - 2026-12-01
 
 ### Fixed
