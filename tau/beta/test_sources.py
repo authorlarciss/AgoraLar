@@ -1,198 +1,143 @@
-"""Профиль поверх источника: фильтр, kind, оси и отчёт (ADR-0038/0039)."""
+"""Реестр источников и технический id (ADR-0046)."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
-from axislar_core.contracts import (
-    CategoricalValue,
-    Entity,
-    EntityId,
-    IEntitySource,
-    Origin,
-)
 
-from nu.alpha.public import DepthLevel, ExtraLevel, SourceProfile, ZoneProfile
-from nu.beta.public.sources import ProfiledSource
-
-PROFILE = SourceProfile(
-    name="notes",
-    source="markdown",
-    default_kind="note",
-    exclude=("templates/**", ".obsidian/**"),
-    depth=(DepthLevel(axis="folder"), DepthLevel(axis="section")),
-    kind_by_suffix={".canvas": "canvas"},
+from nu.beta.public.projects import (
+    SCHEMA_VERSION,
+    SourceRegistry,
+    make_id,
+    source_cache_dir,
 )
 
 
-class FakeSource(IEntitySource):
-    """Источник-заглушка: отдаёт заранее заданные объекты."""
-
-    def __init__(self, keys: list[str]) -> None:
-        self.keys = keys
-        self.warnings: list[str] = []
-
-    def describe(self) -> str:
-        return "fake:vault"
-
-    async def scan(self) -> AsyncIterator[Entity]:
-        for index, key in enumerate(self.keys):
-            yield Entity(
-                id=EntityId(f"e-{index}"),
-                kind="object",
-                origin=Origin(source_id="s", key=key, content_hash="0" * 64, hash_algo="sha256"),
-            )
+@pytest.fixture
+def xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    home = tmp_path / "home"
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(home / "data"))
+    monkeypatch.setenv("AGORALAR_CONFIG_HOME", str(home / "config"))
+    monkeypatch.setenv("AGORALAR_CACHE_HOME", str(home / "cache"))
+    return home
 
 
-async def collect(source: ProfiledSource) -> list[Entity]:
-    return [entity async for entity in source.scan()]
+def folder(tmp_path: Path, name: str) -> Path:
+    target = tmp_path / name
+    target.mkdir()
+    (target / "note.md").write_text("content", encoding="utf-8")
+    return target
 
 
-async def test_exclude_and_kind_and_axes() -> None:
-    source = ProfiledSource(
-        FakeSource(["notes/x.md", "templates/tpl.md", "notes/a.canvas"]), PROFILE
-    )
-    entities = await collect(source)
-    assert [entity.origin.key for entity in entities if entity.origin] == [
-        "notes/x.md",
-        "notes/a.canvas",
-    ]
-    first = entities[0]
-    assert first.kind == "note"
-    folder = first.facets["folder"][0]
-    assert isinstance(folder, CategoricalValue)
-    assert folder.value == "notes"
-    assert "section" not in first.facets
-    assert entities[1].kind == "canvas"
-    assert source.report.scanned == 2
-    assert source.report.excluded == 1
-    assert source.report.by_kind == {"canvas": 1, "note": 1}
-    assert "профиль notes" in source.describe()
+def test_make_id_is_technical_and_keeps_name_separate() -> None:
+    """id = slug-дата-хвост; имя проекта в него не «зашивается» навсегда."""
+    stamp = datetime(2026, 12, 2, tzinfo=UTC)
+    assert make_id("Мой Архив!", stamp=stamp, token="9fbb") == "мой-архив-20261202-9fbb"
+    assert make_id("My Archive", stamp=stamp, token="0000") == "my-archive-20261202-0000"
 
 
-async def test_report_explains_unrecognized_depth() -> None:
-    source = ProfiledSource(FakeSource(["a/b/c/x.md"]), PROFILE)
-    entities = await collect(source)
-    assert len(entities) == 1
-    assert any("дерево глубже профиля" in warning for warning in source.report.warnings)
-    assert "предупреждений 1" in source.report.summary()
-    assert source.report.as_dict()["excluded"] == 0
+def test_make_id_falls_back_and_truncates() -> None:
+    stamp = datetime(2026, 1, 2, tzinfo=UTC)
+    assert make_id("   ", stamp=stamp, token="aaaa") == "project-20260102-aaaa"
+    assert make_id("***", stamp=stamp, token="bbbb") == "project-20260102-bbbb"
+    long = make_id("x" * 40, stamp=stamp, token="cccc")
+    assert long == "x" * 24 + "-20260102-cccc"
 
 
-async def test_entity_without_origin_is_kept() -> None:
-    class Originless(IEntitySource):
-        def describe(self) -> str:
-            return "originless"
-
-        async def scan(self) -> AsyncIterator[Entity]:
-            yield Entity(id=EntityId("e-1"), kind="object")
-
-    source = ProfiledSource(Originless(), PROFILE)
-    entities = await collect(source)
-    assert len(entities) == 1
-    assert entities[0].kind == "note"
-    assert source.report.by_kind == {"note": 1}
+def test_ids_differ_for_same_name(xdg: Path, tmp_path: Path) -> None:
+    """Одинаковые имена папок дают разные id: id не зависит от имени."""
+    registry = SourceRegistry()
+    first = registry.add(folder(tmp_path, "arch"))
+    second = registry.add(folder(tmp_path, "arch2"), name="arch")
+    assert first.id != second.id
+    assert first.name == "arch"
+    assert second.name == "arch"
 
 
-@pytest.mark.parametrize("key", ["templates/tpl.md", ".obsidian/workspace.json"])
-async def test_excluded_paths_do_not_reach_yield(key: str) -> None:
-    source = ProfiledSource(FakeSource([key]), PROFILE)
-    assert await collect(source) == []
-    assert source.report.excluded == 1
+def test_schema_version_is_two(xdg: Path, tmp_path: Path) -> None:
+    registry = SourceRegistry()
+    registry.add(folder(tmp_path, "arch"))
+    assert SCHEMA_VERSION == 2
 
 
-ZONED = SourceProfile(
-    name="zoned",
-    source="markdown",
-    default_kind="note",
-    depth=(DepthLevel(axis="folder"),),
-    zones=(
-        ZoneProfile(
-            matches=("Characters/*",),
-            depth=(DepthLevel(axis="team"),),
-            exclude=("Characters/*/drafts/**",),
-            kind="character-note",
-            extra=ExtraLevel(axis="character"),
-        ),
-    ),
-)
+def test_add_list_get_by_path(xdg: Path, tmp_path: Path) -> None:
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"))
+    assert source.path.is_dir()
+    assert source.exists
+    assert registry.get(source.id) == source
+    assert registry.by_path(source.path) == source
+    assert [item.id for item in registry.list()] == [source.id]
+    assert registry.get("missing") is None
+    assert registry.by_path(tmp_path / "nowhere") is None
 
 
-async def test_zone_overrides_depth_kind_and_exclude() -> None:
-    source = ProfiledSource(
-        FakeSource(
-            [
-                "Characters/team-a/alpha.md",
-                "Characters/team-a/chars/hero.md",
-                "Characters/team-a/drafts/skip.md",
-                "Worlds/planet-1/x.md",
-            ]
-        ),
-        ZONED,
-    )
-    entities = await collect(source)
-    keys = [entity.origin.key for entity in entities if entity.origin]
-    assert keys == [
-        "Characters/team-a/alpha.md",
-        "Characters/team-a/chars/hero.md",
-        "Worlds/planet-1/x.md",
-    ]
-    by_key = {entity.origin.key: entity for entity in entities if entity.origin}
-    inside = by_key["Characters/team-a/alpha.md"]
-    assert inside.kind == "character-note"
-    team = inside.facets["team"][0]
-    assert isinstance(team, CategoricalValue) and team.value == "team-a"
-    outside = by_key["Worlds/planet-1/x.md"]
-    assert outside.kind == "note"
-    assert source.report.extra == {"character": 1}
-    assert "доп. оси: character=1" in source.report.summary()
+def test_add_missing_directory_is_an_error(xdg: Path, tmp_path: Path) -> None:
+    registry = SourceRegistry()
+    with pytest.raises(ValueError, match="does not exist"):
+        registry.add(tmp_path / "absent")
 
 
-async def test_extra_axis_only_for_objects_that_have_it() -> None:
-    source = ProfiledSource(
-        FakeSource(["Characters/team-a/chars/hero.md", "Characters/team-a/plain.md"]), ZONED
-    )
-    entities = await collect(source)
-    by_key = {entity.origin.key: entity for entity in entities if entity.origin}
-    character = by_key["Characters/team-a/chars/hero.md"].facets["character"][0]
-    assert isinstance(character, CategoricalValue) and character.value == "chars"
-    assert "character" not in by_key["Characters/team-a/plain.md"].facets, (
-        "редкий уровень не материализуется"
-    )
+def test_add_twice_keeps_id_and_updates_profile(xdg: Path, tmp_path: Path) -> None:
+    """Повторный путь — та же запись: источник не дублируется."""
+    registry = SourceRegistry()
+    path = folder(tmp_path, "arch")
+    first = registry.add(path, profile="[source_profile]\nname = 'a'")
+    again = registry.add(path, profile="[source_profile]\nname = 'b'")
+    assert again.id == first.id
+    assert again.profile is not None and "name = 'b'" in again.profile
+    assert len(registry.list()) == 1
 
 
-async def test_one_zone_covers_several_branches() -> None:
-    profile = SourceProfile(
-        name="two-branches",
-        source="markdown",
-        default_kind="note",
-        zones=(
-            ZoneProfile(
-                matches=("Characters/*", "Worlds/*"),
-                depth=(DepthLevel(axis="group"),),
-                kind="entity-note",
-            ),
-        ),
-    )
-    source = ProfiledSource(FakeSource(["Characters/team-a/x.md", "Worlds/planet-1/y.md"]), profile)
-    entities = await collect(source)
-    for entity in entities:
-        assert entity.kind == "entity-note"
-        assert isinstance(entity.facets["group"][0], CategoricalValue)
+def test_profile_is_optional_and_preserved(xdg: Path, tmp_path: Path) -> None:
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"), profile=None)
+    assert source.profile is None
+    updated = registry.touch(source.id)
+    assert updated is not None
+    assert updated.last_opened is not None
 
 
-async def test_most_specific_zone_wins() -> None:
-    profile = SourceProfile(
-        name="nested-zones",
-        source="markdown",
-        zones=(
-            ZoneProfile(matches=("Characters/*",), depth=(DepthLevel(axis="team"),)),
-            ZoneProfile(matches=("Characters/team-a",), depth=(DepthLevel(axis="character"),)),
-        ),
-    )
-    source = ProfiledSource(FakeSource(["Characters/team-a/chars/hero.md"]), profile)
-    entities = await collect(source)
-    assert isinstance(entities[0].facets["character"][0], CategoricalValue), (
-        "выигрывает зона с более длинным фиксированным префиксом"
-    )
+def test_mark_scan_sets_timestamps(xdg: Path, tmp_path: Path) -> None:
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"))
+    scanned = registry.mark_scan(source.id, stamp="2026-12-02T00:00:00+00:00")
+    assert scanned is not None
+    assert scanned.last_scan == "2026-12-02T00:00:00+00:00"
+    assert registry.mark_scan("missing") is None
+
+
+def test_remove_keeps_cache_by_default(xdg: Path, tmp_path: Path) -> None:
+    """«Убрать из реестра» ≠ «удалить кэш»: это разные операции."""
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"))
+    cache = source_cache_dir(source.id)
+    cache.mkdir(parents=True)
+    removed = registry.remove(source.id)
+    assert removed.id == source.id
+    assert cache.is_dir()
+    assert registry.get(source.id) is None
+
+
+def test_remove_with_cache(xdg: Path, tmp_path: Path) -> None:
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"))
+    cache = source_cache_dir(source.id)
+    cache.mkdir(parents=True)
+    registry.remove(source.id, delete_cache=True)
+    assert not cache.exists()
+
+
+def test_remove_unknown_source(xdg: Path) -> None:
+    with pytest.raises(ValueError, match="unknown source"):
+        SourceRegistry().remove("missing")
+
+
+def test_cache_dir_is_outside_data(xdg: Path, tmp_path: Path) -> None:
+    """Индекс источника — кэш: удаляем без потери данных (ADR-0046 §3)."""
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"))
+    assert source.cache_dir == xdg / "cache" / "sources" / source.id
+    assert str(source.cache_dir).startswith(str(xdg))

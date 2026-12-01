@@ -114,11 +114,15 @@ from nu.beta.public.projects import REGISTRY_NAME as REGISTRY_NAME
 from nu.beta.public.projects import SCHEMA_VERSION as SCHEMA_VERSION
 from nu.beta.public.projects import ProjectRecord as ProjectRecord
 from nu.beta.public.projects import ProjectRegistry as ProjectRegistry
+from nu.beta.public.projects import SourceRecord as SourceRecord
+from nu.beta.public.projects import SourceRegistry as SourceRegistry
 from nu.beta.public.projects import cache_root as cache_root
 from nu.beta.public.projects import config_root as config_root
 from nu.beta.public.projects import data_root as data_root
+from nu.beta.public.projects import make_id as make_id
 from nu.beta.public.projects import project_data_dir as project_data_dir
 from nu.beta.public.projects import registry_path as registry_path
+from nu.beta.public.projects import source_cache_dir as source_cache_dir
 from nu.beta.public.registry import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public.registry import EntryPointLike as EntryPointLike
 from nu.beta.public.registry import PluginRegistry as PluginRegistry
@@ -266,6 +270,8 @@ __all__ = [
     "SettingsError",
     "SetupPreview",
     "SimilarityUnavailableError",
+    "SourceRecord",
+    "SourceRegistry",
     "StoreStats",
     "StructureReport",
     "Subgraph",
@@ -317,6 +323,7 @@ __all__ = [
     "load_settings",
     "load_state",
     "make_entry",
+    "make_id",
     "note_name",
     "now",
     "objects_with_artifact",
@@ -362,6 +369,7 @@ __all__ = [
     "similar_text",
     "slugify",
     "snapshot",
+    "source_cache_dir",
     "state_dir",
     "state_path_for",
     "store_stats",

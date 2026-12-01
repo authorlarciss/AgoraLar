@@ -77,6 +77,8 @@ from nu.beta.public import ScalarStats as ScalarStats
 from nu.beta.public import SettingsError as SettingsError
 from nu.beta.public import SetupPreview as SetupPreview
 from nu.beta.public import SimilarityUnavailableError as SimilarityUnavailableError
+from nu.beta.public import SourceRecord as SourceRecord
+from nu.beta.public import SourceRegistry as SourceRegistry
 from nu.beta.public import StoreStats as StoreStats
 from nu.beta.public import StructureReport as StructureReport
 from nu.beta.public import Subgraph as Subgraph
@@ -127,6 +129,7 @@ from nu.beta.public import load_recent as load_recent
 from nu.beta.public import load_settings as load_settings
 from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
+from nu.beta.public import make_id as make_id
 from nu.beta.public import note_name as note_name
 from nu.beta.public import now as now
 from nu.beta.public import objects_with_artifact as objects_with_artifact
@@ -172,6 +175,7 @@ from nu.beta.public import similar_entity as similar_entity
 from nu.beta.public import similar_text as similar_text
 from nu.beta.public import slugify as slugify
 from nu.beta.public import snapshot as snapshot
+from nu.beta.public import source_cache_dir as source_cache_dir
 from nu.beta.public import state_dir as state_dir
 from nu.beta.public import state_path_for as state_path_for
 from nu.beta.public import store_stats as store_stats
@@ -266,6 +270,8 @@ __all__ = [
     "SettingsError",
     "SetupPreview",
     "SimilarityUnavailableError",
+    "SourceRecord",
+    "SourceRegistry",
     "StoreStats",
     "StructureReport",
     "Subgraph",
@@ -317,6 +323,7 @@ __all__ = [
     "load_settings",
     "load_state",
     "make_entry",
+    "make_id",
     "note_name",
     "now",
     "objects_with_artifact",
@@ -362,6 +369,7 @@ __all__ = [
     "similar_text",
     "slugify",
     "snapshot",
+    "source_cache_dir",
     "state_dir",
     "state_path_for",
     "store_stats",

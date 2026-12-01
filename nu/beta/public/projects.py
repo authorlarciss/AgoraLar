@@ -1,4 +1,4 @@
-"""Реестр проектов и каталоги состояния (ADR-0029).
+"""Реестр проектов и источников, каталоги состояния (ADR-0029, ADR-0046).
 
 Данные приложения живут вне папки проекта: глобальный `registry.sqlite` и
 `projects/<id>/` в XDG-каталоге. В самом проекте продукт ничего не создаёт,
@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sqlite3
 from collections.abc import Mapping
@@ -18,7 +19,7 @@ from pathlib import Path
 from uuid import uuid4
 
 #: Версия схемы реестра. Меняется вместе с миграцией.
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 #: Имя реестра в data-каталоге.
 REGISTRY_NAME = "registry.sqlite"
@@ -64,6 +65,27 @@ def registry_path() -> Path:
 def project_data_dir(project_id: str) -> Path:
     """Каталог данных проекта: `data/projects/<id>` (вне архива)."""
     return data_root() / "projects" / project_id
+
+
+def source_cache_dir(source_id: str) -> Path:
+    """Кэш индекса источника: `cache/sources/<id>`.
+
+    Удаляем: цена — один полный проход индексатора, данные не теряются
+    (ADR-0046 §3).
+    """
+    return cache_root() / "sources" / source_id
+
+
+def make_id(name: str, *, stamp: datetime | None = None, token: str | None = None) -> str:
+    """Технический id: `slug-YYYYMMDD-hex4` (ADR-0046 §2).
+
+    Имя пользователя живёт отдельно: меняется свободно и на пути не влияет.
+    """
+    slug = re.sub(r"[^\w]+", "-", name.strip().lower())
+    slug = re.sub(r"-{2,}", "-", slug).strip("-_")[:24].strip("-_") or "project"
+    day = (stamp or datetime.now(UTC)).strftime("%Y%m%d")
+    tail = token or uuid4().hex[:4]
+    return f"{slug}-{day}-{tail}"
 
 
 def _bootstrap(data_dir: Path, name: str) -> None:
@@ -127,7 +149,21 @@ class ProjectRegistry:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS projects ("
                 "id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, "
-                "last_opened TEXT)"
+                "last_opened TEXT, imported_from TEXT, source_id TEXT)"
+            )
+            # Реестр v1 создавал projects без провенанса: добавляем колонки,
+            # если база пришла из прошлой версии.
+            columns = {
+                str(row["name"])
+                for row in connection.execute("PRAGMA table_info(projects)").fetchall()
+            }
+            for column in ("imported_from", "source_id"):
+                if column not in columns:
+                    connection.execute(f"ALTER TABLE projects ADD COLUMN {column} TEXT")
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS sources ("
+                "id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, "
+                "profile TEXT, last_scan TEXT, last_opened TEXT)"
             )
             current = connection.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()
             version = int(current["value"]) if current is not None else SCHEMA_VERSION
@@ -263,14 +299,139 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+@dataclass(frozen=True, slots=True)
+class SourceRecord:
+    """Внешний источник (ADR-0046): папка, которую читаем, и её профиль."""
+
+    id: str
+    path: Path
+    name: str
+    profile: str | None
+    last_scan: str | None
+    last_opened: str | None
+
+    @property
+    def exists(self) -> bool:
+        """Папка источника на месте."""
+        return self.path.is_dir()
+
+    @property
+    def cache_dir(self) -> Path:
+        return source_cache_dir(self.id)
+
+
+class SourceRegistry:
+    """Реестр внешних источников в том же `registry.sqlite` (ADR-0046 §1)."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = path or registry_path()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        ProjectRegistry(self.path)  # миграция схемы — общая
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.path)
+        connection.row_factory = sqlite3.Row
+        return connection
+
+    def _record(self, row: sqlite3.Row) -> SourceRecord:
+        return SourceRecord(
+            id=str(row["id"]),
+            path=Path(str(row["path"])),
+            name=str(row["name"]),
+            profile=str(row["profile"]) if row["profile"] else None,
+            last_scan=str(row["last_scan"]) if row["last_scan"] else None,
+            last_opened=str(row["last_opened"]) if row["last_opened"] else None,
+        )
+
+    def list(self) -> tuple[SourceRecord, ...]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM sources ORDER BY last_opened IS NULL, "
+                "last_opened DESC, name COLLATE NOCASE"
+            ).fetchall()
+        return tuple(self._record(row) for row in rows)
+
+    def get(self, source_id: str) -> SourceRecord | None:
+        with self._connect() as connection:
+            row = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
+        return None if row is None else self._record(row)
+
+    def by_path(self, path: Path | str) -> SourceRecord | None:
+        canonical = str(Path(path).expanduser().resolve())
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM sources WHERE path = ?", (canonical,)
+            ).fetchone()
+        return None if row is None else self._record(row)
+
+    def add(
+        self, path: Path | str, *, name: str | None = None, profile: str | None = None
+    ) -> SourceRecord:
+        """Добавить источник; повторный путь обновляет отметку открытия."""
+        target = Path(path).expanduser().resolve()
+        if not target.is_dir():
+            raise ValueError(f"source directory does not exist: {target}")
+        stamp = _now()
+        existing = self.by_path(target)
+        if existing is not None:
+            with self._connect() as connection:
+                connection.execute(
+                    "UPDATE sources SET last_opened = ?, profile = COALESCE(?, profile) "
+                    "WHERE id = ?",
+                    (stamp, profile, existing.id),
+                )
+            return self.get(existing.id) or existing
+
+        label = (name or target.name or str(target)).strip()
+        source_id = make_id(label, stamp=datetime.now(UTC))
+        with self._connect() as connection:
+            connection.execute(
+                "INSERT INTO sources (id, path, name, profile, last_opened) VALUES (?, ?, ?, ?, ?)",
+                (source_id, str(target), label, profile, stamp),
+            )
+        record = self.get(source_id)
+        assert record is not None
+        return record
+
+    def touch(self, source_id: str) -> SourceRecord | None:
+        with self._connect() as connection:
+            connection.execute(
+                "UPDATE sources SET last_opened = ? WHERE id = ?", (_now(), source_id)
+            )
+        return self.get(source_id)
+
+    def mark_scan(self, source_id: str, *, stamp: str | None = None) -> SourceRecord | None:
+        """Отметить успешный скан (для сортировки и «устарел ли кэш»)."""
+        with self._connect() as connection:
+            connection.execute(
+                "UPDATE sources SET last_scan = ?, last_opened = ? WHERE id = ?",
+                (stamp or _now(), _now(), source_id),
+            )
+        return self.get(source_id)
+
+    def remove(self, source_id: str, *, delete_cache: bool = False) -> SourceRecord:
+        record = self.get(source_id)
+        if record is None:
+            raise ValueError(f"unknown source: {source_id!r}")
+        with self._connect() as connection:
+            connection.execute("DELETE FROM sources WHERE id = ?", (source_id,))
+        if delete_cache:
+            shutil.rmtree(record.cache_dir, ignore_errors=True)
+        return record
+
+
 __all__ = [
     "REGISTRY_NAME",
     "SCHEMA_VERSION",
     "ProjectRecord",
     "ProjectRegistry",
+    "SourceRecord",
+    "SourceRegistry",
     "cache_root",
     "config_root",
     "data_root",
+    "make_id",
     "project_data_dir",
     "registry_path",
+    "source_cache_dir",
 ]
