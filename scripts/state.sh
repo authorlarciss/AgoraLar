@@ -16,9 +16,17 @@ OUT="STATE.md"
 product_version() { "$PY" -c "import nu; print(nu.__version__)" 2>/dev/null || echo "?"; }
 kernel_version()  { "$PY" -c "import axislar_core as m; print(m.__version__)" 2>/dev/null || echo "?"; }
 contract_version(){ "$PY" -c "from axislar_core.contracts import CONTRACT_VERSION; print(CONTRACT_VERSION)" 2>/dev/null || echo "?"; }
+# JSON-эндпоинт PyPI отдаёт latest из кэша и отстаёт на минуты после релиза
+# (0.85.0 опубликован, а info.version показывает 0.84.2). Simple-индекс
+# обновляется сразу, поэтому версию берём из него.
 pypi_latest() {
-  curl -s -m 10 "https://pypi.org/pypi/$1/json" \
-    | "$PY" -c 'import sys,json;print(json.load(sys.stdin)["info"]["version"])' 2>/dev/null || echo "?"
+  "$PY" -c '
+import re, sys, urllib.request
+pkg = sys.argv[1].replace("_", "-")
+html = urllib.request.urlopen(f"https://pypi.org/simple/{pkg}/", timeout=15).read().decode()
+vers = {m.group(1) for m in re.finditer(rf">{re.escape(pkg)}-(\d+\.\d+\.\d+)", html)}
+print(max(vers, key=lambda v: tuple(int(x) for x in v.split("."))) if vers else "?")
+' "$1" 2>/dev/null || echo "?"
 }
 
 build() {

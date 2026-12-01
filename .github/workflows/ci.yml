@@ -130,6 +130,21 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Wait for PyPI index
+        # publish отдаёт artefact, но индекс/JSON PyPI отстаёт на минуты:
+        # без ожидания bundle падал «no matching distribution» (0.85.0).
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for _ in $(seq 1 60); do
+            if curl -fsS -m 10 "https://pypi.org/pypi/agoralar/$version/json" >/dev/null; then
+              echo "agoralar $version виден в индексе"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "PyPI не отдал agoralar $version за 10 минут" >&2
+          exit 1
       - name: Build portable bundle
         run: |
           set -euo pipefail
