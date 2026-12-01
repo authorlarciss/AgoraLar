@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from nu.beta.public.projects import ProjectRegistry
+from nu.beta.public.settings import load_settings
 from nu.gamma._internal.commands.analysis import run_analyze, run_extract, run_similar
 from nu.gamma._internal.commands.artifacts import (
     collect_artifacts,
@@ -67,22 +68,17 @@ async def run(args: argparse.Namespace) -> int:
     if args.command == "serve" and getattr(args, "project", None):
         from dataclasses import replace
 
-        from nu.psi.contracts.alpha import Config as ProjectConfig
-
         registry = ProjectRegistry()
         record = registry.get(str(args.project))
         if record is None:
             raise CliError(f"unknown project: {args.project!r}")
         registry.touch(record.id)
-        project_config = ProjectConfig(
-            store="sqlite",
-            data=record.vault_path,
-            plugins={
-                "filesystem": {
-                    "root": str(record.path),
-                    "source_id": record.id,
-                }
-            },
+        settings = load_settings(record.data_dir)
+        project_config = settings.as_config(store="sqlite", data=record.vault_path)
+        project_config = replace(
+            project_config,
+            plugins=project_config.plugins
+            or {"filesystem": {"root": str(record.path), "source_id": record.id}},
             sync={"source": "filesystem"},
         )
         project_product = build_product(

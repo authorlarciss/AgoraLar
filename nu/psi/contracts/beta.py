@@ -11,14 +11,17 @@ from nu.beta.public import FILL_THRESHOLD as FILL_THRESHOLD
 from nu.beta.public import FREE_RESERVE as FREE_RESERVE
 from nu.beta.public import GRAPH_LIMIT as GRAPH_LIMIT
 from nu.beta.public import JOURNAL_LIMIT as JOURNAL_LIMIT
+from nu.beta.public import LAYOUT as LAYOUT
 from nu.beta.public import MULTI_POLICIES as MULTI_POLICIES
 from nu.beta.public import NONE_BUCKET as NONE_BUCKET
 from nu.beta.public import PROJECT_CONFIG_NAME as PROJECT_CONFIG_NAME
+from nu.beta.public import PROJECT_LAYOUT as PROJECT_LAYOUT
 from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
 from nu.beta.public import RECENT_LIMIT as RECENT_LIMIT
 from nu.beta.public import REGISTRY_NAME as REGISTRY_NAME
 from nu.beta.public import SCHEMA_VERSION as SCHEMA_VERSION
 from nu.beta.public import SEARCHABLE as SEARCHABLE
+from nu.beta.public import SETTINGS_NAME as SETTINGS_NAME
 from nu.beta.public import STATE_VERSION as STATE_VERSION
 from nu.beta.public import TITLE_SCALAR as TITLE_SCALAR
 from nu.beta.public import Ambiguity as Ambiguity
@@ -52,10 +55,12 @@ from nu.beta.public import ProfiledSource as ProfiledSource
 from nu.beta.public import Project as Project
 from nu.beta.public import ProjectRecord as ProjectRecord
 from nu.beta.public import ProjectRegistry as ProjectRegistry
+from nu.beta.public import ProjectSettings as ProjectSettings
 from nu.beta.public import RecentProject as RecentProject
 from nu.beta.public import RegistryState as RegistryState
 from nu.beta.public import ScalarMove as ScalarMove
 from nu.beta.public import ScalarStats as ScalarStats
+from nu.beta.public import SettingsError as SettingsError
 from nu.beta.public import SetupPreview as SetupPreview
 from nu.beta.public import SimilarityUnavailableError as SimilarityUnavailableError
 from nu.beta.public import StoreStats as StoreStats
@@ -83,6 +88,8 @@ from nu.beta.public import config_root as config_root
 from nu.beta.public import data_root as data_root
 from nu.beta.public import depth_axes as depth_axes
 from nu.beta.public import discover as discover
+from nu.beta.public import ensure_layout as ensure_layout
+from nu.beta.public import ensure_project_layout as ensure_project_layout
 from nu.beta.public import ensure_writable as ensure_writable
 from nu.beta.public import entity_links as entity_links
 from nu.beta.public import extra_facet as extra_facet
@@ -95,11 +102,14 @@ from nu.beta.public import journaled_patch as journaled_patch
 from nu.beta.public import kind_for as kind_for
 from nu.beta.public import list_objects as list_objects
 from nu.beta.public import list_projects as list_projects
+from nu.beta.public import load_project_settings as load_project_settings
 from nu.beta.public import load_recent as load_recent
+from nu.beta.public import load_settings as load_settings
 from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
 from nu.beta.public import now as now
 from nu.beta.public import objects_with_artifact as objects_with_artifact
+from nu.beta.public import parse_settings as parse_settings
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import plan_copy as plan_copy
 from nu.beta.public import plan_scalar_migration as plan_scalar_migration
@@ -119,11 +129,15 @@ from nu.beta.public import referenced_hashes as referenced_hashes
 from nu.beta.public import registry_path as registry_path
 from nu.beta.public import remember as remember
 from nu.beta.public import remember_project as remember_project
+from nu.beta.public import render_settings as render_settings
 from nu.beta.public import render_tree as render_tree
 from nu.beta.public import rewrite_entity as rewrite_entity
 from nu.beta.public import row_of as row_of
+from nu.beta.public import save_project_settings as save_project_settings
+from nu.beta.public import save_settings as save_settings
 from nu.beta.public import save_state as save_state
 from nu.beta.public import select_zone as select_zone
+from nu.beta.public import settings_path as settings_path
 from nu.beta.public import setup_state as setup_state
 from nu.beta.public import similar_entity as similar_entity
 from nu.beta.public import similar_text as similar_text
@@ -137,6 +151,7 @@ from nu.beta.public import sync_now as sync_now
 from nu.beta.public import uncovered_suffixes as uncovered_suffixes
 from nu.beta.public import undo_last as undo_last
 from nu.beta.public import validate_profile as validate_profile
+from nu.beta.public import with_mode as with_mode
 from nu.beta.public import with_zone as with_zone
 from nu.beta.public import write_marker as write_marker
 from nu.beta.public import zone_depth as zone_depth
@@ -176,6 +191,7 @@ __all__ = [
     "Journal",
     "JournalEntry",
     "JournalError",
+    "LAYOUT",
     "LevelStat",
     "LinkRow",
     "MULTI_POLICIES",
@@ -184,21 +200,25 @@ __all__ = [
     "ObjectList",
     "ObjectRow",
     "PROJECT_CONFIG_NAME",
+    "PROJECT_LAYOUT",
     "PROJECT_MARKER",
     "PluginRegistry",
     "ProfiledSource",
     "Project",
     "ProjectRecord",
     "ProjectRegistry",
+    "ProjectSettings",
     "RECENT_LIMIT",
     "REGISTRY_NAME",
     "RecentProject",
     "RegistryState",
     "SCHEMA_VERSION",
     "SEARCHABLE",
+    "SETTINGS_NAME",
     "STATE_VERSION",
     "ScalarMove",
     "ScalarStats",
+    "SettingsError",
     "SetupPreview",
     "SimilarityUnavailableError",
     "StoreStats",
@@ -227,6 +247,8 @@ __all__ = [
     "data_root",
     "depth_axes",
     "discover",
+    "ensure_layout",
+    "ensure_project_layout",
     "ensure_writable",
     "entity_links",
     "extra_facet",
@@ -239,11 +261,14 @@ __all__ = [
     "kind_for",
     "list_objects",
     "list_projects",
+    "load_project_settings",
     "load_recent",
+    "load_settings",
     "load_state",
     "make_entry",
     "now",
     "objects_with_artifact",
+    "parse_settings",
     "plan_artifact_gc",
     "plan_copy",
     "plan_scalar_migration",
@@ -263,11 +288,15 @@ __all__ = [
     "registry_path",
     "remember",
     "remember_project",
+    "render_settings",
     "render_tree",
     "rewrite_entity",
     "row_of",
+    "save_project_settings",
+    "save_settings",
     "save_state",
     "select_zone",
+    "settings_path",
     "setup_state",
     "similar_entity",
     "similar_text",
@@ -281,6 +310,7 @@ __all__ = [
     "uncovered_suffixes",
     "undo_last",
     "validate_profile",
+    "with_mode",
     "with_zone",
     "write_marker",
     "zone_depth",

@@ -106,6 +106,21 @@ from nu.beta.public.registry import PluginRegistry as PluginRegistry
 from nu.beta.public.registry import RegistryState as RegistryState
 from nu.beta.public.registry import UnknownPluginError as UnknownPluginError
 from nu.beta.public.registry import discover as discover
+from nu.beta.public.settings import LAYOUT as LAYOUT
+from nu.beta.public.settings import LAYOUT as PROJECT_LAYOUT
+from nu.beta.public.settings import SETTINGS_NAME as SETTINGS_NAME
+from nu.beta.public.settings import ProjectSettings as ProjectSettings
+from nu.beta.public.settings import SettingsError as SettingsError
+from nu.beta.public.settings import ensure_layout as ensure_layout
+from nu.beta.public.settings import ensure_layout as ensure_project_layout
+from nu.beta.public.settings import load_settings as load_project_settings
+from nu.beta.public.settings import load_settings as load_settings
+from nu.beta.public.settings import parse_settings as parse_settings
+from nu.beta.public.settings import render_settings as render_settings
+from nu.beta.public.settings import save_settings as save_project_settings
+from nu.beta.public.settings import save_settings as save_settings
+from nu.beta.public.settings import settings_path as settings_path
+from nu.beta.public.settings import with_mode as with_mode
 from nu.beta.public.setup import CONFIG_FILE as CONFIG_FILE
 from nu.beta.public.setup import SetupPreview as SetupPreview
 from nu.beta.public.setup import TemplateCard as TemplateCard
@@ -176,6 +191,7 @@ __all__ = [
     "Journal",
     "JournalEntry",
     "JournalError",
+    "LAYOUT",
     "LevelStat",
     "LinkRow",
     "MULTI_POLICIES",
@@ -184,21 +200,25 @@ __all__ = [
     "ObjectList",
     "ObjectRow",
     "PROJECT_CONFIG_NAME",
+    "PROJECT_LAYOUT",
     "PROJECT_MARKER",
     "PluginRegistry",
     "ProfiledSource",
     "Project",
     "ProjectRecord",
     "ProjectRegistry",
+    "ProjectSettings",
     "RECENT_LIMIT",
     "REGISTRY_NAME",
     "RecentProject",
     "RegistryState",
     "SCHEMA_VERSION",
     "SEARCHABLE",
+    "SETTINGS_NAME",
     "STATE_VERSION",
     "ScalarMove",
     "ScalarStats",
+    "SettingsError",
     "SetupPreview",
     "SimilarityUnavailableError",
     "StoreStats",
@@ -227,6 +247,8 @@ __all__ = [
     "data_root",
     "depth_axes",
     "discover",
+    "ensure_layout",
+    "ensure_project_layout",
     "ensure_writable",
     "entity_links",
     "extra_facet",
@@ -239,11 +261,14 @@ __all__ = [
     "kind_for",
     "list_objects",
     "list_projects",
+    "load_project_settings",
     "load_recent",
+    "load_settings",
     "load_state",
     "make_entry",
     "now",
     "objects_with_artifact",
+    "parse_settings",
     "plan_artifact_gc",
     "plan_copy",
     "plan_scalar_migration",
@@ -263,11 +288,15 @@ __all__ = [
     "registry_path",
     "remember",
     "remember_project",
+    "render_settings",
     "render_tree",
     "rewrite_entity",
     "row_of",
+    "save_project_settings",
+    "save_settings",
     "save_state",
     "select_zone",
+    "settings_path",
     "setup_state",
     "similar_entity",
     "similar_text",
@@ -281,6 +310,7 @@ __all__ = [
     "uncovered_suffixes",
     "undo_last",
     "validate_profile",
+    "with_mode",
     "with_zone",
     "write_marker",
     "zone_depth",

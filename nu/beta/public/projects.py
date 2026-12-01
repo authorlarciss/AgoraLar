@@ -66,6 +66,20 @@ def project_data_dir(project_id: str) -> Path:
     return data_root() / "projects" / project_id
 
 
+def _bootstrap(data_dir: Path, name: str) -> None:
+    """Создать структуру проекта и project.toml (ADR-0035 §2)."""
+    from nu.beta.public.settings import (
+        ProjectSettings,
+        ensure_layout,
+        save_settings,
+        settings_path,
+    )
+
+    ensure_layout(data_dir)
+    if not settings_path(data_dir).is_file():
+        save_settings(data_dir, ProjectSettings(name=name))
+
+
 @dataclass(frozen=True, slots=True)
 class ProjectRecord:
     """Запись реестра: проект, его папка и каталог данных."""
@@ -175,7 +189,9 @@ class ProjectRegistry:
             return self.get(existing.id) or existing
 
         project_id = uuid4().hex
-        project_data_dir(project_id).mkdir(parents=True, exist_ok=True)
+        data_dir = project_data_dir(project_id)
+        data_dir.mkdir(parents=True, exist_ok=True)
+        _bootstrap(data_dir, name or target.name or str(target))
         with self._connect() as connection:
             connection.execute(
                 "INSERT INTO projects (id, path, name, last_opened) VALUES (?, ?, ?, ?)",

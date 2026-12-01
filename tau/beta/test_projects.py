@@ -131,3 +131,21 @@ def test_custom_registry_path_is_isolated(xdg: Path, tmp_path: Path) -> None:
     default = ProjectRegistry()
     custom.add(folder(tmp_path, "one"))
     assert default.list() == ()
+
+
+def test_project_add_creates_layout_and_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Добавление проекта создаёт данные приложения: структуру и project.toml."""
+    from nu.beta.public.projects import ProjectRegistry
+    from nu.beta.public.settings import load_settings
+
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(tmp_path / "data"))
+    (tmp_path / "arch").mkdir()
+    registry = ProjectRegistry()
+    record = registry.add(tmp_path / "arch", name="Архив")
+    assert (record.data_dir / "project.toml").is_file()
+    assert (record.data_dir / "notes").is_dir()
+    settings = load_settings(record.data_dir)
+    assert settings.name == "Архив"
+    assert settings.mode == "internal"
