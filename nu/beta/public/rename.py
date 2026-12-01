@@ -73,7 +73,10 @@ def plan_rename(
     new_stem = note_name(new_entity).removesuffix(".md")
     aliases = tuple(_aliases(entity, old_name))
     ambiguous = tuple(
-        note.path for note in notes if new_stem in note.path and note.front.get("id") != entity.id
+        note.path
+        for note in notes
+        if note.front.get("id") != entity.id
+        and new_name in (note.front.get("name"), note.front.get("title"))
     )
 
     edits: list[NoteEdit] = []

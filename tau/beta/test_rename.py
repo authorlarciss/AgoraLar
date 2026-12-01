@@ -84,9 +84,9 @@ def test_own_note_without_name_line_is_kept() -> None:
 
 
 def test_ambiguous_target_name_is_reported() -> None:
-    clash = parse_note("Новое-имя--11111111.md", "---\nid: other\n---\n")
+    clash = parse_note("Новое-имя--ffffffff.md", "---\nid: other\nname: Новое имя\n---\n")
     plan = plan_rename(TARGET, "Новое имя", [clash])
-    assert plan.ambiguous == ("Новое-имя--11111111.md",)
+    assert plan.ambiguous == ("Новое-имя--ffffffff.md",)
 
 
 def test_aliases_are_limited_and_deduplicated() -> None:

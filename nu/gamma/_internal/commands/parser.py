@@ -103,8 +103,9 @@ def build_parser() -> argparse.ArgumentParser:
     form.add_argument("--json", action="store_true", help="машинный вывод")
 
     rename = subparsers.add_parser("rename", help="переименовать объект и ссылки")
-    rename.add_argument("--id", required=True, help="идентификатор объекта")
-    rename.add_argument("--name", required=True, help="новое отображаемое имя")
+    rename.add_argument("--id", default=None, help="идентификатор объекта")
+    rename.add_argument("--name", default=None, help="новое отображаемое имя")
+    rename.add_argument("--map", default=None, help="файл пар id<TAB>имя для пачки")
     rename.add_argument("--apply", action="store_true", help="записать изменения")
     rename.add_argument("--data", default=None, help="каталог данных проекта")
 
