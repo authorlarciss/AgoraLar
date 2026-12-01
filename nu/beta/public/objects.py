@@ -59,16 +59,49 @@ async def list_objects(
     offset: int = 0,
     limit: int = 50,
     title_scalar: str = TITLE_SCALAR,
+    sort: str | None = None,
 ) -> ObjectList:
-    """Страница объектов по запросу: `ids` из `query`, строки — отдельным чтением."""
-    page = query.model_copy(update={"offset": offset, "limit": limit})
-    result = await storage.query(page)
-    entities = await storage.fetch_many(result.ids)
+    """Страница объектов: чтение, при необходимости сортировка, затем окно.
+
+    `sort` — `axis` или `axis:desc`. Сортировка по оси делается продуктом до
+    пагинации: ядро отдаёт порядок по `id`, а порядок по значению — вопрос
+    представления. Отсутствующие значения уходят в конец.
+    """
+    if sort is None:
+        page = query.model_copy(update={"offset": offset, "limit": limit})
+        result = await storage.query(page)
+        entities = await storage.fetch_many(result.ids)
+        rows = tuple(
+            ObjectRow(id=str(entity.id), kind=entity.kind, title=_title_of(entity, title_scalar))
+            for entity in entities
+        )
+        return ObjectList(rows=rows, total=result.total, offset=result.offset, limit=result.limit)
+
+    axis, _, direction = sort.partition(":")
+    if not axis or direction not in {"", "asc", "desc"}:
+        raise ValueError(f"sort={sort!r}; ожидается axis или axis:desc")
+    result = await storage.query(query.model_copy(update={"offset": 0, "limit": None}))
+    fetched = await storage.fetch_many(result.ids)
+    present = [entity for entity in fetched if entity.facets.get(axis)]
+    missing = [entity for entity in fetched if not entity.facets.get(axis)]
+    present.sort(key=lambda entity: _value_key(entity.facets[axis][0]), reverse=direction == "desc")
+    ordered = present + missing
+    window = ordered[offset : offset + limit]
     rows = tuple(
         ObjectRow(id=str(entity.id), kind=entity.kind, title=_title_of(entity, title_scalar))
-        for entity in entities
+        for entity in window
     )
-    return ObjectList(rows=rows, total=result.total, offset=result.offset, limit=result.limit)
+    return ObjectList(rows=rows, total=len(ordered), offset=offset, limit=limit)
+
+
+def _value_key(value: object) -> tuple[int, float, str]:
+    """Ключ значения: числа и даты сравниваются как числа, остальное — как текст."""
+    number = getattr(value, "value", None)
+    target = getattr(value, "target", None)
+    if isinstance(number, (int, float)) and not isinstance(number, bool):
+        return (0, float(number), "")
+    text = str(target if target is not None else number if number is not None else "")
+    return (1, 0.0, text)
 
 
 async def entity_links(

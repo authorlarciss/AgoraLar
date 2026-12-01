@@ -8,7 +8,7 @@ import threading
 from collections.abc import Iterator
 from http.client import HTTPConnection
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from axislar_core.contracts import AxisDefinition, AxisKind, Entity, ScalarDefinition
@@ -1045,3 +1045,25 @@ def test_artifact_raw_for_adopted_metadata_is_404(server: tuple[int, Any]) -> No
     asyncio.run(seed())
     status, _headers, raw = _call(port, "GET", f"/api/v1/artifacts/{'c' * 64}/raw")
     assert status == 404 and b"no bytes" in raw
+
+
+async def test_objects_sort_by_axis(tmp_path: Path) -> None:
+    """Сортировка по оси доступна из API: `?sort=name:desc` (B4-хвост)."""
+    import json as _json
+
+    from axislar_core.contracts import EntityId, TextValue
+
+    from nu.gamma.public.http_api import HttpApi
+
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+    api = HttpApi(product)
+    await product.core.add_axis(AxisDefinition(name="name", kind=AxisKind.TEXT, sortable=True))
+    for entity_id, name in (("e1", "alpha"), ("e2", "beta")):
+        await product.core.upsert(
+            Entity(id=EntityId(entity_id), kind="note", facets={"name": (TextValue(value=name),)})
+        )
+    response = await api.handle("GET", "/api/v1/objects?sort=name:desc", None, {})
+    status, payload = response[0], cast(dict[str, Any], response[1])
+    assert status == 200
+    assert [row["id"] for row in payload["objects"]] == ["e2", "e1"]
+    assert _json.dumps(payload), "ответ сериализуется"

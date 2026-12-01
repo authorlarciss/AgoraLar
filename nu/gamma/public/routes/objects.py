@@ -76,6 +76,7 @@ class ObjectRoutes:
                 Query(all=filters),
                 offset=offset,
                 limit=limit,
+                sort=_sort_param(params),
                 title_scalar=params.get("title", ["title"])[0],
             )
         except StorageQueryError as error:
@@ -304,3 +305,9 @@ class ObjectRoutes:
         if entry is None:
             return 404, _v1_error("journal_empty", "откатывать нечего")
         return 200, {"undone": {"kind": entry.kind, "entity_id": entry.entity_id}}
+
+
+def _sort_param(params: dict[str, list[str]]) -> str | None:
+    """Параметр `sort=axis[:desc]`: пусто — порядок ядра."""
+    values = params.get("sort") or []
+    return values[0] if values and values[0] else None
