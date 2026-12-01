@@ -251,8 +251,22 @@ async def apply_blobs(
                 if not chunk:
                     break
                 handle.write(chunk)
+        _write_sidecar(target, blob)
         written.append(target)
     return tuple(written)
+
+
+def _write_sidecar(target: Path, blob: BlobFile) -> None:
+    """Метаданные рядом с blob: переносимость без модели (ADR-0035 §4)."""
+    import json
+
+    sidecar = target.with_suffix(".json")
+    data = {
+        "content_hash": blob.content_hash,
+        "media_type": blob.media_type,
+        "size": target.stat().st_size,
+    }
+    sidecar.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def _suffix_for(media_type: str) -> str:

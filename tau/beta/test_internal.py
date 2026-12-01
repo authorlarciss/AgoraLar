@@ -152,3 +152,24 @@ async def test_apply_blobs_skips_missing_bytes(tmp_path: Path) -> None:
 
     blobs = (BlobFile(path="x/y.bin", content_hash="e" * 64, media_type="x/y", size=0),)
     assert await apply_blobs(blobs, Engine(), tmp_path) == ()
+
+
+async def test_apply_blobs_writes_sidecar(tmp_path: Path) -> None:
+    """Рядом с blob лежат метаданные: хранилище переносимо без модели."""
+    import json
+    from io import BytesIO
+
+    from nu.beta.public.internal import BlobFile, apply_blobs
+
+    class Engine:
+        async def open_artifact(self, content_hash: str) -> BytesIO:
+            return BytesIO(b"data")
+
+    blobs = (BlobFile(path="aa/x.mp4", content_hash="a" * 64, media_type="video/mp4", size=4),)
+    written = await apply_blobs(blobs, Engine(), tmp_path)
+    sidecar = written[0].with_suffix(".json")
+    assert sidecar.is_file()
+    data = json.loads(sidecar.read_text(encoding="utf-8"))
+    assert data["content_hash"] == "a" * 64
+    assert data["media_type"] == "video/mp4"
+    assert data["size"] == 4
