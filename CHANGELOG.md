@@ -7,7 +7,31 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
-## [0.84.1] - 2026-12-05
+## [0.84.2] - 2026-12-01
+
+### Fixed
+
+- **Архив из релиза 0.84.1 не запускался.** `build_bundle.sh` собирал venv,
+  а `python -m venv` зашивает абсолютные пути сборочного каталога в
+  `venv/bin/*` и `pyvenv.cfg`; после распаковки в другое место обёртка
+  падала с `bad interpreter: /tmp/tmp.XXXX/...`. venv заменён на
+  `pip install --target lib/`, обёртки `bin/agoralar` и `bin/agoralar-ui`
+  запускают встроенный Python с `PYTHONPATH=lib`. Архив стал меньше
+  (82 МБ против 84) и больше не содержит абсолютных путей.
+- **Сборка проверяет себя сама.** Скрипт распаковывает готовый архив в
+  другой каталог и прогоняет `bin/agoralar --help` и
+  `agoralar plugins list` (плагины видны только при целом `*.dist-info`),
+  а также падает, если в архиве остался `venv`. Раньше job `bundle` мог
+  «успешно» опубликовать нерабочий архив: проверялось только наличие файла.
+
+### Changed
+
+- `PLAN` §3.9: снято ограничение «архив tar.zst не публикуется»; записано
+  фактическое — архив собирается только под `x86_64` Linux.
+- `CHANGELOG`: даты записей приведены к датам тегов (у 52 записей стояла
+  дата `2026-12-05` и `2025-11-25` вместо фактических).
+
+## [0.84.1] - 2026-12-01
 
 ### Fixed
 
@@ -17,7 +41,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Документация приведена к состоянию: хвосты C1/C2 закрыты, D1 пока не
   публикует архив, ограничение записано в `PLAN` §3.9.
 
-## [0.84.0] - 2026-12-05
+## [0.84.0] - 2026-12-01
 
 ### Added
 
@@ -28,7 +52,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Неоднозначность теперь считается по отображаемому имени, а не по имени
   файла: `rename` предупреждает, если новое имя уже занято другой заметкой.
 
-## [0.83.0] - 2026-12-05
+## [0.83.0] - 2026-12-01
 
 ### Added
 
@@ -39,7 +63,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - **Битые ссылки группируются по заметке (хвост C2).** В отчёте одна строка
   на заметку со списком целей, а не строка на каждую ссылку.
 
-## [0.82.0] - 2026-12-05
+## [0.82.0] - 2026-12-01
 
 ### Added
 
@@ -52,7 +76,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - C4 закрыт: таблица с серверной сортировкой (ui 0.4.0), сохранённые виды
   (ui 0.5.0), статистика по осям и граф связей уже были в интерфейсе.
 
-## [0.81.1] - 2026-12-05
+## [0.81.1] - 2026-12-01
 
 ### Changed
 
@@ -65,7 +89,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Правило зафиксировано в `AGENTS.md`: ограничение либо в таблице, либо его
   нет; сняли — удаляем строку тем же коммитом.
 
-## [0.81.0] - 2026-12-05
+## [0.81.0] - 2026-12-01
 
 ### Added
 
@@ -75,7 +99,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   строка. Порядок по умолчанию остаётся ядровым (по `id`), сортировка —
   явный запрос представления.
 
-## [0.80.0] - 2026-12-05
+## [0.80.0] - 2026-12-01
 
 ### Added
 
@@ -87,7 +111,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   проверка черновика и готовая заметка — frontmatter из полей, заголовок и
   секции тела. Ничего не пишется на диск: рендер отдаётся наружу.
 
-## [0.79.0] - 2026-12-05
+## [0.79.0] - 2026-12-01
 
 ### Added
 
@@ -101,7 +125,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Условные поля — данные, а не код: `depends_on` и `when` задаются при
   генерации, доменных условий в продукте нет.
 
-## [0.78.0] - 2026-12-05
+## [0.78.0] - 2026-12-01
 
 ### Added
 
@@ -112,7 +136,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `rename --apply` сохраняет старые имена осью `aliases` (словарь, multi):
   ось добавляется на лету, если её ещё нет.
 
-## [0.77.0] - 2026-12-05
+## [0.77.0] - 2026-12-01
 
 ### Added
 
@@ -125,7 +149,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Повтор шаблона в ссылке сохраняет якорь и подпись: `[[Старое|текст]]`
   становится `[[Новое|текст]]`.
 
-## [0.76.0] - 2026-12-05
+## [0.76.0] - 2026-12-01
 
 ### Added
 
@@ -140,7 +164,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - C1 закрыт в объёме плана: `project.toml`, заметки, зеркала, reindex и
   блобы. Следующее по очереди — C2, ссылки по id и переименования.
 
-## [0.75.0] - 2026-12-05
+## [0.75.0] - 2026-12-01
 
 ### Added
 
@@ -153,7 +177,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   файл — по содержимому: править заметку руками безопасно, пока id не
   менялся.
 
-## [0.74.0] - 2026-12-05
+## [0.74.0] - 2026-12-01
 
 ### Added
 
@@ -167,7 +191,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Зеркала пересоздаются при каждом прогоне, правки через них не пишутся:
   только чтение, как требует ADR-0035 §6.
 
-## [0.73.0] - 2026-12-05
+## [0.73.0] - 2026-12-01
 
 ### Added
 
@@ -181,7 +205,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `serve --project` собирает конфиг из `project.toml`: режим, профиль и
   параметры плагинов берутся оттуда, а не из хардкода.
 
-## [0.72.0] - 2026-12-05
+## [0.72.0] - 2026-12-01
 
 ### Changed
 
@@ -192,7 +216,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Удаление скаляров из ядра запланировано отдельным контрактом 9 — когда ни
   один продукт их не пишет.
 
-## [0.71.0] - 2026-12-05
+## [0.71.0] - 2026-12-01
 
 ### Changed
 
@@ -203,7 +227,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   осей `name`/`title`/`filename`/`path` (новые). Переход не требует
   переиндексации: обе схемы читаются одинаково.
 
-## [0.70.0] - 2026-12-05
+## [0.70.0] - 2026-11-30
 
 ### Added
 
@@ -222,7 +246,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Режим по умолчанию прежний: без `text_axes` источники пишут скаляры, так
   что существующие проекты не ломаются. Переключение — явное.
 
-## [0.69.3] - 2026-12-05
+## [0.69.3] - 2026-11-30
 
 ### Changed
 
@@ -233,7 +257,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `scripts/state.sh` собирает версии, теги, CI, индексы и остаток очереди
   одной командой; `agent.sh gate` пишет отметку последнего гейта.
 
-## [0.69.2] - 2026-12-05
+## [0.69.2] - 2026-11-30
 
 ### Added
 
@@ -244,7 +268,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - **`scripts/agent.sh`**: `status`, `verify`, `gate`, `release`, `watch` —
   короткий вывод вместо длинных логов и ручных последовательностей.
 
-## [0.69.1] - 2026-12-05
+## [0.69.1] - 2026-11-30
 
 ### Fixed
 
@@ -254,7 +278,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   `agoralar-source-http 0.2.8` с `axislar-contract<8` — контейнерный образ
   не собирался (`ResolutionImpossible`).
 
-## [0.69.0] - 2026-12-05
+## [0.69.0] - 2026-11-30
 
 ### Added
 
@@ -271,7 +295,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Продукт 0.68.0+ работает на контракте 8: `date` и `text` доступны и в
   `sqlite`, и в `json`.
 
-## [0.68.0] - 2026-12-05
+## [0.68.0] - 2026-11-30
 
 ### Changed
 
@@ -293,7 +317,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Публикация плагинов одной командой: `workflow_dispatch` с
   `plugin=all` собирает и выпускает все плагины, дубли файлов пропускаются.
 
-## [0.67.0] - 2026-12-05
+## [0.67.0] - 2026-11-30
 
 ### Added
 
@@ -307,7 +331,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Beta `plan_copy`/`apply_copy`: источник не меняется, объекты без `origin`
   и пропавшие файлы попадают в отчёт, а не в копию.
 
-## [0.66.0] - 2026-12-05
+## [0.66.0] - 2026-11-30
 
 ### Added
 
@@ -318,7 +342,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   это производные данные, а не изменение модели. По умолчанию режим
   `internal`, поведение прежних проектов не меняется.
 
-## [0.65.0] - 2026-12-05
+## [0.65.0] - 2026-11-30
 
 ### Added
 
@@ -331,7 +355,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   попадает в отчёт (какие значения, что выбрано), политика `--multi`
   выбирается человеком — первое значение, все ветви или отказ.
 
-## [0.64.0] - 2026-12-05
+## [0.64.0] - 2026-11-30
 
 ### Added
 
@@ -341,7 +365,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   действием, а не по объекту. Повтор шаблона — ошибка, а не тихая замена.
 - `with_zone` в профиле: добавление зоны с полной валидацией результата.
 
-## [0.63.0] - 2026-12-05
+## [0.63.0] - 2026-11-30
 
 ### Added
 
@@ -356,7 +380,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   «без внутренних уровней»), а не мусор. Соседи разной глубины попадают в
   `conflicts`.
 
-## [0.62.0] - 2026-12-05
+## [0.62.0] - 2026-11-30
 
 ### Added
 
@@ -374,7 +398,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   разложения (`коды без разложения в оси (code_axes): VTA`), а не строка на
   каждый файл. Опция `codes` осталась для сверки кода с разделом.
 
-## [0.61.0] - 2026-12-05
+## [0.61.0] - 2026-11-30
 
 ### Added
 
@@ -390,7 +414,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   пути больше не выбрасываются там, где профиль умеет их объяснить;
   `sync` включает опцию, если у профиля есть зона с `extra`.
 
-## [0.60.0] - 2026-12-05
+## [0.60.0] - 2026-11-30
 
 ### Added
 
@@ -402,7 +426,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `source_filesystem` 0.3.10: та же опция на стороне плагина (`strip_codes`,
   по умолчанию включена), счётчик `stripped` и примеры для отчёта.
 
-## [0.59.0] - 2026-12-05
+## [0.59.0] - 2026-11-30
 
 ### Added
 
@@ -416,7 +440,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `iota.walk.iter_files` — обход дерева путями, со служебными каталогами и
   фильтром расширений (общий для отчётов и экспорта).
 
-## [0.58.0] - 2026-12-05
+## [0.58.0] - 2026-11-30
 
 ### Added
 
@@ -436,7 +460,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   многомерная модель в Agora и экспорт в линейное дерево
   (`tree_namespace/skills/*.json`).
 
-## [0.57.0] - 2026-12-05
+## [0.57.0] - 2026-11-30
 
 ### Added
 
@@ -454,7 +478,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `init --force` на существующем конфиге без профиля добавляет профиль
   шаблона, не трогая остальные секции.
 
-## [0.56.0] - 2026-12-05
+## [0.56.0] - 2026-11-30
 
 ### Added
 
@@ -724,7 +748,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Диапазоны: ядро `>=0.16,<1`, контракт `>=7,<8`; `REQUIRES_CONTRACT` во всех
   плагинах — `>=7,<8`.
 
-## [0.41.0] - 2026-11-28
+## [0.41.0] - 2026-11-29
 
 ### Added
 
@@ -1032,7 +1056,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `make pin-core` заменён на `make pin-contract CONTRACT=X.0.0`: поднимает
   диапазон контракта в продукте и всех плагинах, когда контракт меняется.
 
-## [0.27.0] - 2026-11-27
+## [0.27.0] - 2026-11-28
 
 ### Changed
 
@@ -1050,7 +1074,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   это забывается (ядро 0.14.2: забыли — резолвер не смог поставить ядро).
   `--check` проверяет согласованность без записи.
 
-## [0.26.0] - 2026-11-27
+## [0.26.0] - 2026-11-28
 
 ### Changed
 
@@ -1437,7 +1461,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   доступно публично (релизные колеса), поэтому CI больше не требует
   секрета `AXISLAR_TOKEN`: колесо ядра скачивается из публичного релиза.
 
-## [0.14.1] - 2025-11-25
+## [0.14.1] - 2026-11-26
 
 ### Changed
 
@@ -1446,7 +1470,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   Продукт ничего не переписывает: контракт не менялся, диапазон
   `>=5,<6` тот же.
 
-## [0.14.0] - 2025-11-25
+## [0.14.0] - 2026-11-26
 
 ### Added
 
@@ -1470,7 +1494,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   Файл версии 1 читается, только если в нём нет артефактов; иначе —
   понятная ошибка с требованием переимпорта.
 
-## [0.13.0] - 2025-11-25
+## [0.13.0] - 2026-11-26
 
 ### Added
 
@@ -1484,7 +1508,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   пользователя, данные — в томе `/data`. `make docker-context` собирает
   контекст из артефактов, `make docker-build` — образ.
 
-## [0.12.0] - 2025-11-25
+## [0.12.0] - 2026-11-26
 
 ### Added
 
@@ -1505,7 +1529,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   плагины объявляют `requires_contract >=5,<6` (`filesystem` 0.3.0,
   `sql` 0.2.0, `http` 0.2.0).
 
-## [0.11.0] - 2025-11-25
+## [0.11.0] - 2026-11-25
 
 ### Added
 
@@ -1517,7 +1541,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   Ошибки транспорта — `HttpSourceError` (`RuntimeError`), прогон падает
   целиком. Проходит `run_source_sync_contract`.
 
-## [0.10.0] - 2025-11-25
+## [0.10.0] - 2026-11-25
 
 ### Added
 
@@ -1540,7 +1564,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `Config.source_options_for(name)` — секция плагина-источника без
   подстановки общего `data` (это путь хранилища, а не источника).
 
-## [0.9.0] - 2025-11-25
+## [0.9.0] - 2026-11-25
 
 ### Added
 
@@ -1549,7 +1573,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   Сквозной тест: оригинал с `cluster`, копия с тем же содержимым получает
   фасет без повторного анализа.
 
-## [0.8.0] - 2025-11-25
+## [0.8.0] - 2026-11-25
 
 ### Added
 
@@ -1561,7 +1585,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Маршрутизация (`HttpApi`) отделена от транспорта (`make_server`/`serve`),
   поэтому маршруты тестируются без сокетов, а сервер — на порту 0.
 
-## [0.7.0] - 2025-11-25
+## [0.7.0] - 2026-11-25
 
 ### Changed
 
@@ -1578,7 +1602,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Сквозные тесты провенанса: ручной фасет выживает пересканирование,
   изменение только пользовательского фасета не запускает перезапись.
 
-## [0.6.0] - 2025-11-25
+## [0.6.0] - 2026-11-25
 
 ### Added
 
@@ -1592,7 +1616,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - Ручной `--state-file` для истории (удобно в тестах и для нескольких
   источников).
 
-## [0.5.0] - 2025-11-25
+## [0.5.0] - 2026-11-25
 
 ### Added
 
@@ -1607,7 +1631,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   Печатает счётчики плана, конфликты и предупреждения источника.
 - Продукт зависит от ядра 0.6.x (identity policy, source sync contract).
 
-## [0.4.0] - 2025-11-25
+## [0.4.0] - 2026-11-25
 
 ### Changed
 
@@ -1623,7 +1647,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
   выдачи бэкендов, но доступны синхронизации через
   `list_entities(include_deleted=True)`.
 
-## [0.3.0] - 2025-11-25
+## [0.3.0] - 2026-11-25
 
 ### Changed
 
@@ -1644,7 +1668,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - `plugins/store_json`, `plugins/store_sqlite`: собственные pyproject,
   тесты, контрактный набор ядра; проверено установкой в чистый venv.
 
-## [0.2.0] - 2025-11-25
+## [0.2.0] - 2026-11-25
 
 ### Added
 
@@ -1664,7 +1688,7 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 - SQLite-соединения закрываются явно (`closing`), тесты гоняются с
   `-W error::ResourceWarning`.
 
-## [0.1.0] - 2025-11-25
+## [0.1.0] - 2026-11-25
 
 Первый релиз продукта: оболочка над ядром `axislar-core` 0.2.x.
 
