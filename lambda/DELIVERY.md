@@ -54,7 +54,7 @@ minor), фактические фиксируются тегом. Столбец
 | № | Шаг | Слой | Что именно | Релиз | Готово, когда |
 |---|-----|------|-----------|-------|----------------|
 | D1 | 🚧 Упаковка Linux (8.6): `packaging/PKGBUILD`, `scripts/build_bundle.sh`, архив tar.zst (0.81.1) | продукт | AppImage и job CI — дальше; AUR отложен (регистрация закрыта) | архив из релиза, `makepkg -si` | установка на Arch без системного Python |
-| D1а | Публикация в AUR `agoralar-bin` | владелец | `git push` в `ssh://aur@aur.archlinux.org/agoralar-bin.git` | — | AUR открыт и пакет виден в `paru -S agoralar-bin` |
+| D1а | Публикация в AUR `agoralar-bin` — **не блокер**, регистрация закрыта с июня 2026 | владелец | `git push` в `ssh://aur@aur.archlinux.org/agoralar-bin.git`, когда реестр откроется | — | пакет виден в `paru -S agoralar-bin`; до этого работает архив из релиза и `makepkg -si` по нашему PKGBUILD |
 | D2 | Экосистема (7) | docs | гайд «свой плагин», cookbook, onboarding | продукт 0.73.0 (docs) | плагин пишется по гайду без чтения кода |
 
 ### Хвосты модулей (доделать до перехода к следующей полосе)

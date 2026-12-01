@@ -120,6 +120,33 @@ jobs:
           files: dist/*
           generate_release_notes: true
 
+  # Переносимый архив с встроенным Python (D1): из PyPI, как у пользователя.
+  # Нужен тем, у кого нет Python, и как источник для makepkg/AppImage.
+  bundle:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build portable bundle
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if VERSION="$version" OUT=dist bash scripts/build_bundle.sh; then break; fi
+            test "$attempt" -lt 8 || exit 1
+            sleep 20
+          done
+          sha256sum dist/*.tar.zst > dist/agoralar-"$version"-linux.tar.zst.sha256
+      - name: Attach bundle to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/agoralar-*-linux.tar.zst
+            dist/agoralar-*-linux.tar.zst.sha256
+
   # Образ для серверного сценария: собирается из PyPI (как у пользователя)
   # и публикуется в ghcr.io. Идёт после publish, иначе pip в сборке не увидит
   # только что выпущенную версию.
