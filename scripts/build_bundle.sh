@@ -10,8 +10,9 @@ set -euo pipefail
 
 VERSION="${VERSION:-$(.venv/bin/python -c 'import nu; print(nu.__version__)' 2>/dev/null || echo 0.0.0)}"
 OUT="${OUT:-dist}"
-PY_VERSION="${PY_VERSION:-3.13.16}"
-PY_RELEASE="${PY_RELEASE:-20250212}"
+ARCH="${ARCH:-x86_64}"
+PY_VERSION="${PY_VERSION:-3.13.18}"
+PY_RELEASE="${PY_RELEASE:-20261124}"
 NAME="agoralar-$VERSION"
 ROOT="$(pwd)"
 
@@ -20,7 +21,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 echo "bundle: $NAME (python $PY_VERSION)"
-python_url="https://github.com/astral-sh/python-build-standalone/releases/download/$PY_RELEASE/cpython-$PY_VERSION+$PY_RELEASE-x86_64-unknown-linux-gnu-install_only.tar.gz"
+python_url="https://github.com/astral-sh/python-build-standalone/releases/download/$PY_RELEASE/cpython-$PY_VERSION+$PY_RELEASE-$ARCH-unknown-linux-gnu-install_only.tar.gz"
 curl -fsSL "$python_url" | tar -xz -C "$work"
 mkdir -p "$work/$NAME"
 mv "$work/python" "$work/$NAME/python"
