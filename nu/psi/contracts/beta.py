@@ -7,6 +7,7 @@ from nu.beta.public import CONFIG_NAME as CONFIG_NAME
 from nu.beta.public import DEFAULT_MAP as DEFAULT_MAP
 from nu.beta.public import DIRECTIONS as DIRECTIONS
 from nu.beta.public import ENTRY_GROUPS as ENTRY_GROUPS
+from nu.beta.public import FENCE as FENCE
 from nu.beta.public import FILL_THRESHOLD as FILL_THRESHOLD
 from nu.beta.public import FREE_RESERVE as FREE_RESERVE
 from nu.beta.public import GRAPH_LIMIT as GRAPH_LIMIT
@@ -31,6 +32,7 @@ from nu.beta.public import AnalyzeResult as AnalyzeResult
 from nu.beta.public import AnalyzeStatus as AnalyzeStatus
 from nu.beta.public import AnalyzeWriteError as AnalyzeWriteError
 from nu.beta.public import AxisStats as AxisStats
+from nu.beta.public import BrokenLink as BrokenLink
 from nu.beta.public import BulkPatchResult as BulkPatchResult
 from nu.beta.public import CopyItem as CopyItem
 from nu.beta.public import CopyPlan as CopyPlan
@@ -54,6 +56,7 @@ from nu.beta.public import MigrationPlan as MigrationPlan
 from nu.beta.public import NoteFile as NoteFile
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
+from nu.beta.public import ParsedNote as ParsedNote
 from nu.beta.public import PluginRegistry as PluginRegistry
 from nu.beta.public import ProfiledSource as ProfiledSource
 from nu.beta.public import Project as Project
@@ -62,6 +65,7 @@ from nu.beta.public import ProjectRegistry as ProjectRegistry
 from nu.beta.public import ProjectSettings as ProjectSettings
 from nu.beta.public import RecentProject as RecentProject
 from nu.beta.public import RegistryState as RegistryState
+from nu.beta.public import ReindexPlan as ReindexPlan
 from nu.beta.public import ScalarMove as ScalarMove
 from nu.beta.public import ScalarStats as ScalarStats
 from nu.beta.public import SettingsError as SettingsError
@@ -116,10 +120,12 @@ from nu.beta.public import make_entry as make_entry
 from nu.beta.public import note_name as note_name
 from nu.beta.public import now as now
 from nu.beta.public import objects_with_artifact as objects_with_artifact
+from nu.beta.public import parse_note as parse_note
 from nu.beta.public import parse_settings as parse_settings
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import plan_copy as plan_copy
 from nu.beta.public import plan_materialize as plan_materialize
+from nu.beta.public import plan_reindex as plan_reindex
 from nu.beta.public import plan_scalar_migration as plan_scalar_migration
 from nu.beta.public import plan_tree_export as plan_tree_export
 from nu.beta.public import preview_setup as preview_setup
@@ -131,6 +137,7 @@ from nu.beta.public import profile_kind_for as profile_kind_for
 from nu.beta.public import profile_uncovered_suffixes as profile_uncovered_suffixes
 from nu.beta.public import project_data_dir as project_data_dir
 from nu.beta.public import read_notes as read_notes
+from nu.beta.public import read_notes_with_text as read_notes_with_text
 from nu.beta.public import recent_path as recent_path
 from nu.beta.public import record as record
 from nu.beta.public import record_sync as record_sync
@@ -175,6 +182,7 @@ __all__ = [
     "AnalyzeStatus",
     "AnalyzeWriteError",
     "AxisStats",
+    "BrokenLink",
     "BulkPatchResult",
     "CONFIG_FILE",
     "CONFIG_NAME",
@@ -186,6 +194,7 @@ __all__ = [
     "ENTRY_GROUPS",
     "EntryPointLike",
     "ExtractResult",
+    "FENCE",
     "FILL_THRESHOLD",
     "FREE_RESERVE",
     "FacetPatch",
@@ -214,6 +223,7 @@ __all__ = [
     "PROJECT_CONFIG_NAME",
     "PROJECT_LAYOUT",
     "PROJECT_MARKER",
+    "ParsedNote",
     "PluginRegistry",
     "ProfiledSource",
     "Project",
@@ -224,6 +234,7 @@ __all__ = [
     "REGISTRY_NAME",
     "RecentProject",
     "RegistryState",
+    "ReindexPlan",
     "SCHEMA_VERSION",
     "SEARCHABLE",
     "SETTINGS_NAME",
@@ -284,10 +295,12 @@ __all__ = [
     "note_name",
     "now",
     "objects_with_artifact",
+    "parse_note",
     "parse_settings",
     "plan_artifact_gc",
     "plan_copy",
     "plan_materialize",
+    "plan_reindex",
     "plan_scalar_migration",
     "plan_tree_export",
     "preview_setup",
@@ -299,6 +312,7 @@ __all__ = [
     "profile_uncovered_suffixes",
     "project_data_dir",
     "read_notes",
+    "read_notes_with_text",
     "recent_path",
     "record",
     "record_sync",

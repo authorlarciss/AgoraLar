@@ -86,6 +86,10 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    reindex = subparsers.add_parser("reindex", help="перечитать заметки в модель")
+    reindex.add_argument("--apply", action="store_true", help="записать изменения")
+    reindex.add_argument("--data", default=None, help="каталог данных проекта")
+
     materialize = subparsers.add_parser(
         "materialize", help="записать модель в файлы проекта (ADR-0035)"
     )

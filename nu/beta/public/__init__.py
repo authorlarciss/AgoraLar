@@ -115,6 +115,13 @@ from nu.beta.public.registry import PluginRegistry as PluginRegistry
 from nu.beta.public.registry import RegistryState as RegistryState
 from nu.beta.public.registry import UnknownPluginError as UnknownPluginError
 from nu.beta.public.registry import discover as discover
+from nu.beta.public.reindex import FENCE as FENCE
+from nu.beta.public.reindex import BrokenLink as BrokenLink
+from nu.beta.public.reindex import ParsedNote as ParsedNote
+from nu.beta.public.reindex import ReindexPlan as ReindexPlan
+from nu.beta.public.reindex import parse_note as parse_note
+from nu.beta.public.reindex import plan_reindex as plan_reindex
+from nu.beta.public.reindex import read_notes_with_text as read_notes_with_text
 from nu.beta.public.settings import LAYOUT as LAYOUT
 from nu.beta.public.settings import LAYOUT as PROJECT_LAYOUT
 from nu.beta.public.settings import SETTINGS_NAME as SETTINGS_NAME
@@ -175,6 +182,7 @@ __all__ = [
     "AnalyzeStatus",
     "AnalyzeWriteError",
     "AxisStats",
+    "BrokenLink",
     "BulkPatchResult",
     "CONFIG_FILE",
     "CONFIG_NAME",
@@ -186,6 +194,7 @@ __all__ = [
     "ENTRY_GROUPS",
     "EntryPointLike",
     "ExtractResult",
+    "FENCE",
     "FILL_THRESHOLD",
     "FREE_RESERVE",
     "FacetPatch",
@@ -214,6 +223,7 @@ __all__ = [
     "PROJECT_CONFIG_NAME",
     "PROJECT_LAYOUT",
     "PROJECT_MARKER",
+    "ParsedNote",
     "PluginRegistry",
     "ProfiledSource",
     "Project",
@@ -224,6 +234,7 @@ __all__ = [
     "REGISTRY_NAME",
     "RecentProject",
     "RegistryState",
+    "ReindexPlan",
     "SCHEMA_VERSION",
     "SEARCHABLE",
     "SETTINGS_NAME",
@@ -284,10 +295,12 @@ __all__ = [
     "note_name",
     "now",
     "objects_with_artifact",
+    "parse_note",
     "parse_settings",
     "plan_artifact_gc",
     "plan_copy",
     "plan_materialize",
+    "plan_reindex",
     "plan_scalar_migration",
     "plan_tree_export",
     "preview_setup",
@@ -299,6 +312,7 @@ __all__ = [
     "profile_uncovered_suffixes",
     "project_data_dir",
     "read_notes",
+    "read_notes_with_text",
     "recent_path",
     "record",
     "record_sync",

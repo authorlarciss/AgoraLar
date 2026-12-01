@@ -32,6 +32,7 @@ from nu.gamma._internal.commands.objects import (
 from nu.gamma._internal.commands.patch import run_patch, run_undo
 from nu.gamma._internal.commands.project import _open_project
 from nu.gamma._internal.commands.projects import run_project
+from nu.gamma._internal.commands.reindex import run_reindex
 from nu.gamma._internal.commands.serve import run_desktop_cmd, run_serve
 from nu.gamma._internal.commands.sync import run_sync, run_watch
 from nu.gamma._internal.commands.tree import (
@@ -94,6 +95,9 @@ async def run(args: argparse.Namespace) -> int:
     store = args.store or config.store
     options = {"path": str(args.data)} if args.data is not None else {}
     product = build_product(store, options, config=config)
+
+    if args.command == "reindex":
+        return await run_reindex(args, product)
 
     if args.command == "materialize":
         return await run_materialize(args, product)
