@@ -79,3 +79,32 @@ def test_single_valued_axis_rejects_two_values() -> None:
     template = generate_template(SCHEMA)
     result = validate_values(template, {"name": "a, b"})
     assert any("одно значение" in error for error in result.errors)
+
+
+def test_render_note_puts_values_in_frontmatter() -> None:
+    from nu.beta.public.forms import render_note
+
+    template = generate_template(SCHEMA, name="note", required=["name"])
+    text = render_note(template, {"name": "Berserk", "created": "2025-01-29"}, entity_id="e1")
+    assert text.startswith("---\nid: e1\nkind: note")
+    assert "name: Berserk" in text
+    assert "created: 2025-01-29" in text
+    assert "tags" not in text, "пустые поля в frontmatter не пишутся"
+
+
+def test_render_note_rejects_bad_values() -> None:
+    import pytest
+
+    from nu.beta.public.forms import render_note
+
+    template = generate_template(SCHEMA, required=["name"])
+    with pytest.raises(ValueError, match="обязательное поле"):
+        render_note(template, {})
+
+
+def test_sections_are_rendered() -> None:
+    from nu.beta.public.forms import TemplateSpec, render_note
+
+    template = TemplateSpec(name="skill", sections=("Описание", "Эффекты"))
+    text = render_note(template, {})
+    assert "## Описание" in text and "## Эффекты" in text

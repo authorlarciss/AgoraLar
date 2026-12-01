@@ -90,6 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
     form.add_argument("--name", default=None, help="имя шаблона")
     form.add_argument("--required", default="", help="обязательные поля через запятую")
     form.add_argument("--check", action="append", default=[], help="поле=значение для проверки")
+    form.add_argument("--template", default=None, help="объявленный шаблон из project.toml")
+    form.add_argument("--render", action="store_true", help="напечатать заметку по шаблону")
     form.add_argument("--json", action="store_true", help="машинный вывод")
 
     rename = subparsers.add_parser("rename", help="переименовать объект и ссылки")

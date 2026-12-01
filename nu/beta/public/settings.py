@@ -52,6 +52,8 @@ class ProjectSettings:
     mode: str = DEFAULT_MODE
     profile: SourceProfile | None = None
     plugins: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Декларативные шаблоны объектов (ADR-0037): имя → спецификация формы.
+    templates: Mapping[str, Any] = field(default_factory=dict)
 
     def as_config(self, *, store: str, data: Path) -> Config:
         """Собрать `Config` продукта из настроек проекта."""
@@ -113,7 +115,48 @@ def parse_settings(text: str, *, source: Path | None = None) -> ProjectSettings:
             raise SettingsError(f"{where}: plugins.{plugin} must be a table")
         plugins[str(plugin)] = options
 
-    return ProjectSettings(name=name, mode=mode, profile=profile, plugins=plugins)
+    templates = _templates(raw.get("templates", {}), where=where)
+    return ProjectSettings(
+        name=name, mode=mode, profile=profile, plugins=plugins, templates=templates
+    )
+
+
+def _templates(raw: object, *, where: str) -> dict[str, Any]:
+    """Разобрать `[templates.<имя>]`: вид, заголовок, секции и поля."""
+    if not isinstance(raw, dict):
+        raise SettingsError(f"{where}: [templates] must be a table")
+    from nu.beta.public.forms import FieldSpec, TemplateSpec
+
+    result: dict[str, TemplateSpec] = {}
+    for name, section in raw.items():
+        if not isinstance(section, dict):
+            raise SettingsError(f"{where}: templates.{name} must be a table")
+        fields = []
+        raw_fields = section.get("field") or section.get("fields") or []
+        if not isinstance(raw_fields, list):
+            raise SettingsError(f"{where}: templates.{name}.field must be an array")
+        for item in raw_fields:
+            if not isinstance(item, dict) or "axis" not in item:
+                raise SettingsError(f"{where}: templates.{name}.fields item needs 'axis'")
+            fields.append(
+                FieldSpec(
+                    name=str(item["axis"]),
+                    kind=str(item.get("kind", "categorical")),
+                    required=bool(item.get("required", False)),
+                    multi=bool(item.get("multi", False)),
+                    options=tuple(str(value) for value in item.get("options", ())),
+                    depends_on=item.get("depends_on"),
+                    when=tuple(str(value) for value in item.get("when", ())),
+                )
+            )
+        result[str(name)] = TemplateSpec(
+            name=str(name),
+            kind=str(section.get("kind", "note")),
+            fields=tuple(fields),
+            title=section.get("title"),
+            sections=tuple(str(item) for item in section.get("sections", ())),
+        )
+    return result
 
 
 def render_settings(settings: ProjectSettings) -> str:

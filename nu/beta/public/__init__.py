@@ -25,6 +25,7 @@ from nu.beta.public.forms import FieldSpec as FieldSpec
 from nu.beta.public.forms import FormValues as FormValues
 from nu.beta.public.forms import TemplateSpec as TemplateSpec
 from nu.beta.public.forms import generate_template as generate_template
+from nu.beta.public.forms import render_note as render_note
 from nu.beta.public.forms import validate_values as validate_values
 from nu.beta.public.forms import visible_fields as visible_fields
 from nu.beta.public.graph import DEFAULT_LIMIT as GRAPH_LIMIT
@@ -346,6 +347,7 @@ __all__ = [
     "registry_path",
     "remember",
     "remember_project",
+    "render_note",
     "render_settings",
     "render_tree",
     "rewrite_entity",

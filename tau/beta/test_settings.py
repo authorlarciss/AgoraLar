@@ -108,3 +108,33 @@ def test_broken_profile_section_is_reported() -> None:
 def test_load_reads_file(tmp_path: Path) -> None:
     (tmp_path / "project.toml").write_text('[project]\nmode = "viewer"\n', encoding="utf-8")
     assert load_settings(tmp_path).mode == "viewer"
+
+
+def test_templates_are_parsed_from_settings() -> None:
+    text = """[project]
+mode = "internal"
+
+[templates.note]
+kind = "note"
+title = "Заметка"
+sections = ["Описание"]
+
+[[templates.note.field]]
+axis = "name"
+kind = "text"
+required = true
+"""
+    settings = parse_settings(text)
+    template = settings.templates["note"]
+    assert template.kind == "note"
+    assert template.title == "Заметка"
+    assert template.sections == ("Описание",)
+    assert template.fields[0].name == "name"
+    assert template.fields[0].required is True
+
+
+def test_broken_templates_are_rejected() -> None:
+    with pytest.raises(SettingsError, match="templates"):
+        parse_settings("templates = 1\n")
+    with pytest.raises(SettingsError, match="axis"):
+        parse_settings('[[templates.note.field]]\nkind = "text"\n')

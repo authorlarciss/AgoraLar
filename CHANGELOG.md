@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.80.0] - 2026-12-05
+
+### Added
+
+- **C3, шаг 2: шаблоны объявляются в `project.toml` и рендерятся (ADR-0037).**
+  `[templates.<имя>]` с `kind`, `title`, `sections` и полями
+  `[[templates.<имя>.field]]` (axis, kind, required, multi, options,
+  depends_on, when). Объявленный шаблон важнее сгенерированного из схемы.
+- `agoralar form --template NAME [--check поле=значение] [--render]`:
+  проверка черновика и готовая заметка — frontmatter из полей, заголовок и
+  секции тела. Ничего не пишется на диск: рендер отдаётся наружу.
+
 ## [0.79.0] - 2026-12-05
 
 ### Added

@@ -76,3 +76,45 @@ def test_bad_check_argument(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     project(tmp_path)
     assert run_in(tmp_path, "form", "--check", "broken") == 2
     assert "bad --check" in capsys.readouterr().err
+
+
+DECLARED = """
+[templates.note]
+kind = "note"
+title = "Заметка"
+sections = ["Описание"]
+
+[[templates.note.field]]
+axis = "name"
+kind = "text"
+required = true
+"""
+
+
+def test_declared_template_is_used(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "project.toml").write_text(DECLARED, encoding="utf-8")
+    project(tmp_path)
+    capsys.readouterr()
+    assert run_in(tmp_path, "form", "--template", "note") == 0
+    out = capsys.readouterr().out
+    assert "шаблон note" in out
+    assert "name: text *" in out
+    assert "created" not in out, "объявленный шаблон важнее схемы"
+
+
+def test_render_prints_note(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "project.toml").write_text(DECLARED, encoding="utf-8")
+    project(tmp_path)
+    capsys.readouterr()
+    assert (
+        run_in(tmp_path, "form", "--template", "note", "--check", "name=Berserk", "--render") == 0
+    )
+    out = capsys.readouterr().out
+    assert "name: Berserk" in out
+    assert "## Описание" in out
+
+
+def test_unknown_template(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project(tmp_path)
+    assert run_in(tmp_path, "form", "--template", "nope") == 2
+    assert "не объявлен" in capsys.readouterr().err

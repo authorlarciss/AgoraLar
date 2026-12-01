@@ -6,7 +6,12 @@ import argparse
 import json
 import sys
 
-from nu.psi.contracts.beta import generate_template, validate_values
+from nu.psi.contracts.beta import (
+    generate_template,
+    load_project_settings,
+    render_note,
+    validate_values,
+)
 from nu.psi.product import Product
 
 
@@ -14,7 +19,15 @@ async def run_form(args: argparse.Namespace, product: Product) -> int:
     """Показать форму, сгенерированную из схемы, или проверить значения."""
     schema = await product.core.schema()
     required = [item.strip() for item in (args.required or "").split(",") if item.strip()]
-    template = generate_template(schema, name=args.name or "object", required=required)
+    template = None
+    if args.template:
+        declared = load_project_settings(product.base).templates.get(args.template)
+        if declared is None:
+            print(f"error: шаблон {args.template!r} не объявлен в project.toml", file=sys.stderr)
+            return 2
+        template = declared
+    if template is None:
+        template = generate_template(schema, name=args.name or "object", required=required)
     if args.check:
         values = {}
         for item in args.check:
@@ -36,6 +49,9 @@ async def run_form(args: argparse.Namespace, product: Product) -> int:
                     ensure_ascii=False,
                 )
             )
+        if args.render and result.ok:
+            print(render_note(template, values))
+            return 0
         print("поля в порядке" if result.ok else f"ошибок: {len(result.errors)}")
         return 0 if result.ok else 2
     if args.json:

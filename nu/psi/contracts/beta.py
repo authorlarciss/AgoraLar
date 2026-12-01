@@ -157,6 +157,7 @@ from nu.beta.public import referenced_hashes as referenced_hashes
 from nu.beta.public import registry_path as registry_path
 from nu.beta.public import remember as remember
 from nu.beta.public import remember_project as remember_project
+from nu.beta.public import render_note as render_note
 from nu.beta.public import render_settings as render_settings
 from nu.beta.public import render_tree as render_tree
 from nu.beta.public import rewrite_entity as rewrite_entity
@@ -346,6 +347,7 @@ __all__ = [
     "registry_path",
     "remember",
     "remember_project",
+    "render_note",
     "render_settings",
     "render_tree",
     "rewrite_entity",

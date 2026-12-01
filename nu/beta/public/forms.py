@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from axislar_core.contracts import AxisKind, StorageSchema
 
@@ -51,6 +52,8 @@ class TemplateSpec:
     fields: tuple[FieldSpec, ...] = ()
     title: str | None = None
     description: str | None = None
+    #: Секции тела заметки в порядке вывода (данные, не код).
+    sections: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -179,3 +182,47 @@ def _convert(spec: FieldSpec, items: list[str], errors: list[str]) -> list[objec
                 continue
             result.append(CategoricalValue(value=item))
     return result
+
+
+def render_note(
+    template: TemplateSpec,
+    values: Mapping[str, object],
+    *,
+    entity_id: str | None = None,
+) -> str:
+    """Отрендерить заметку из шаблона и значений (ADR-0037 §2).
+
+    Плагин рисует, продукт решает: frontmatter собирается из полей, тело —
+    заголовок и секции по осям. Ничего не пишется: результат отдаётся наружу.
+    """
+    checked = validate_values(template, values)
+    if not checked.ok:
+        raise ValueError("; ".join(checked.errors))
+    lines = ["---"]
+    if entity_id:
+        lines.append(f"id: {entity_id}")
+    lines.append(f"kind: {template.kind}")
+    for spec in visible_fields(template, values):
+        converted = checked.facets.get(spec.name, ())
+        if not converted:
+            continue
+        rendered = ", ".join(_render_value(item) for item in converted)
+        lines.append(
+            f"{spec.name}: [{rendered}]" if len(converted) > 1 else f"{spec.name}: {rendered}"
+        )
+    lines.extend(["---", "", f"# {template.title or template.name}", ""])
+    for section in template.sections:
+        lines.extend([f"## {section}", ""])
+    return "\n".join(lines)
+
+
+def _render_value(value: object) -> str:
+    from axislar_core.contracts import DateValue, MeasurableValue, ReferenceValue
+
+    if isinstance(value, DateValue):
+        return datetime.fromtimestamp(value.value, tz=UTC).date().isoformat()
+    if isinstance(value, MeasurableValue):
+        return str(int(value.value)) if float(value.value).is_integer() else str(value.value)
+    if isinstance(value, ReferenceValue):
+        return f"[[{value.target}]]"
+    return str(getattr(value, "value", value))
