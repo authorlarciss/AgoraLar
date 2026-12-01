@@ -154,7 +154,10 @@ jobs:
             test "$attempt" -lt 8 || exit 1
             sleep 20
           done
-          sha256sum dist/*.tar.zst > dist/agoralar-"$version"-linux.tar.zst.sha256
+          # Сумма без префикса dist/: иначе `sha256sum -c` не находит файл
+          # у пользователя, который скачал только ассеты.
+          cd dist
+          sha256sum agoralar-"$version"-linux.tar.zst > agoralar-"$version"-linux.tar.zst.sha256
       - name: Upload bundle for appimage job
         uses: actions/upload-artifact@v4
         with:
