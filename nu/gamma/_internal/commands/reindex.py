@@ -21,8 +21,9 @@ async def run_reindex(args: argparse.Namespace, product: Product) -> int:
     entities = await product.core.storage.list_entities()
     plan = plan_reindex(notes, entities, schema)
     print(plan.summary())
-    for item in plan.broken:
-        print(f"warning: {item.note}: ссылка на {item.target} не разрешена", file=sys.stderr)
+    for note, targets in plan.broken_by_note().items():
+        listed = ", ".join(targets)
+        print(f"warning: {note}: не разрешены {len(targets)} ссылок: {listed}", file=sys.stderr)
     for path in plan.unknown:
         print(f"warning: {path}: заметка без известного id (пропущена)", file=sys.stderr)
     if not args.apply:

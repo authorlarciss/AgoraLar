@@ -86,6 +86,14 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    files = subparsers.add_parser("files", help="склейка файлов и модели")
+    files_sub = files.add_subparsers(dest="files_command", required=True)
+    files_sync = files_sub.add_parser("sync", help="reindex, затем materialize")
+    files_sync.add_argument("--apply", action="store_true", help="выполнить обе стороны")
+    files_sync.add_argument("--data", default=None, help="каталог данных проекта")
+    files_sync.add_argument("--view", action="append", default=[], help="name=axis,axis")
+    files_sync.add_argument("--blobs", action="store_true", help="выгрузить медиа по хэшу")
+
     form = subparsers.add_parser("form", help="форма из схемы и проверка значений")
     form.add_argument("--name", default=None, help="имя шаблона")
     form.add_argument("--required", default="", help="обязательные поля через запятую")

@@ -166,3 +166,15 @@ id: 11111111-2222-3333-4444-555555555555
     related = refs[0].facets["related"]
     assert isinstance(related[0], ReferenceValue)
     assert plan.broken == ()
+
+
+def test_broken_links_are_grouped_by_note() -> None:
+    text = """---
+id: 11111111-2222-3333-4444-555555555555
+---
+[[Нет--один]] и [[Нет--два]]
+"""
+    source = entity("11111111-2222-3333-4444-555555555555", "Источник")
+    plan = plan_reindex([parse_note("a.md", text)], [source], SCHEMA)
+    grouped = plan.broken_by_note()
+    assert grouped == {"a.md": ("Нет--один", "Нет--два")}

@@ -52,6 +52,13 @@ class ReindexPlan:
     broken: tuple[BrokenLink, ...] = ()
     unchanged: int = 0
 
+    def broken_by_note(self) -> dict[str, tuple[str, ...]]:
+        """Битые ссылки, сгруппированные по заметке (для отчёта)."""
+        grouped: dict[str, list[str]] = {}
+        for item in self.broken:
+            grouped.setdefault(item.note, []).append(item.target)
+        return {note: tuple(targets) for note, targets in sorted(grouped.items())}
+
     def summary(self) -> str:
         text = f"обновлений: {len(self.updates)}, без изменений: {self.unchanged}"
         if self.unknown:

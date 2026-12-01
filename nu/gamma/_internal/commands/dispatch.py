@@ -18,6 +18,7 @@ from nu.gamma._internal.commands.common import CliError, resolve_config
 from nu.gamma._internal.commands.config import render_plugins, use_store
 from nu.gamma._internal.commands.copy import run_copy
 from nu.gamma._internal.commands.export import run_export, run_visualize
+from nu.gamma._internal.commands.files import run_files_sync
 from nu.gamma._internal.commands.form import run_form
 from nu.gamma._internal.commands.init import run_init
 from nu.gamma._internal.commands.links import run_links
@@ -97,6 +98,9 @@ async def run(args: argparse.Namespace) -> int:
     store = args.store or config.store
     options = {"path": str(args.data)} if args.data is not None else {}
     product = build_product(store, options, config=config)
+
+    if args.command == "files":
+        return await run_files_sync(args, product)
 
     if args.command == "form":
         return await run_form(args, product)
