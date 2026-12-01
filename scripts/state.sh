@@ -37,8 +37,10 @@ build() {
   # Сам STATE.md не считаем: иначе поле «незакоммиченных» не сходится
   # никогда (файл грязен ровно потому, что мы его переписываем).
   dirty="$(git status --porcelain -- . ':(exclude)STATE.md' | wc -l | tr -d ' ')"
-  ci="$(XDG_CACHE_HOME=/tmp/ghcache gh run list --limit 1 --json headBranch,conclusion \
-        -q '.[] | "\(.headBranch)=\(.conclusion)"' 2>/dev/null || echo unknown)"
+  # Берём последний *завершённый* запуск: свежий ещё идёт, и его conclusion
+  # пустой — тогда STATE показывал «nu=» сразу после собственного пуша.
+  ci="$(XDG_CACHE_HOME=/tmp/ghcache gh run list --limit 10 --json headBranch,status,conclusion \
+        -q "[.[] | select(.status == \"completed\" and .headBranch == \"$branch\")][0] | \"\(.headBranch)=\(.conclusion)\"" 2>/dev/null || echo unknown)"
   last_gate="$(cat .dsh/last-gate.txt 2>/dev/null || echo "не запускался")"
   queue="$(grep -E '^\| [A-D][0-9]' lambda/DELIVERY.md 2>/dev/null | grep -v '✅' | head -3 \
            | cut -d'|' -f3 | sed 's/^ *//;s/ *$//' | sed 's/^/- /')"
