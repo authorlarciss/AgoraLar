@@ -82,6 +82,7 @@ VIDEO_ARCHIVE = Template(
         },
     },
     profile=SourceProfile(
+        text_axes=True,
         name="video-archive",
         source="filesystem",
         default_kind="video",
@@ -131,6 +132,7 @@ OBSIDIAN_VAULT = Template(
         "markdown": {"root": "vault", "source_id": "vault", "text_axes": True},
     },
     profile=SourceProfile(
+        text_axes=True,
         name="obsidian-notes",
         source="markdown",
         default_kind="note",
@@ -165,6 +167,7 @@ SKILL_TREE = Template(
         },
     },
     profile=SourceProfile(
+        text_axes=True,
         name="skill-tree",
         source="filesystem",
         default_kind="skill",

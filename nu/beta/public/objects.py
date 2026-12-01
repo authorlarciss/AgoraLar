@@ -65,7 +65,7 @@ async def list_objects(
     result = await storage.query(page)
     entities = await storage.fetch_many(result.ids)
     rows = tuple(
-        ObjectRow(id=str(entity.id), kind=entity.kind, title=entity.scalars.get(title_scalar))
+        ObjectRow(id=str(entity.id), kind=entity.kind, title=_title_of(entity, title_scalar))
         for entity in entities
     )
     return ObjectList(rows=rows, total=result.total, offset=result.offset, limit=result.limit)
@@ -115,18 +115,31 @@ async def entity_links(
     return tuple(rows)
 
 
+def _title_of(entity: Entity, title_scalar: str) -> str | None:
+    """Название объекта: скаляр (старые данные) или текстовые оси name/path (ADR-0044)."""
+    value = entity.scalars.get(title_scalar)
+    if isinstance(value, str) and value:
+        return value
+    for axis in ("name", "title", "filename", "path"):
+        for facet in entity.facets.get(axis, ()):
+            raw = getattr(facet, "value", None)
+            if isinstance(raw, str) and raw:
+                return raw
+    return None
+
+
 async def _titles(
     storage: IStorageEngine, ids: Sequence[str], title_scalar: str
 ) -> dict[str, str | None]:
     if not ids:
         return {}
     entities = await storage.fetch_many(tuple(EntityId(entity_id) for entity_id in ids))
-    return {str(entity.id): entity.scalars.get(title_scalar) for entity in entities}
+    return {str(entity.id): _title_of(entity, title_scalar) for entity in entities}
 
 
 def row_of(entity: Entity, title_scalar: str = TITLE_SCALAR) -> ObjectRow:
     """Строка списка из уже загруженного объекта."""
-    return ObjectRow(id=str(entity.id), kind=entity.kind, title=entity.scalars.get(title_scalar))
+    return ObjectRow(id=str(entity.id), kind=entity.kind, title=_title_of(entity, title_scalar))
 
 
 __all__ = [
