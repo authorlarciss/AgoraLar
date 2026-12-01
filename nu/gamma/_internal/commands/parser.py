@@ -212,6 +212,25 @@ def build_parser() -> argparse.ArgumentParser:
     project_relink.add_argument("path", type=Path)
     project_relink.set_defaults(command="project-relink")
 
+    source_cmd = subparsers.add_parser("source", help="реестр внешних источников (ADR-0046)")
+    source_sub = source_cmd.add_subparsers(dest="source_command", required=True)
+    source_add = source_sub.add_parser("add", help="добавить папку-источник")
+    source_add.add_argument("path", type=Path)
+    source_add.add_argument("--name", help="имя источника (по умолчанию — имя папки)")
+    source_add.set_defaults(command="source-add")
+    source_list = source_sub.add_parser("list", help="список источников")
+    source_list.add_argument("--json", action="store_true")
+    source_list.set_defaults(command="source-list")
+    source_show = source_sub.add_parser("show", help="запись реестра")
+    source_show.add_argument("id")
+    source_show.set_defaults(command="source-show")
+    source_remove = source_sub.add_parser("remove", help="убрать из реестра")
+    source_remove.add_argument("id")
+    source_remove.add_argument(
+        "--delete-cache", dest="delete_cache", action="store_true", help="удалить и кэш индекса"
+    )
+    source_remove.set_defaults(command="source-remove")
+
     schema = subparsers.add_parser("schema", help="работа со схемой")
     schema_sub = schema.add_subparsers(dest="schema_command", required=True)
     show = schema_sub.add_parser("show", help="показать схему")
