@@ -118,3 +118,51 @@ def test_broken_links_helper_exists() -> None:
     from nu.beta.public.reindex import BrokenLink
 
     assert BrokenLink(note="a.md", target="x").target == "x"
+
+
+def test_alias_resolves_link() -> None:
+    """Старое имя после переименования разрешается через алиас (ADR-0036 §5)."""
+    from axislar_core.contracts import CategoricalValue
+
+    target = entity("99999999-2222-3333-4444-555555555555", "Новое имя")
+    target = target.model_copy(
+        update={"facets": {**target.facets, "aliases": (CategoricalValue(value="Старое имя"),)}}
+    )
+    source = entity("11111111-2222-3333-4444-555555555555", "Источник")
+    text = """---
+id: 11111111-2222-3333-4444-555555555555
+---
+Ссылка: [[Старое имя]].
+"""
+    plan = plan_reindex([parse_note("a.md", text)], [source, target], SCHEMA)
+    refs = plan.updates[0].facets["related"]
+    assert isinstance(refs[0], ReferenceValue)
+    assert refs[0].target == "99999999-2222-3333-4444-555555555555"
+    assert plan.broken == ()
+
+
+def test_frontmatter_aliases_resolve_links() -> None:
+    """Алиасы из frontmatter заметки разрешают старые ссылки (ADR-0036 §5)."""
+    target_text = """---
+id: 99999999-2222-3333-4444-555555555555
+name: Новое имя
+aliases: [Старое, Совсем старое]
+---
+"""
+    source_text = """---
+id: 11111111-2222-3333-4444-555555555555
+---
+[[Совсем старое]]
+"""
+    source = entity("11111111-2222-3333-4444-555555555555", "Источник")
+    target = entity("99999999-2222-3333-4444-555555555555", "Новое имя")
+    plan = plan_reindex(
+        [parse_note("a.md", source_text), parse_note("b.md", target_text)],
+        [source, target],
+        SCHEMA,
+    )
+    refs = [entity for entity in plan.updates if str(entity.id).startswith("1111")]
+    assert refs, "источник обновился"
+    related = refs[0].facets["related"]
+    assert isinstance(related[0], ReferenceValue)
+    assert plan.broken == ()

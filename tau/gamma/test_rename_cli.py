@@ -52,3 +52,13 @@ def test_apply_renames_file_and_model(tmp_path: Path, capsys: pytest.CaptureFixt
     assert "переименовано" in capsys.readouterr().out
     after = list((tmp_path / "notes").glob("*.md"))
     assert after and "Новое" in after[0].name
+
+
+def test_aliases_axis_is_added_on_demand(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project(tmp_path)
+    assert run_in(tmp_path, "rename", "--id", "n1", "--name", "Новое", "--apply") == 0
+    capsys.readouterr()
+    assert run_in(tmp_path, "schema", "show") == 0
+    assert "axis aliases" in capsys.readouterr().out

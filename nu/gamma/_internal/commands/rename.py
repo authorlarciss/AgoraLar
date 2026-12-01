@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from axislar_core.contracts import AxisDefinition, AxisKind, CategoricalValue
+
 from nu.psi.contracts.beta import apply_rename, plan_rename, read_notes_with_text
 from nu.psi.product import Product
 
@@ -26,9 +28,21 @@ async def run_rename(args: argparse.Namespace, product: Product) -> int:
         print("dry run: файлы не изменены (нужен --apply)")
         return 0
     written = apply_rename(plan, data_dir)
+    schema = await product.core.schema()
+    if schema.axis("aliases") is None and plan.aliases:
+        # Алиасы живут осью: добавляем её на лету, оси только добавляются.
+        await product.core.add_axis(
+            AxisDefinition(name="aliases", kind=AxisKind.CATEGORICAL, multi=True)
+        )
     errors = await product.core.storage.upsert(
         entity.model_copy(
-            update={"facets": {**entity.facets, **plan_note_facets(entity, args.name)}}
+            update={
+                "facets": {
+                    **entity.facets,
+                    **plan_note_facets(entity, args.name),
+                    "aliases": tuple(CategoricalValue(value=alias) for alias in plan.aliases),
+                }
+            }
         ),
         expected_rev=entity.rev,
     )

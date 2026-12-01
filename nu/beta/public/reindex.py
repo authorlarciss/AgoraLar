@@ -99,7 +99,14 @@ def plan_reindex(
     """Сравнить заметки с моделью: обновления, незнакомое, битые ссылки."""
     known = {str(entity.id): entity for entity in entities}
     names = {str(entity.id): _note_stem(entity) for entity in entities}
-    by_name = {stem: entity_id for entity_id, stem in names.items()}
+    by_name = _names_index(entities, names)
+    for note in notes:
+        # Алиасы из frontmatter: старая ссылка разрешается до переписывания.
+        note_id = note.front.get("id")
+        if not note_id:
+            continue
+        for alias in _split(note.front.get("aliases", "")):
+            by_name.setdefault(alias, note_id)
 
     updates: list[Entity] = []
     unknown: list[str] = []
@@ -202,6 +209,39 @@ def _split(raw: str) -> list[str]:
         value = value[1:-1]
         return [item.strip() for item in value.split(",") if item.strip()]
     return [value] if value else []
+
+
+def _names_index(entities: Sequence[Entity], names: Mapping[str, str]) -> dict[str, str]:
+    """Разрешение ссылок: полное имя заметки, отображаемое имя и алиасы."""
+    index: dict[str, str] = {}
+    for entity in entities:
+        entity_id = str(entity.id)
+        index[names[entity_id]] = entity_id
+        display = _display(entity)
+        if display:
+            index.setdefault(display, entity_id)
+        for alias in _aliases_of(entity):
+            index.setdefault(alias, entity_id)
+    return index
+
+
+def _aliases_of(entity: Entity) -> tuple[str, ...]:
+    values: list[str] = []
+    for value in entity.facets.get("aliases", ()):
+        raw = getattr(value, "value", None)
+        if isinstance(raw, str) and raw:
+            values.append(raw)
+    for scalar in ("aliases",):
+        raw = entity.scalars.get(scalar)
+        if isinstance(raw, str) and raw:
+            values.extend(item.strip() for item in raw.split(",") if item.strip())
+    return tuple(values)
+
+
+def _display(entity: Entity) -> str:
+    from nu.beta.public.internal import _display as display  # noqa: PLC0415
+
+    return display(entity)
 
 
 def _note_stem(entity: Entity) -> str:
