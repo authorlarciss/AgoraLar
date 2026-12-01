@@ -45,6 +45,11 @@ async def run_schema(args: argparse.Namespace, product: Product) -> int:
         print_errors(errors)
         return 2
     print(f"scalar {scalar.name} added")
+    print(
+        "note: скаляры устарели (ADR-0044) — текстовые оси name/path/filename "
+        "заменяют их; см. agoralar migrate scalars",
+        file=sys.stderr,
+    )
     return 0
 
 
