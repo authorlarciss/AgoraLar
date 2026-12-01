@@ -26,7 +26,9 @@ build() {
   pv="$(product_version)"; kv="$(kernel_version)"; cv="$(contract_version)"
   branch="$(git rev-parse --abbrev-ref HEAD)"
   tag="$(git describe --tags --abbrev=0 2>/dev/null || echo none)"
-  dirty="$(git status --porcelain | wc -l | tr -d ' ')"
+  # Сам STATE.md не считаем: иначе поле «незакоммиченных» не сходится
+  # никогда (файл грязен ровно потому, что мы его переписываем).
+  dirty="$(git status --porcelain -- . ':(exclude)STATE.md' | wc -l | tr -d ' ')"
   ci="$(XDG_CACHE_HOME=/tmp/ghcache gh run list --limit 1 --json headBranch,conclusion \
         -q '.[] | "\(.headBranch)=\(.conclusion)"' 2>/dev/null || echo unknown)"
   last_gate="$(cat .dsh/last-gate.txt 2>/dev/null || echo "не запускался")"
