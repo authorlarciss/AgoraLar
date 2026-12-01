@@ -29,11 +29,14 @@ from nu.beta.public.graph import Subgraph as Subgraph
 from nu.beta.public.graph import subgraph as subgraph
 from nu.beta.public.internal import NOTE_SUFFIX as NOTE_SUFFIX
 from nu.beta.public.internal import SKIP_AXES as SKIP_AXES
+from nu.beta.public.internal import BlobFile as BlobFile
 from nu.beta.public.internal import MaterializePlan as MaterializePlan
 from nu.beta.public.internal import NoteFile as NoteFile
 from nu.beta.public.internal import ViewLink as ViewLink
+from nu.beta.public.internal import apply_blobs as apply_blobs
 from nu.beta.public.internal import apply_materialize as apply_materialize
 from nu.beta.public.internal import note_name as note_name
+from nu.beta.public.internal import plan_blobs as plan_blobs
 from nu.beta.public.internal import plan_materialize as plan_materialize
 from nu.beta.public.internal import read_notes as read_notes
 from nu.beta.public.journal import DEFAULT_LIMIT as JOURNAL_LIMIT
@@ -182,6 +185,7 @@ __all__ = [
     "AnalyzeStatus",
     "AnalyzeWriteError",
     "AxisStats",
+    "BlobFile",
     "BrokenLink",
     "BulkPatchResult",
     "CONFIG_FILE",
@@ -260,6 +264,7 @@ __all__ = [
     "analyze_entity",
     "analyze_tree",
     "apply_artifact_gc",
+    "apply_blobs",
     "apply_copy",
     "apply_materialize",
     "apply_patches",
@@ -298,6 +303,7 @@ __all__ = [
     "parse_note",
     "parse_settings",
     "plan_artifact_gc",
+    "plan_blobs",
     "plan_copy",
     "plan_materialize",
     "plan_reindex",

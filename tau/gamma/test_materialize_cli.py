@@ -59,3 +59,48 @@ def test_bad_view_is_rejected(tmp_path: Path) -> None:
     project(tmp_path)
     with pytest.raises(SystemExit, match="bad --view"):
         run_in(tmp_path, "materialize", "--view", "broken")
+
+
+async def test_materialize_with_blobs(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Медиа выгружаются потоком по хэшу (ADR-0035 §4)."""
+    from io import BytesIO
+    from typing import Any, cast
+
+    from axislar_core.contracts import ArtifactRef, Entity, EntityId
+
+    from nu.gamma._internal.commands.materialize import run_materialize
+    from nu.gamma._internal.commands.parser import build_parser
+
+    class Storage:
+        def __init__(self) -> None:
+            self.entity = Entity(
+                id=EntityId("n1"),
+                kind="video",
+                artifacts={
+                    "media": ArtifactRef(content_hash="c" * 64, media_type="video/mp4", size=4)
+                },
+            )
+
+        async def list_entities(self, include_deleted: bool = False) -> tuple[Entity, ...]:
+            return (self.entity,)
+
+        async def open_artifact(self, content_hash: str) -> BytesIO:
+            return BytesIO(b"data")
+
+    class Core:
+        def __init__(self) -> None:
+            self.storage = Storage()
+
+    class Product:
+        def __init__(self) -> None:
+            self.core = Core()
+            self.base = tmp_path
+
+    arguments = build_parser().parse_args(
+        ["materialize", "--apply", "--blobs", "--data", str(tmp_path)]
+    )
+    assert await run_materialize(arguments, cast(Any, Product())) == 0
+    out = capsys.readouterr().out
+    assert "медиа: 1 ссылок" in out
+    blob = tmp_path / "media" / "blobs" / "cc" / ("c" * 64 + ".mp4")
+    assert blob.read_bytes() == b"data"

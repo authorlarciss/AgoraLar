@@ -98,6 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--view", action="append", default=[], help="name=axis,axis — зеркало представления"
     )
     materialize.add_argument("--data", default=None, help="каталог данных проекта")
+    materialize.add_argument(
+        "--blobs", action="store_true", help="выгрузить медиа по хэшу в media/blobs"
+    )
 
     migrate = subparsers.add_parser("migrate", help="миграция скаляров в оси (ADR-0044)")
     migrate_sub = migrate.add_subparsers(dest="migrate_command", required=True)

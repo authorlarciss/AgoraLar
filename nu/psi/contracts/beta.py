@@ -32,6 +32,7 @@ from nu.beta.public import AnalyzeResult as AnalyzeResult
 from nu.beta.public import AnalyzeStatus as AnalyzeStatus
 from nu.beta.public import AnalyzeWriteError as AnalyzeWriteError
 from nu.beta.public import AxisStats as AxisStats
+from nu.beta.public import BlobFile as BlobFile
 from nu.beta.public import BrokenLink as BrokenLink
 from nu.beta.public import BulkPatchResult as BulkPatchResult
 from nu.beta.public import CopyItem as CopyItem
@@ -85,6 +86,7 @@ from nu.beta.public import ZoneCandidate as ZoneCandidate
 from nu.beta.public import analyze_entity as analyze_entity
 from nu.beta.public import analyze_tree as analyze_tree
 from nu.beta.public import apply_artifact_gc as apply_artifact_gc
+from nu.beta.public import apply_blobs as apply_blobs
 from nu.beta.public import apply_copy as apply_copy
 from nu.beta.public import apply_materialize as apply_materialize
 from nu.beta.public import apply_patches as apply_patches
@@ -123,6 +125,7 @@ from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import parse_note as parse_note
 from nu.beta.public import parse_settings as parse_settings
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
+from nu.beta.public import plan_blobs as plan_blobs
 from nu.beta.public import plan_copy as plan_copy
 from nu.beta.public import plan_materialize as plan_materialize
 from nu.beta.public import plan_reindex as plan_reindex
@@ -182,6 +185,7 @@ __all__ = [
     "AnalyzeStatus",
     "AnalyzeWriteError",
     "AxisStats",
+    "BlobFile",
     "BrokenLink",
     "BulkPatchResult",
     "CONFIG_FILE",
@@ -260,6 +264,7 @@ __all__ = [
     "analyze_entity",
     "analyze_tree",
     "apply_artifact_gc",
+    "apply_blobs",
     "apply_copy",
     "apply_materialize",
     "apply_patches",
@@ -298,6 +303,7 @@ __all__ = [
     "parse_note",
     "parse_settings",
     "plan_artifact_gc",
+    "plan_blobs",
     "plan_copy",
     "plan_materialize",
     "plan_reindex",

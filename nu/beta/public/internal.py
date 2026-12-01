@@ -192,3 +192,81 @@ def _facet_text(axis: str, value: object) -> str:
         return value.value
     raw = getattr(value, "value", None)
     return str(raw) if raw is not None else ""
+
+
+# ---------------------------------------------------------------- блобы (медиа)
+
+
+@dataclass(frozen=True, slots=True)
+class BlobFile:
+    """Медиа в хранилище: путь относительно `media/blobs/` и метаданные."""
+
+    path: str
+    content_hash: str
+    media_type: str
+    size: int
+
+
+def plan_blobs(entities: Iterable[Entity]) -> tuple[BlobFile, ...]:
+    """Ссылки на артефакты объектов, у которых есть байты (ADR-0035 §4).
+
+    Байты адресуются хэшем: один файл на хэш, сколько бы объектов на него ни
+    ссылались. Расширение берётся из media_type, чтобы файл открывался.
+    """
+    seen: dict[str, BlobFile] = {}
+    for entity in entities:
+        if entity.deleted_at is not None:
+            continue
+        for reference in entity.artifacts.values():
+            if reference.content_hash in seen:
+                continue
+            suffix = _suffix_for(reference.media_type)
+            prefix = reference.content_hash[:2]
+            seen[reference.content_hash] = BlobFile(
+                path=f"{prefix}/{reference.content_hash}{suffix}",
+                content_hash=reference.content_hash,
+                media_type=reference.media_type,
+                size=reference.size,
+            )
+    return tuple(seen[key] for key in sorted(seen))
+
+
+async def apply_blobs(
+    blobs: tuple[BlobFile, ...], engine: object, data_dir: Path
+) -> tuple[Path, ...]:
+    """Выгрузить байты артефактов в `media/blobs/` потоком."""
+    root = Path(data_dir) / "media" / "blobs"
+    written: list[Path] = []
+    for blob in blobs:
+        target = root / blob.path
+        if target.is_file():
+            continue
+        stream = await engine.open_artifact(blob.content_hash)  # type: ignore[attr-defined]
+        if stream is None:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("wb") as handle:
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                handle.write(chunk)
+        written.append(target)
+    return tuple(written)
+
+
+def _suffix_for(media_type: str) -> str:
+    known = {
+        "video/mp4": ".mp4",
+        "video/webm": ".webm",
+        "video/quicktime": ".mov",
+        "image/png": ".png",
+        "image/jpeg": ".jpg",
+        "application/json": ".json",
+        "text/plain": ".txt",
+    }
+    if media_type in known:
+        return known[media_type]
+    subtype = media_type.split("/", 1)[-1].split(";")[0].strip()
+    allowed = subtype and all(char.isalnum() or char in "-+" for char in subtype)
+    return f".{subtype}" if allowed else ""

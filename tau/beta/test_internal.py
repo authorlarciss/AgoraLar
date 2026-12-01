@@ -93,3 +93,62 @@ def test_summary_counts() -> None:
     plan = plan_materialize([NOTE], views={"by-tag": ["tags"]})
     assert "заметок: 1" in plan.summary()
     assert "зеркал by-tag: 1" in plan.summary()
+
+
+def test_plan_blobs_dedups_by_hash() -> None:
+    from axislar_core.contracts import ArtifactRef
+
+    from nu.beta.public.internal import plan_blobs
+
+    ref = ArtifactRef(content_hash="a" * 64, media_type="video/mp4", size=10)
+    first = NOTE.model_copy(update={"artifacts": {"media": ref}})
+    second = NOTE.model_copy(
+        update={
+            "id": EntityId("22222222-2222-3333-4444-555555555555"),
+            "artifacts": {"media": ref},
+        }
+    )
+    blobs = plan_blobs([first, second])
+    assert len(blobs) == 1, "один файл на хэш"
+    assert blobs[0].path == "aa/" + "a" * 64 + ".mp4"
+    assert blobs[0].media_type == "video/mp4"
+
+
+async def test_apply_blobs_streams_bytes(tmp_path: Path) -> None:
+    from io import BytesIO
+
+    from nu.beta.public.internal import BlobFile, apply_blobs
+
+    class Engine:
+        async def open_artifact(self, content_hash: str) -> BytesIO:
+            return BytesIO(b"payload")
+
+    blobs = (BlobFile(path="bb/x.bin", content_hash="b" * 64, media_type="application/x", size=7),)
+    written = await apply_blobs(blobs, Engine(), tmp_path)
+    assert len(written) == 1
+    assert written[0].read_bytes() == b"payload"
+    assert await apply_blobs(blobs, Engine(), tmp_path) == (), "повтор не перезаписывает"
+
+
+def test_blob_suffix_falls_back_to_subtype() -> None:
+    from axislar_core.contracts import ArtifactRef
+
+    from nu.beta.public.internal import _suffix_for, plan_blobs
+
+    assert _suffix_for("image/webp") == ".webp"
+    assert _suffix_for("application/octet-stream") == ".octet-stream"
+    assert _suffix_for("weird/;bad") == ""
+    ref = ArtifactRef(content_hash="d" * 64, media_type="weird/;bad", size=1)
+    entity = NOTE.model_copy(update={"artifacts": {"media": ref}})
+    assert plan_blobs([entity])[0].path.endswith("d" * 64)
+
+
+async def test_apply_blobs_skips_missing_bytes(tmp_path: Path) -> None:
+    from nu.beta.public.internal import BlobFile, apply_blobs
+
+    class Engine:
+        async def open_artifact(self, content_hash: str) -> None:
+            return None
+
+    blobs = (BlobFile(path="x/y.bin", content_hash="e" * 64, media_type="x/y", size=0),)
+    assert await apply_blobs(blobs, Engine(), tmp_path) == ()

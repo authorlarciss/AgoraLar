@@ -6,7 +6,13 @@ import argparse
 import sys
 from pathlib import Path
 
-from nu.psi.contracts.beta import apply_materialize, plan_materialize, read_notes
+from nu.psi.contracts.beta import (
+    apply_blobs,
+    apply_materialize,
+    plan_blobs,
+    plan_materialize,
+    read_notes,
+)
 from nu.psi.product import Product
 
 
@@ -31,6 +37,10 @@ async def run_materialize(args: argparse.Namespace, product: Product) -> int:
         print("dry run: ничего не записано (нужен --apply)")
         return 0
     data_dir = Path(product.base) if args.data is None else Path(args.data)
+    if args.blobs:
+        blobs = plan_blobs(entities)
+        written = await apply_blobs(blobs, product.core.storage, data_dir)
+        print(f"медиа: {len(blobs)} ссылок, выгружено файлов: {len(written)}")
     created = apply_materialize(plan, data_dir)
     print(f"записано заметок: {len(created)} в {data_dir / 'notes'}")
     print(f"заметок в хранилище: {len(read_notes(data_dir))}")
