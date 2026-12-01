@@ -86,6 +86,15 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    materialize = subparsers.add_parser(
+        "materialize", help="записать модель в файлы проекта (ADR-0035)"
+    )
+    materialize.add_argument("--apply", action="store_true", help="выполнить запись")
+    materialize.add_argument(
+        "--view", action="append", default=[], help="name=axis,axis — зеркало представления"
+    )
+    materialize.add_argument("--data", default=None, help="каталог данных проекта")
+
     migrate = subparsers.add_parser("migrate", help="миграция скаляров в оси (ADR-0044)")
     migrate_sub = migrate.add_subparsers(dest="migrate_command", required=True)
     migrate_scalars = migrate_sub.add_parser("scalars", help="перенести скаляры в оси")

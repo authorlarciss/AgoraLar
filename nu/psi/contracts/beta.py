@@ -14,6 +14,7 @@ from nu.beta.public import JOURNAL_LIMIT as JOURNAL_LIMIT
 from nu.beta.public import LAYOUT as LAYOUT
 from nu.beta.public import MULTI_POLICIES as MULTI_POLICIES
 from nu.beta.public import NONE_BUCKET as NONE_BUCKET
+from nu.beta.public import NOTE_SUFFIX as NOTE_SUFFIX
 from nu.beta.public import PROJECT_CONFIG_NAME as PROJECT_CONFIG_NAME
 from nu.beta.public import PROJECT_LAYOUT as PROJECT_LAYOUT
 from nu.beta.public import PROJECT_MARKER as PROJECT_MARKER
@@ -22,6 +23,7 @@ from nu.beta.public import REGISTRY_NAME as REGISTRY_NAME
 from nu.beta.public import SCHEMA_VERSION as SCHEMA_VERSION
 from nu.beta.public import SEARCHABLE as SEARCHABLE
 from nu.beta.public import SETTINGS_NAME as SETTINGS_NAME
+from nu.beta.public import SKIP_AXES as SKIP_AXES
 from nu.beta.public import STATE_VERSION as STATE_VERSION
 from nu.beta.public import TITLE_SCALAR as TITLE_SCALAR
 from nu.beta.public import Ambiguity as Ambiguity
@@ -47,7 +49,9 @@ from nu.beta.public import JournalEntry as JournalEntry
 from nu.beta.public import JournalError as JournalError
 from nu.beta.public import LevelStat as LevelStat
 from nu.beta.public import LinkRow as LinkRow
+from nu.beta.public import MaterializePlan as MaterializePlan
 from nu.beta.public import MigrationPlan as MigrationPlan
+from nu.beta.public import NoteFile as NoteFile
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
 from nu.beta.public import PluginRegistry as PluginRegistry
@@ -72,11 +76,13 @@ from nu.beta.public import TemplateCard as TemplateCard
 from nu.beta.public import TreeEntry as TreeEntry
 from nu.beta.public import TreePlan as TreePlan
 from nu.beta.public import UnknownPluginError as UnknownPluginError
+from nu.beta.public import ViewLink as ViewLink
 from nu.beta.public import ZoneCandidate as ZoneCandidate
 from nu.beta.public import analyze_entity as analyze_entity
 from nu.beta.public import analyze_tree as analyze_tree
 from nu.beta.public import apply_artifact_gc as apply_artifact_gc
 from nu.beta.public import apply_copy as apply_copy
+from nu.beta.public import apply_materialize as apply_materialize
 from nu.beta.public import apply_patches as apply_patches
 from nu.beta.public import apply_scalar_migration as apply_scalar_migration
 from nu.beta.public import apply_setup as apply_setup
@@ -107,11 +113,13 @@ from nu.beta.public import load_recent as load_recent
 from nu.beta.public import load_settings as load_settings
 from nu.beta.public import load_state as load_state
 from nu.beta.public import make_entry as make_entry
+from nu.beta.public import note_name as note_name
 from nu.beta.public import now as now
 from nu.beta.public import objects_with_artifact as objects_with_artifact
 from nu.beta.public import parse_settings as parse_settings
 from nu.beta.public import plan_artifact_gc as plan_artifact_gc
 from nu.beta.public import plan_copy as plan_copy
+from nu.beta.public import plan_materialize as plan_materialize
 from nu.beta.public import plan_scalar_migration as plan_scalar_migration
 from nu.beta.public import plan_tree_export as plan_tree_export
 from nu.beta.public import preview_setup as preview_setup
@@ -122,6 +130,7 @@ from nu.beta.public import profile_excludes as profile_excludes
 from nu.beta.public import profile_kind_for as profile_kind_for
 from nu.beta.public import profile_uncovered_suffixes as profile_uncovered_suffixes
 from nu.beta.public import project_data_dir as project_data_dir
+from nu.beta.public import read_notes as read_notes
 from nu.beta.public import recent_path as recent_path
 from nu.beta.public import record as record
 from nu.beta.public import record_sync as record_sync
@@ -195,8 +204,11 @@ __all__ = [
     "LevelStat",
     "LinkRow",
     "MULTI_POLICIES",
+    "MaterializePlan",
     "MigrationPlan",
     "NONE_BUCKET",
+    "NOTE_SUFFIX",
+    "NoteFile",
     "ObjectList",
     "ObjectRow",
     "PROJECT_CONFIG_NAME",
@@ -215,6 +227,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "SEARCHABLE",
     "SETTINGS_NAME",
+    "SKIP_AXES",
     "STATE_VERSION",
     "ScalarMove",
     "ScalarStats",
@@ -231,11 +244,13 @@ __all__ = [
     "TreeEntry",
     "TreePlan",
     "UnknownPluginError",
+    "ViewLink",
     "ZoneCandidate",
     "analyze_entity",
     "analyze_tree",
     "apply_artifact_gc",
     "apply_copy",
+    "apply_materialize",
     "apply_patches",
     "apply_scalar_migration",
     "apply_setup",
@@ -266,11 +281,13 @@ __all__ = [
     "load_settings",
     "load_state",
     "make_entry",
+    "note_name",
     "now",
     "objects_with_artifact",
     "parse_settings",
     "plan_artifact_gc",
     "plan_copy",
+    "plan_materialize",
     "plan_scalar_migration",
     "plan_tree_export",
     "preview_setup",
@@ -281,6 +298,7 @@ __all__ = [
     "profile_kind_for",
     "profile_uncovered_suffixes",
     "project_data_dir",
+    "read_notes",
     "recent_path",
     "record",
     "record_sync",

@@ -27,6 +27,15 @@ from nu.beta.public.graph import GraphEdge as GraphEdge
 from nu.beta.public.graph import GraphNode as GraphNode
 from nu.beta.public.graph import Subgraph as Subgraph
 from nu.beta.public.graph import subgraph as subgraph
+from nu.beta.public.internal import NOTE_SUFFIX as NOTE_SUFFIX
+from nu.beta.public.internal import SKIP_AXES as SKIP_AXES
+from nu.beta.public.internal import MaterializePlan as MaterializePlan
+from nu.beta.public.internal import NoteFile as NoteFile
+from nu.beta.public.internal import ViewLink as ViewLink
+from nu.beta.public.internal import apply_materialize as apply_materialize
+from nu.beta.public.internal import note_name as note_name
+from nu.beta.public.internal import plan_materialize as plan_materialize
+from nu.beta.public.internal import read_notes as read_notes
 from nu.beta.public.journal import DEFAULT_LIMIT as JOURNAL_LIMIT
 from nu.beta.public.journal import Journal as Journal
 from nu.beta.public.journal import JournalEntry as JournalEntry
@@ -195,8 +204,11 @@ __all__ = [
     "LevelStat",
     "LinkRow",
     "MULTI_POLICIES",
+    "MaterializePlan",
     "MigrationPlan",
     "NONE_BUCKET",
+    "NOTE_SUFFIX",
+    "NoteFile",
     "ObjectList",
     "ObjectRow",
     "PROJECT_CONFIG_NAME",
@@ -215,6 +227,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "SEARCHABLE",
     "SETTINGS_NAME",
+    "SKIP_AXES",
     "STATE_VERSION",
     "ScalarMove",
     "ScalarStats",
@@ -231,11 +244,13 @@ __all__ = [
     "TreeEntry",
     "TreePlan",
     "UnknownPluginError",
+    "ViewLink",
     "ZoneCandidate",
     "analyze_entity",
     "analyze_tree",
     "apply_artifact_gc",
     "apply_copy",
+    "apply_materialize",
     "apply_patches",
     "apply_scalar_migration",
     "apply_setup",
@@ -266,11 +281,13 @@ __all__ = [
     "load_settings",
     "load_state",
     "make_entry",
+    "note_name",
     "now",
     "objects_with_artifact",
     "parse_settings",
     "plan_artifact_gc",
     "plan_copy",
+    "plan_materialize",
     "plan_scalar_migration",
     "plan_tree_export",
     "preview_setup",
@@ -281,6 +298,7 @@ __all__ = [
     "profile_kind_for",
     "profile_uncovered_suffixes",
     "project_data_dir",
+    "read_notes",
     "recent_path",
     "record",
     "record_sync",
