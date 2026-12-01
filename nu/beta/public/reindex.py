@@ -69,6 +69,8 @@ class ParsedNote:
     front: Mapping[str, str] = field(default_factory=dict)
     body: str = ""
     links: tuple[str, ...] = ()
+    #: Исходный текст заметки: переименование правит его целиком.
+    text: str = ""
 
 
 def parse_note(path: str, text: str) -> ParsedNote:
@@ -86,7 +88,7 @@ def parse_note(path: str, text: str) -> ParsedNote:
                 front[key.strip()] = value.strip()
     body = "\n".join(lines[body_start:])
     links = tuple(match.group(1).strip() for match in _WIKI_RE.finditer(body))
-    return ParsedNote(path=path, front=front, body=body, links=links)
+    return ParsedNote(path=path, front=front, body=body, links=links, text=text)
 
 
 def plan_reindex(

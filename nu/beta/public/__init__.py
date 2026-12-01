@@ -125,6 +125,11 @@ from nu.beta.public.reindex import ReindexPlan as ReindexPlan
 from nu.beta.public.reindex import parse_note as parse_note
 from nu.beta.public.reindex import plan_reindex as plan_reindex
 from nu.beta.public.reindex import read_notes_with_text as read_notes_with_text
+from nu.beta.public.rename import ALIAS_LIMIT as ALIAS_LIMIT
+from nu.beta.public.rename import NoteEdit as NoteEdit
+from nu.beta.public.rename import RenamePlan as RenamePlan
+from nu.beta.public.rename import apply_rename as apply_rename
+from nu.beta.public.rename import plan_rename as plan_rename
 from nu.beta.public.settings import LAYOUT as LAYOUT
 from nu.beta.public.settings import LAYOUT as PROJECT_LAYOUT
 from nu.beta.public.settings import SETTINGS_NAME as SETTINGS_NAME
@@ -180,6 +185,7 @@ from nu.beta.public.tree_export import render_tree as render_tree
 from nu.beta.public.tree_export import slugify as slugify
 
 __all__ = [
+    "ALIAS_LIMIT",
     "Ambiguity",
     "AnalyzeResult",
     "AnalyzeStatus",
@@ -221,6 +227,7 @@ __all__ = [
     "MigrationPlan",
     "NONE_BUCKET",
     "NOTE_SUFFIX",
+    "NoteEdit",
     "NoteFile",
     "ObjectList",
     "ObjectRow",
@@ -239,6 +246,7 @@ __all__ = [
     "RecentProject",
     "RegistryState",
     "ReindexPlan",
+    "RenamePlan",
     "SCHEMA_VERSION",
     "SEARCHABLE",
     "SETTINGS_NAME",
@@ -268,6 +276,7 @@ __all__ = [
     "apply_copy",
     "apply_materialize",
     "apply_patches",
+    "apply_rename",
     "apply_scalar_migration",
     "apply_setup",
     "axes_for",
@@ -307,6 +316,7 @@ __all__ = [
     "plan_copy",
     "plan_materialize",
     "plan_reindex",
+    "plan_rename",
     "plan_scalar_migration",
     "plan_tree_export",
     "preview_setup",

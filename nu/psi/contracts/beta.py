@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nu.beta.public import ALIAS_LIMIT as ALIAS_LIMIT
 from nu.beta.public import CONFIG_FILE as CONFIG_FILE
 from nu.beta.public import CONFIG_NAME as CONFIG_NAME
 from nu.beta.public import DEFAULT_MAP as DEFAULT_MAP
@@ -54,6 +55,7 @@ from nu.beta.public import LevelStat as LevelStat
 from nu.beta.public import LinkRow as LinkRow
 from nu.beta.public import MaterializePlan as MaterializePlan
 from nu.beta.public import MigrationPlan as MigrationPlan
+from nu.beta.public import NoteEdit as NoteEdit
 from nu.beta.public import NoteFile as NoteFile
 from nu.beta.public import ObjectList as ObjectList
 from nu.beta.public import ObjectRow as ObjectRow
@@ -67,6 +69,7 @@ from nu.beta.public import ProjectSettings as ProjectSettings
 from nu.beta.public import RecentProject as RecentProject
 from nu.beta.public import RegistryState as RegistryState
 from nu.beta.public import ReindexPlan as ReindexPlan
+from nu.beta.public import RenamePlan as RenamePlan
 from nu.beta.public import ScalarMove as ScalarMove
 from nu.beta.public import ScalarStats as ScalarStats
 from nu.beta.public import SettingsError as SettingsError
@@ -90,6 +93,7 @@ from nu.beta.public import apply_blobs as apply_blobs
 from nu.beta.public import apply_copy as apply_copy
 from nu.beta.public import apply_materialize as apply_materialize
 from nu.beta.public import apply_patches as apply_patches
+from nu.beta.public import apply_rename as apply_rename
 from nu.beta.public import apply_scalar_migration as apply_scalar_migration
 from nu.beta.public import apply_setup as apply_setup
 from nu.beta.public import axes_for as axes_for
@@ -129,6 +133,7 @@ from nu.beta.public import plan_blobs as plan_blobs
 from nu.beta.public import plan_copy as plan_copy
 from nu.beta.public import plan_materialize as plan_materialize
 from nu.beta.public import plan_reindex as plan_reindex
+from nu.beta.public import plan_rename as plan_rename
 from nu.beta.public import plan_scalar_migration as plan_scalar_migration
 from nu.beta.public import plan_tree_export as plan_tree_export
 from nu.beta.public import preview_setup as preview_setup
@@ -180,6 +185,7 @@ from nu.beta.public import zone_kind as zone_kind
 from nu.beta.public import zone_pattern_prefix as zone_pattern_prefix
 
 __all__ = [
+    "ALIAS_LIMIT",
     "Ambiguity",
     "AnalyzeResult",
     "AnalyzeStatus",
@@ -221,6 +227,7 @@ __all__ = [
     "MigrationPlan",
     "NONE_BUCKET",
     "NOTE_SUFFIX",
+    "NoteEdit",
     "NoteFile",
     "ObjectList",
     "ObjectRow",
@@ -239,6 +246,7 @@ __all__ = [
     "RecentProject",
     "RegistryState",
     "ReindexPlan",
+    "RenamePlan",
     "SCHEMA_VERSION",
     "SEARCHABLE",
     "SETTINGS_NAME",
@@ -268,6 +276,7 @@ __all__ = [
     "apply_copy",
     "apply_materialize",
     "apply_patches",
+    "apply_rename",
     "apply_scalar_migration",
     "apply_setup",
     "axes_for",
@@ -307,6 +316,7 @@ __all__ = [
     "plan_copy",
     "plan_materialize",
     "plan_reindex",
+    "plan_rename",
     "plan_scalar_migration",
     "plan_tree_export",
     "preview_setup",

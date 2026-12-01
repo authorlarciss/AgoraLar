@@ -62,3 +62,33 @@ def test_reindex_apply_updates_entity(tmp_path: Path, capsys: pytest.CaptureFixt
     )
     assert run_in(tmp_path, "reindex", "--apply") == 0
     assert "обновлено объектов: 1" in capsys.readouterr().out
+
+
+def test_reindex_reports_unknown_and_broken(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project(tmp_path)
+    note = next((tmp_path / "notes").glob("*.md"))
+    note.write_text(
+        "---\nid: 99999999-0000-0000-0000-000000000000\n---\n\n[[Нет--такого]]\n",
+        encoding="utf-8",
+    )
+    assert run_in(tmp_path, "reindex") == 0
+    err = capsys.readouterr().err
+    assert "без известного id" in err
+
+
+def test_reindex_apply_link_only(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    project(tmp_path)
+    assert (
+        run_in(
+            tmp_path, "schema", "add-axis", "--name", "related", "--kind", "reference", "--multi"
+        )
+        == 0
+    )
+    note = next((tmp_path / "notes").glob("*.md"))
+    text = note.read_text(encoding="utf-8")
+    note.write_text(text + "\n[[Нет--такого]]\n", encoding="utf-8")
+    printed = run_in(tmp_path, "reindex", "--apply")
+    assert printed in (0, 2)
+    assert "битых ссылок: 1" in capsys.readouterr().out
