@@ -86,6 +86,12 @@ def build_parser() -> argparse.ArgumentParser:
     similar.add_argument("--json", action="store_true")
     similar.set_defaults(command="similar")
 
+    form = subparsers.add_parser("form", help="форма из схемы и проверка значений")
+    form.add_argument("--name", default=None, help="имя шаблона")
+    form.add_argument("--required", default="", help="обязательные поля через запятую")
+    form.add_argument("--check", action="append", default=[], help="поле=значение для проверки")
+    form.add_argument("--json", action="store_true", help="машинный вывод")
+
     rename = subparsers.add_parser("rename", help="переименовать объект и ссылки")
     rename.add_argument("--id", required=True, help="идентификатор объекта")
     rename.add_argument("--name", required=True, help="новое отображаемое имя")

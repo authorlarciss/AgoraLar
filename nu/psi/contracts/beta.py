@@ -42,6 +42,8 @@ from nu.beta.public import CopyResult as CopyResult
 from nu.beta.public import EntryPointLike as EntryPointLike
 from nu.beta.public import ExtractResult as ExtractResult
 from nu.beta.public import FacetPatch as FacetPatch
+from nu.beta.public import FieldSpec as FieldSpec
+from nu.beta.public import FormValues as FormValues
 from nu.beta.public import GcPlan as GcPlan
 from nu.beta.public import GraphEdge as GraphEdge
 from nu.beta.public import GraphNode as GraphNode
@@ -81,6 +83,7 @@ from nu.beta.public import Subgraph as Subgraph
 from nu.beta.public import SyncState as SyncState
 from nu.beta.public import SyncStateError as SyncStateError
 from nu.beta.public import TemplateCard as TemplateCard
+from nu.beta.public import TemplateSpec as TemplateSpec
 from nu.beta.public import TreeEntry as TreeEntry
 from nu.beta.public import TreePlan as TreePlan
 from nu.beta.public import UnknownPluginError as UnknownPluginError
@@ -110,6 +113,7 @@ from nu.beta.public import ensure_writable as ensure_writable
 from nu.beta.public import entity_links as entity_links
 from nu.beta.public import extra_facet as extra_facet
 from nu.beta.public import extract_facts as extract_facts
+from nu.beta.public import generate_template as generate_template
 from nu.beta.public import inspect as inspect
 from nu.beta.public import inspect_project as inspect_project
 from nu.beta.public import is_excluded as is_excluded
@@ -175,6 +179,8 @@ from nu.beta.public import sync_now as sync_now
 from nu.beta.public import uncovered_suffixes as uncovered_suffixes
 from nu.beta.public import undo_last as undo_last
 from nu.beta.public import validate_profile as validate_profile
+from nu.beta.public import validate_values as validate_values
+from nu.beta.public import visible_fields as visible_fields
 from nu.beta.public import with_mode as with_mode
 from nu.beta.public import with_zone as with_zone
 from nu.beta.public import write_marker as write_marker
@@ -208,6 +214,8 @@ __all__ = [
     "FILL_THRESHOLD",
     "FREE_RESERVE",
     "FacetPatch",
+    "FieldSpec",
+    "FormValues",
     "GRAPH_LIMIT",
     "GcPlan",
     "GraphEdge",
@@ -264,6 +272,7 @@ __all__ = [
     "SyncStateError",
     "TITLE_SCALAR",
     "TemplateCard",
+    "TemplateSpec",
     "TreeEntry",
     "TreePlan",
     "UnknownPluginError",
@@ -293,6 +302,7 @@ __all__ = [
     "entity_links",
     "extra_facet",
     "extract_facts",
+    "generate_template",
     "inspect",
     "inspect_project",
     "is_excluded",
@@ -358,6 +368,8 @@ __all__ = [
     "uncovered_suffixes",
     "undo_last",
     "validate_profile",
+    "validate_values",
+    "visible_fields",
     "with_mode",
     "with_zone",
     "write_marker",

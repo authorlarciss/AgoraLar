@@ -21,6 +21,12 @@ from nu.beta.public.copy import plan_copy as plan_copy
 from nu.beta.public.extractors import ExtractResult as ExtractResult
 from nu.beta.public.extractors import IExtractor as IExtractor
 from nu.beta.public.extractors import extract_facts as extract_facts
+from nu.beta.public.forms import FieldSpec as FieldSpec
+from nu.beta.public.forms import FormValues as FormValues
+from nu.beta.public.forms import TemplateSpec as TemplateSpec
+from nu.beta.public.forms import generate_template as generate_template
+from nu.beta.public.forms import validate_values as validate_values
+from nu.beta.public.forms import visible_fields as visible_fields
 from nu.beta.public.graph import DEFAULT_LIMIT as GRAPH_LIMIT
 from nu.beta.public.graph import DIRECTIONS as DIRECTIONS
 from nu.beta.public.graph import GraphEdge as GraphEdge
@@ -208,6 +214,8 @@ __all__ = [
     "FILL_THRESHOLD",
     "FREE_RESERVE",
     "FacetPatch",
+    "FieldSpec",
+    "FormValues",
     "GRAPH_LIMIT",
     "GcPlan",
     "GraphEdge",
@@ -264,6 +272,7 @@ __all__ = [
     "SyncStateError",
     "TITLE_SCALAR",
     "TemplateCard",
+    "TemplateSpec",
     "TreeEntry",
     "TreePlan",
     "UnknownPluginError",
@@ -293,6 +302,7 @@ __all__ = [
     "entity_links",
     "extra_facet",
     "extract_facts",
+    "generate_template",
     "inspect",
     "inspect_project",
     "is_excluded",
@@ -358,6 +368,8 @@ __all__ = [
     "uncovered_suffixes",
     "undo_last",
     "validate_profile",
+    "validate_values",
+    "visible_fields",
     "with_mode",
     "with_zone",
     "write_marker",
