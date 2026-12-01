@@ -1,0 +1,23 @@
+# Maintainer: <владелец> (заменить перед публикацией в AUR)
+pkgname=agoralar-bin
+pkgver=0.81.1
+pkgrel=1
+pkgdesc="Среда работы с архивом по осям: CLI, HTTP API и браузерный интерфейс"
+arch=('x86_64' 'aarch64')
+url="https://github.com/authorlarciss/AgoraLar"
+license=('MIT')
+depends=()
+provides=('agoralar')
+conflicts=('agoralar')
+options=('!strip')
+source=("$pkgname-$pkgver.tar.zst::$url/releases/download/v$pkgver/agoralar-$pkgver-linux.tar.zst")
+sha256sums=('SKIP')
+
+package() {
+  install -dm755 "$pkgdir/opt/agoralar"
+  cp -a "$srcdir/agoralar-$pkgver/." "$pkgdir/opt/agoralar/"
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s /opt/agoralar/bin/agoralar "$pkgdir/usr/bin/agoralar"
+  ln -s /opt/agoralar/bin/agoralar-ui "$pkgdir/usr/bin/agoralar-ui"
+  install -Dm644 "$srcdir/agoralar-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
