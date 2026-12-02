@@ -136,9 +136,12 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
+          # JSON-эндпоинт появляется раньше, чем simple-индекс, а pip ставит
+          # именно с simple: ждём файл версии в HTML индекса.
           for _ in $(seq 1 60); do
-            if curl -fsS -m 10 "https://pypi.org/pypi/agoralar/$version/json" >/dev/null; then
-              echo "agoralar $version виден в индексе"
+            if curl -fsS -m 10 "https://pypi.org/simple/agoralar/" \
+              | grep -q "agoralar-$version-"; then
+              echo "agoralar $version виден в simple-индексе"
               exit 0
             fi
             sleep 10
