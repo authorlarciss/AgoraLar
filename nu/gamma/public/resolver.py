@@ -41,6 +41,7 @@ class HttpResolver:
         ui_description: str = "builtin (deprecated fallback)",
         session_auth: bool = False,
         settings_dir: Path | None = None,
+        has_profile: bool = True,
     ) -> HttpApi:
         """Маршруты продукта (тестируются без сокетов); `token` включает auth.
 
@@ -55,6 +56,7 @@ class HttpResolver:
             ui_description=ui_description,
             session_auth=session_auth,
             settings_dir=settings_dir,
+            has_profile=has_profile,
         )
 
     def make_http_server(

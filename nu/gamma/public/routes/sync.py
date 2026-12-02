@@ -38,6 +38,13 @@ class SyncRoutes:
             payload = _json(body)
         except ValueError as error:
             return 400, _v1_error("invalid_body", str(error))
+        if not getattr(self, "has_profile", True):
+            return 422, _v1_error(
+                "no_source_profile",
+                "у проекта нет профиля источника: папку нужно добавить как "
+                "источник (Источники → Добавить) и импортировать в проект; "
+                "синхронизация «как есть» писала бы сырые скаляры мимо схемы",
+            )
         source_name = payload.get("source")
         if not isinstance(source_name, str) or not source_name:
             return 400, _v1_error("invalid_source", "source is required")

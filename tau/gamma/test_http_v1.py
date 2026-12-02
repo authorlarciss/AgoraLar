@@ -1248,3 +1248,22 @@ async def test_setup_writes_project_settings_not_archive_config(tmp_path: Path) 
     text = settings.read_text(encoding="utf-8")
     assert 'template = "obsidian-vault"' in text
     assert 'mode = "internal"' in text
+
+
+async def test_sync_refuses_without_source_profile(tmp_path: Path) -> None:
+    """Папку без профиля нельзя «синхронизировать как есть» (ADR-0046)."""
+    from nu.gamma.public.http_api import HttpApi
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    product = build_product(config=Config(store="json", data=tmp_path / "vault.json"))
+    api = HttpApi(product, has_profile=False)
+    response = await api.handle(
+        "POST", "/api/v1/sync", json.dumps({"source": "filesystem"}).encode()
+    )
+    assert response[0] == 422
+    body = response[1]
+    assert isinstance(body, dict)
+    error = body["error"]
+    assert error["code"] == "no_source_profile"
+    assert "источник" in error["message"]

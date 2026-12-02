@@ -75,6 +75,7 @@ async def run_serve(args: argparse.Namespace, product: Product, config: Config) 
         ui_description=describe_ui(choice),
         session_auth=bool(getattr(args, "session_auth", False)),
         settings_dir=config.data.parent if config.data is not None else None,
+        has_profile=config.profile is not None,
     )
     api.start_autosync()
     resolver.serve(

@@ -108,11 +108,16 @@ class HttpApi(
         ui_description: str = "builtin (deprecated fallback)",
         session_auth: bool = False,
         settings_dir: Path | None = None,
+        has_profile: bool = True,
     ) -> None:
         self.product = product
         #: Каталог настроек проекта (`projects/<id>`): мастер первого запуска
         #: пишет `project.toml` туда, а не в папку архива (ADR-0029 §3).
         self.settings_dir = Path(settings_dir) if settings_dir is not None else None
+        #: Есть ли у проекта профиль источника. Без него синхронизация из UI
+        #: пишет сырые скаляры источника и падает на схеме (ADR-0046): такую
+        #: папку сначала добавляют источником и импортируют.
+        self.has_profile = has_profile
         self.token = token or None
         #: Внешний интерфейс (ADR-0023, S2): свой каталог сборки вместо
         #: встроенной статики. `None` — встроенный клиент.
