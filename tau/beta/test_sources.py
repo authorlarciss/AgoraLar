@@ -91,6 +91,15 @@ def test_add_twice_keeps_id_and_updates_profile(xdg: Path, tmp_path: Path) -> No
     assert len(registry.list()) == 1
 
 
+def test_template_is_stored_and_kept(xdg: Path, tmp_path: Path) -> None:
+    """Шаблон осей — часть записи источника: без него источник не просканировать."""
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"), template="obsidian-vault")
+    assert source.template == "obsidian-vault"
+    again = registry.add(source.path)
+    assert again.template == "obsidian-vault"
+
+
 def test_profile_is_optional_and_preserved(xdg: Path, tmp_path: Path) -> None:
     registry = SourceRegistry()
     source = registry.add(folder(tmp_path, "arch"), profile=None)

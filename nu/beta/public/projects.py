@@ -399,8 +399,9 @@ class SourceRegistry:
         source_id = make_id(label, stamp=datetime.now(UTC))
         with self._connect() as connection:
             connection.execute(
-                "INSERT INTO sources (id, path, name, profile, last_opened) VALUES (?, ?, ?, ?, ?)",
-                (source_id, str(target), label, profile, stamp),
+                "INSERT INTO sources (id, path, name, profile, template, last_opened) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (source_id, str(target), label, profile, template, stamp),
             )
         record = self.get(source_id)
         assert record is not None
