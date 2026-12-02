@@ -14,6 +14,7 @@ import re
 import shutil
 import sqlite3
 from collections.abc import Mapping
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -153,7 +154,7 @@ class ProjectRegistry:
         return connection
 
     def _migrate(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
             )
@@ -209,7 +210,7 @@ class ProjectRegistry:
 
     def list(self) -> tuple[ProjectRecord, ...]:
         """Все проекты: последний открытый — первым, затем по имени."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             rows = connection.execute(
                 "SELECT * FROM projects ORDER BY last_opened IS NULL, "
                 "last_opened DESC, name COLLATE NOCASE"
@@ -217,7 +218,7 @@ class ProjectRegistry:
         return tuple(self._record(row) for row in rows)
 
     def get(self, project_id: str) -> ProjectRecord | None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT * FROM projects WHERE id = ?", (project_id,)
             ).fetchone()
@@ -225,7 +226,7 @@ class ProjectRegistry:
 
     def by_path(self, path: Path | str) -> ProjectRecord | None:
         canonical = str(Path(path).expanduser().resolve())
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT * FROM projects WHERE path = ?", (canonical,)
             ).fetchone()
@@ -239,7 +240,7 @@ class ProjectRegistry:
         existing = self.by_path(target)
         stamp = _now()
         if existing is not None:
-            with self._connect() as connection:
+            with closing(self._connect()) as connection, connection:
                 connection.execute(
                     "UPDATE projects SET last_opened = ? WHERE id = ?", (stamp, existing.id)
                 )
@@ -249,7 +250,7 @@ class ProjectRegistry:
         data_dir = project_data_dir(project_id)
         data_dir.mkdir(parents=True, exist_ok=True)
         _bootstrap(data_dir, name or target.name or str(target))
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "INSERT INTO projects (id, path, name, last_opened) VALUES (?, ?, ?, ?)",
                 (project_id, str(target), (name or target.name or str(target)), stamp),
@@ -260,7 +261,7 @@ class ProjectRegistry:
 
     def touch(self, project_id: str) -> ProjectRecord | None:
         """Отметить открытие проекта (для сортировки списка)."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "UPDATE projects SET last_opened = ? WHERE id = ?", (_now(), project_id)
             )
@@ -277,7 +278,7 @@ class ProjectRegistry:
         record = self.get(project_id)
         if record is None:
             raise ValueError(f"unknown project: {project_id!r}")
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "UPDATE projects SET path = ?, last_opened = ? WHERE id = ?",
                 (str(target), _now(), project_id),
@@ -291,7 +292,7 @@ class ProjectRegistry:
         record = self.get(project_id)
         if record is None:
             raise ValueError(f"unknown project: {project_id!r}")
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         if delete_data:
             shutil.rmtree(record.data_dir, ignore_errors=True)
@@ -299,7 +300,7 @@ class ProjectRegistry:
 
     def settings(self) -> Mapping[str, str]:
         """Настройки приложения из `meta` (кроме версии)."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             rows = connection.execute(
                 "SELECT key, value FROM meta WHERE key != 'version' ORDER BY key"
             ).fetchall()
@@ -308,7 +309,7 @@ class ProjectRegistry:
     def set_setting(self, key: str, value: str) -> None:
         if key == "version":
             raise ValueError("version is managed by migrations")
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "INSERT INTO meta (key, value) VALUES (?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -321,11 +322,8 @@ def stored_counts(database: Path) -> dict[str, int]:
     if not Path(database).is_file():
         return {}
     counts: dict[str, int] = {}
-    connection = sqlite3.connect(database)
-    try:
+    with closing(sqlite3.connect(database)) as connection:
         rows = connection.execute("SELECT doc FROM entities WHERE deleted = 0").fetchall()
-    finally:
-        connection.close()
     for (raw,) in rows:
         try:
             kind = str(json.loads(raw).get("kind") or "?")
@@ -380,7 +378,7 @@ def import_source(
     shutil.copy2(database, data_dir / "vault.sqlite3")
 
     stamp = _now()
-    with registry._connect() as connection:  # noqa: SLF001 - тот же модуль
+    with closing(registry._connect()) as connection, connection:  # noqa: SLF001
         connection.execute(
             "INSERT INTO projects (id, path, name, last_opened, imported_from, source_id, kind) "
             "VALUES (?, ?, ?, ?, ?, ?, 'internal')",
@@ -442,7 +440,7 @@ class SourceRegistry:
         )
 
     def list(self) -> tuple[SourceRecord, ...]:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             rows = connection.execute(
                 "SELECT * FROM sources ORDER BY last_opened IS NULL, "
                 "last_opened DESC, name COLLATE NOCASE"
@@ -450,13 +448,13 @@ class SourceRegistry:
         return tuple(self._record(row) for row in rows)
 
     def get(self, source_id: str) -> SourceRecord | None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
         return None if row is None else self._record(row)
 
     def by_path(self, path: Path | str) -> SourceRecord | None:
         canonical = str(Path(path).expanduser().resolve())
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             row = connection.execute(
                 "SELECT * FROM sources WHERE path = ?", (canonical,)
             ).fetchone()
@@ -477,7 +475,7 @@ class SourceRegistry:
         stamp = _now()
         existing = self.by_path(target)
         if existing is not None:
-            with self._connect() as connection:
+            with closing(self._connect()) as connection, connection:
                 connection.execute(
                     "UPDATE sources SET last_opened = ?, profile = COALESCE(?, profile), "
                     "template = COALESCE(?, template) WHERE id = ?",
@@ -487,7 +485,7 @@ class SourceRegistry:
 
         label = (name or target.name or str(target)).strip()
         source_id = make_id(label, stamp=datetime.now(UTC))
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "INSERT INTO sources (id, path, name, profile, template, last_opened) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
@@ -498,7 +496,7 @@ class SourceRegistry:
         return record
 
     def touch(self, source_id: str) -> SourceRecord | None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "UPDATE sources SET last_opened = ? WHERE id = ?", (_now(), source_id)
             )
@@ -506,7 +504,7 @@ class SourceRegistry:
 
     def mark_scan(self, source_id: str, *, stamp: str | None = None) -> SourceRecord | None:
         """Отметить успешный скан (для сортировки и «устарел ли кэш»)."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "UPDATE sources SET last_scan = ?, last_opened = ? WHERE id = ?",
                 (stamp or _now(), _now(), source_id),
@@ -517,7 +515,7 @@ class SourceRegistry:
         record = self.get(source_id)
         if record is None:
             raise ValueError(f"unknown source: {source_id!r}")
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute("DELETE FROM sources WHERE id = ?", (source_id,))
         if delete_cache:
             shutil.rmtree(record.cache_dir, ignore_errors=True)

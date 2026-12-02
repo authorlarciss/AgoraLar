@@ -9,6 +9,7 @@ import pytest
 
 from nu.beta.public.projects import (
     SCHEMA_VERSION,
+    ProjectRegistry,
     SourceRegistry,
     make_id,
     source_cache_dir,
@@ -150,3 +151,108 @@ def test_cache_dir_is_outside_data(xdg: Path, tmp_path: Path) -> None:
     source = registry.add(folder(tmp_path, "arch"))
     assert source.cache_dir == xdg / "cache" / "sources" / source.id
     assert str(source.cache_dir).startswith(str(xdg))
+
+
+def test_roots_follow_xdg(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """XDG-переменные — второй источник путей (первый — AGORALAR_*)."""
+    monkeypatch.delenv("AGORALAR_DATA_HOME", raising=False)
+    monkeypatch.delenv("AGORALAR_CONFIG_HOME", raising=False)
+    monkeypatch.delenv("AGORALAR_CACHE_HOME", raising=False)
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "d"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "c"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "k"))
+    from nu.beta.public.projects import config_root, data_root
+
+    assert data_root() == tmp_path / "d" / "agoralar"
+    assert config_root() == tmp_path / "c" / "agoralar"
+    assert source_cache_dir("x").parent == tmp_path / "k" / "agoralar" / "sources"
+
+
+def test_roots_fall_back_to_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    for name in (
+        "AGORALAR_DATA_HOME",
+        "AGORALAR_CONFIG_HOME",
+        "AGORALAR_CACHE_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    from nu.beta.public.projects import config_root, data_root
+
+    assert data_root() == tmp_path / ".local" / "share" / "agoralar"
+    assert config_root() == tmp_path / ".config" / "agoralar"
+
+
+def test_stored_counts_handles_missing_and_broken(xdg: Path, tmp_path: Path) -> None:
+    """Отчёт не должен падать на битом сторе: лучше «?», чем трейсбек."""
+    from nu.beta.public.projects import stored_counts
+
+    assert stored_counts(tmp_path / "absent.sqlite3") == {}
+
+    database = tmp_path / "store.sqlite3"
+    import sqlite3
+
+    connection = sqlite3.connect(database)
+    connection.execute("CREATE TABLE entities (id TEXT, doc TEXT, deleted INTEGER)")
+    connection.execute("INSERT INTO entities VALUES ('a', 'not json', 0)")
+    connection.execute("INSERT INTO entities VALUES ('b', '{\"kind\": \"note\"}', 0)")
+    connection.execute("INSERT INTO entities VALUES ('c', '{\"kind\": \"note\"}', 1)")
+    connection.commit()
+    connection.close()
+    assert stored_counts(database) == {"?": 1, "note": 1}
+
+
+def test_internal_project_exists_by_data_dir(xdg: Path, tmp_path: Path) -> None:
+    """У импортированного проекта «на месте» = есть данные, а не папка-архив."""
+    from nu.beta.public.projects import ProjectRecord
+
+    record = ProjectRecord(
+        id="p-1", path=tmp_path / "gone", name="p", last_opened=None, kind="internal"
+    )
+    assert not record.exists
+    record.data_dir.mkdir(parents=True)
+    assert record.exists
+
+
+def test_import_requires_scanned_source(xdg: Path, tmp_path: Path) -> None:
+    from nu.beta.public.projects import import_source
+
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"), template="obsidian-vault")
+    projects = ProjectRegistry()
+    with pytest.raises(ValueError, match="not scanned"):
+        import_source(projects, source)
+
+
+def test_import_refuses_without_space(
+    xdg: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nu.beta.public.projects import import_source
+
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"), template="obsidian-vault")
+    source.cache_dir.mkdir(parents=True)
+    (source.cache_dir / "vault.sqlite3").write_bytes(b"x" * 1024)
+    monkeypatch.setattr(
+        "nu.beta.public.projects.shutil.disk_usage",
+        lambda _path: type("Usage", (), {"free": 0, "total": 0, "used": 0})(),
+    )
+    with pytest.raises(ValueError, match="not enough space"):
+        import_source(ProjectRegistry(), source)
+
+
+def test_import_without_template_keeps_internal_mode(xdg: Path, tmp_path: Path) -> None:
+    """Источник без шаблона тоже импортируется: профиль просто не задан."""
+    from nu.beta.public.projects import ProjectRegistry, import_source
+
+    registry = SourceRegistry()
+    source = registry.add(folder(tmp_path, "arch"))
+    source.cache_dir.mkdir(parents=True)
+    (source.cache_dir / "vault.sqlite3").write_bytes(b"")
+    record = import_source(ProjectRegistry(), source)
+    assert record.kind == "internal"
+    assert record.imported_from == str(source.path)
+    assert record.source_id == source.id
+    assert 'mode = "internal"' in (record.data_dir / "project.toml").read_text(encoding="utf-8")
