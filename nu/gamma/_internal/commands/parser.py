@@ -211,6 +211,13 @@ def build_parser() -> argparse.ArgumentParser:
     project_relink.add_argument("id")
     project_relink.add_argument("path", type=Path)
     project_relink.set_defaults(command="project-relink")
+    project_import = project_sub.add_parser(
+        "import", help="импортировать источник в новый внутренний проект (ADR-0046)"
+    )
+    project_import.add_argument("source_id")
+    project_import.add_argument("--name", help="имя проекта (по умолчанию — имя источника)")
+    project_import.add_argument("--yes", action="store_true", help="без интерактивного вопроса")
+    project_import.set_defaults(command="project-import")
 
     source_cmd = subparsers.add_parser("source", help="реестр внешних источников (ADR-0046)")
     source_sub = source_cmd.add_subparsers(dest="source_command", required=True)

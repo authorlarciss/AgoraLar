@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -19,7 +20,7 @@ from pathlib import Path
 from uuid import uuid4
 
 #: Версия схемы реестра. Меняется вместе с миграцией.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 #: Имя реестра в data-каталоге.
 REGISTRY_NAME = "registry.sqlite"
@@ -104,16 +105,26 @@ def _bootstrap(data_dir: Path, name: str) -> None:
 
 @dataclass(frozen=True, slots=True)
 class ProjectRecord:
-    """Запись реестра: проект, его папка и каталог данных."""
+    """Запись реестра: проект, его папка-источник и каталог данных.
+
+    `kind` различает внешний проект (данные рядом с архивом, ADR-0029 —
+    legacy) и импортированный (данные внутри приложения, ADR-0046). Для
+    импортированного `path` — это провенанс, а не рабочий каталог.
+    """
 
     id: str
     path: Path
     name: str
     last_opened: str | None
+    kind: str = "external"
+    imported_from: str | None = None
+    source_id: str | None = None
 
     @property
     def exists(self) -> bool:
-        """Папка проекта на месте (иначе нужен relink)."""
+        """Данные на месте: у внутреннего проекта — каталог, у внешнего — папка."""
+        if self.kind == "internal":
+            return self.data_dir.is_dir()
         return self.path.is_dir()
 
     @property
@@ -149,7 +160,8 @@ class ProjectRegistry:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS projects ("
                 "id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, "
-                "last_opened TEXT, imported_from TEXT, source_id TEXT)"
+                "last_opened TEXT, imported_from TEXT, source_id TEXT, "
+                "kind TEXT NOT NULL DEFAULT 'external')"
             )
             # Реестр v1 создавал projects без провенанса: добавляем колонки,
             # если база пришла из прошлой версии.
@@ -157,7 +169,7 @@ class ProjectRegistry:
                 str(row["name"])
                 for row in connection.execute("PRAGMA table_info(projects)").fetchall()
             }
-            for column in ("imported_from", "source_id"):
+            for column in ("imported_from", "source_id", "kind"):
                 if column not in columns:
                     connection.execute(f"ALTER TABLE projects ADD COLUMN {column} TEXT")
             connection.execute(
@@ -190,6 +202,9 @@ class ProjectRegistry:
             path=Path(str(row["path"])),
             name=str(row["name"]),
             last_opened=str(row["last_opened"]) if row["last_opened"] else None,
+            kind=str(row["kind"]) if row["kind"] else "external",
+            imported_from=str(row["imported_from"]) if row["imported_from"] else None,
+            source_id=str(row["source_id"]) if row["source_id"] else None,
         )
 
     def list(self) -> tuple[ProjectRecord, ...]:
@@ -299,6 +314,81 @@ class ProjectRegistry:
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (key, value),
             )
+
+
+def stored_counts(database: Path) -> dict[str, int]:
+    """Сколько объектов каждого вида лежит в сторе источника (для отчёта)."""
+    if not Path(database).is_file():
+        return {}
+    counts: dict[str, int] = {}
+    connection = sqlite3.connect(database)
+    try:
+        rows = connection.execute("SELECT doc FROM entities WHERE deleted = 0").fetchall()
+    finally:
+        connection.close()
+    for (raw,) in rows:
+        try:
+            kind = str(json.loads(raw).get("kind") or "?")
+        except (TypeError, ValueError):
+            kind = "?"
+        counts[kind] = counts.get(kind, 0) + 1
+    return counts
+
+
+def import_source(
+    registry: ProjectRegistry,
+    source: SourceRecord,
+    *,
+    name: str | None = None,
+) -> ProjectRecord:
+    """Импортировать источник в новый внутренний проект (ADR-0046 §4).
+
+    Копируется только модель: `vault.sqlite3` из кэша источника. `sync.json`
+    не переносится — сравнивать больше не с чем, проект живёт сам. Папка
+    источника только читается.
+    """
+    database = source.cache_dir / "vault.sqlite3"
+    if not database.is_file():
+        raise ValueError("source is not scanned yet: agoralar source scan " + source.id)
+
+    needed = database.stat().st_size
+    free = shutil.disk_usage(data_root()).free
+    if needed + 8 * 1024 * 1024 > free:
+        raise ValueError(
+            f"not enough space: need ~{needed} bytes, free {free}; "
+            "перенос без копии (move) пока не реализован"
+        )
+
+    from nu.beta.public.settings import ProjectSettings, ensure_layout, save_settings
+    from nu.psi.contracts.iota import load_template
+
+    label = (name or source.name).strip() or source.name
+    project_id = make_id(label)
+    data_dir = project_data_dir(project_id)
+    ensure_layout(data_dir)
+
+    settings = ProjectSettings(name=label, mode="internal")
+    if source.template:
+        template = load_template(source.template)
+        settings = ProjectSettings(
+            name=label,
+            mode="internal",
+            profile=template.profile,
+            plugins={key: dict(value) for key, value in template.plugins.items()},
+        )
+    save_settings(data_dir, settings)
+    shutil.copy2(database, data_dir / "vault.sqlite3")
+
+    stamp = _now()
+    with registry._connect() as connection:  # noqa: SLF001 - тот же модуль
+        connection.execute(
+            "INSERT INTO projects (id, path, name, last_opened, imported_from, source_id, kind) "
+            "VALUES (?, ?, ?, ?, ?, ?, 'internal')",
+            (project_id, str(source.path), label, stamp, str(source.path), source.id),
+        )
+    record = registry.get(project_id)
+    assert record is not None
+    return record
 
 
 def _now() -> str:
@@ -444,8 +534,10 @@ __all__ = [
     "cache_root",
     "config_root",
     "data_root",
+    "import_source",
     "make_id",
     "project_data_dir",
     "registry_path",
     "source_cache_dir",
+    "stored_counts",
 ]

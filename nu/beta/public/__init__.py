@@ -119,10 +119,12 @@ from nu.beta.public.projects import SourceRegistry as SourceRegistry
 from nu.beta.public.projects import cache_root as cache_root
 from nu.beta.public.projects import config_root as config_root
 from nu.beta.public.projects import data_root as data_root
+from nu.beta.public.projects import import_source as import_source
 from nu.beta.public.projects import make_id as make_id
 from nu.beta.public.projects import project_data_dir as project_data_dir
 from nu.beta.public.projects import registry_path as registry_path
 from nu.beta.public.projects import source_cache_dir as source_cache_dir
+from nu.beta.public.projects import stored_counts as stored_counts
 from nu.beta.public.registry import ENTRY_GROUPS as ENTRY_GROUPS
 from nu.beta.public.registry import EntryPointLike as EntryPointLike
 from nu.beta.public.registry import PluginRegistry as PluginRegistry
@@ -310,6 +312,7 @@ __all__ = [
     "extra_facet",
     "extract_facts",
     "generate_template",
+    "import_source",
     "inspect",
     "inspect_project",
     "is_excluded",
@@ -373,6 +376,7 @@ __all__ = [
     "state_dir",
     "state_path_for",
     "store_stats",
+    "stored_counts",
     "subgraph",
     "sync_now",
     "uncovered_suffixes",

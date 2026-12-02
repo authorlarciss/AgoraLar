@@ -116,6 +116,7 @@ from nu.beta.public import entity_links as entity_links
 from nu.beta.public import extra_facet as extra_facet
 from nu.beta.public import extract_facts as extract_facts
 from nu.beta.public import generate_template as generate_template
+from nu.beta.public import import_source as import_source
 from nu.beta.public import inspect as inspect
 from nu.beta.public import inspect_project as inspect_project
 from nu.beta.public import is_excluded as is_excluded
@@ -179,6 +180,7 @@ from nu.beta.public import source_cache_dir as source_cache_dir
 from nu.beta.public import state_dir as state_dir
 from nu.beta.public import state_path_for as state_path_for
 from nu.beta.public import store_stats as store_stats
+from nu.beta.public import stored_counts as stored_counts
 from nu.beta.public import subgraph as subgraph
 from nu.beta.public import sync_now as sync_now
 from nu.beta.public import uncovered_suffixes as uncovered_suffixes
@@ -310,6 +312,7 @@ __all__ = [
     "extra_facet",
     "extract_facts",
     "generate_template",
+    "import_source",
     "inspect",
     "inspect_project",
     "is_excluded",
@@ -373,6 +376,7 @@ __all__ = [
     "state_dir",
     "state_path_for",
     "store_stats",
+    "stored_counts",
     "subgraph",
     "sync_now",
     "uncovered_suffixes",

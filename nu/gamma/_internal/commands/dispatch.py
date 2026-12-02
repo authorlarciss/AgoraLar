@@ -33,7 +33,7 @@ from nu.gamma._internal.commands.objects import (
 )
 from nu.gamma._internal.commands.patch import run_patch, run_undo
 from nu.gamma._internal.commands.project import _open_project
-from nu.gamma._internal.commands.projects import run_project
+from nu.gamma._internal.commands.projects import run_project, run_project_import
 from nu.gamma._internal.commands.reindex import run_reindex
 from nu.gamma._internal.commands.rename import run_rename
 from nu.gamma._internal.commands.serve import run_desktop_cmd, run_serve
@@ -92,6 +92,8 @@ async def run(args: argparse.Namespace) -> int:
         )
         return await run_serve(args, replace(project_product, base=record.path), project_config)
 
+    if args.command == "project-import":
+        return await run_project_import(args)
     if str(args.command).startswith("project-"):
         return run_project(args)
     if args.command == "source-scan":

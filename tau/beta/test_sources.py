@@ -56,10 +56,10 @@ def test_ids_differ_for_same_name(xdg: Path, tmp_path: Path) -> None:
     assert second.name == "arch"
 
 
-def test_schema_version_is_two(xdg: Path, tmp_path: Path) -> None:
+def test_schema_version_is_three(xdg: Path, tmp_path: Path) -> None:
     registry = SourceRegistry()
     registry.add(folder(tmp_path, "arch"))
-    assert SCHEMA_VERSION == 2
+    assert SCHEMA_VERSION == 3
 
 
 def test_add_list_get_by_path(xdg: Path, tmp_path: Path) -> None:
