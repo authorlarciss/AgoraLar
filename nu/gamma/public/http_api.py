@@ -333,6 +333,8 @@ class HttpApi(
                 return self._v1_projects()
             if method == "POST":
                 return self._v1_add_project(body)
+        if head == "projects" and len(parts) == 2 and parts[1] == "import" and method == "POST":
+            return self._v1_import_project(body)
         if head == "projects" and len(parts) == 2:
             if method == "GET":
                 return self._v1_project(parts[1])

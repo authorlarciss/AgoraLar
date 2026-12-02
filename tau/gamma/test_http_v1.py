@@ -1155,3 +1155,67 @@ def test_projects_payload_has_provenance(
     status, listed, _ = request(port, "GET", "/api/v1/projects")
     assert status == 200
     assert listed["projects"][0]["kind"] == "internal"
+
+
+def test_import_endpoint_creates_internal_project(
+    server: tuple[int, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """POST /api/v1/projects/import — тот же сценарий, что в CLI (ADR-0046 §4)."""
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("AGORALAR_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setenv("AGORALAR_CONFIG_HOME", str(tmp_path / "config"))
+    port, _ = server
+    archive = tmp_path / "archive"
+    archive.mkdir()
+
+    status, source, _ = request(
+        port, "POST", "/api/v1/folders", body={"path": str(archive), "template": "obsidian-vault"}
+    )
+    assert status == 201, source
+
+    from nu.beta.public.projects import SourceRegistry
+
+    found = SourceRegistry().get(source["id"])
+    assert found is not None
+    cache = found.cache_dir
+    cache.mkdir(parents=True)
+    (cache / "vault.sqlite3").write_bytes(b"")
+
+    status, reply, _ = request(
+        port, "POST", "/api/v1/projects/import", body={"source_id": source["id"], "name": "Импорт"}
+    )
+    assert status == 201, reply
+    assert reply["kind"] == "internal"
+    assert reply["path"] is None
+    assert reply["imported_from"] == str(archive)
+    assert reply["source_id"] == source["id"]
+
+    status, listed, _ = request(port, "GET", "/api/v1/projects")
+    assert [item["id"] for item in listed["projects"]] == [reply["id"]]
+
+
+def test_import_endpoint_errors(
+    server: tuple[int, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("AGORALAR_CACHE_HOME", str(tmp_path / "cache"))
+    port, _ = server
+    status, body, _ = request(port, "POST", "/api/v1/projects/import", body={})
+    assert status == 400 and body["error"]["code"] == "invalid_source"
+
+    status, body, _ = request(port, "POST", "/api/v1/projects/import", body={"source_id": "nope"})
+    assert status == 404
+
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    status, source, _ = request(port, "POST", "/api/v1/folders", body={"path": str(archive)})
+    assert status == 201
+    status, body, _ = request(
+        port, "POST", "/api/v1/projects/import", body={"source_id": source["id"], "name": 1}
+    )
+    assert status == 400 and body["error"]["code"] == "invalid_name"
+
+    status, body, _ = request(
+        port, "POST", "/api/v1/projects/import", body={"source_id": source["id"]}
+    )
+    assert status == 422 and body["error"]["code"] == "invalid_import"
