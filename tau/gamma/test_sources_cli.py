@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from nu.gamma._internal.commands.sources import run_source
+from nu.gamma._internal.commands.sources import run_source, run_source_scan
 
 
 @pytest.fixture
@@ -111,3 +111,58 @@ def test_remove_keeps_and_deletes_cache(
 def test_remove_unknown(xdg: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_source(args(command="source-remove", id="missing")) == 2
     assert "unknown source" in capsys.readouterr().err
+
+
+def vault(tmp_path: Path, name: str = "vault") -> Path:
+    root = tmp_path / name
+    root.mkdir()
+    (root / "Первая.md").write_text("# Первая\n\ntext\n", encoding="utf-8")
+    return root
+
+
+async def test_scan_reports_and_fills_cache(
+    xdg: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Скан: схема из шаблона, модель в кэш, папка источника не тронута."""
+    path = vault(tmp_path)
+    run_source(args(command="source-add", path=path, template="obsidian-vault"))
+    source_id = capsys.readouterr().out.split()[0]
+
+    assert await run_source_scan(args(command="source-scan", id=source_id)) == 0
+    out = capsys.readouterr().out
+    assert "scanned: 1" in out
+    assert "applied: 1" in out
+    cache = xdg / "cache" / "sources" / source_id
+    assert (cache / "vault.sqlite3").is_file()
+    assert (cache / "sync.json").is_file()
+    assert sorted(p.name for p in path.iterdir()) == ["Первая.md"]
+
+    assert await run_source_scan(args(command="source-scan", id=source_id)) == 0
+    out = capsys.readouterr().out
+    assert "applied: 0" in out
+
+
+async def test_scan_without_template_is_refused(
+    xdg: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = vault(tmp_path)
+    run_source(args(command="source-add", path=path))
+    source_id = capsys.readouterr().out.split()[0]
+    assert await run_source_scan(args(command="source-scan", id=source_id)) == 2
+    assert "нет шаблона" in capsys.readouterr().err
+
+
+async def test_scan_missing_and_absent(
+    xdg: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await run_source_scan(args(command="source-scan", id="missing")) == 1
+    assert "not found" in capsys.readouterr().err
+
+    path = vault(tmp_path)
+    run_source(args(command="source-add", path=path, template="obsidian-vault"))
+    source_id = capsys.readouterr().out.split()[0]
+    for item in path.iterdir():
+        item.unlink()
+    path.rmdir()
+    assert await run_source_scan(args(command="source-scan", id=source_id)) == 2
+    assert "недоступна" in capsys.readouterr().err

@@ -37,7 +37,7 @@ from nu.gamma._internal.commands.projects import run_project
 from nu.gamma._internal.commands.reindex import run_reindex
 from nu.gamma._internal.commands.rename import run_rename
 from nu.gamma._internal.commands.serve import run_desktop_cmd, run_serve
-from nu.gamma._internal.commands.sources import run_source
+from nu.gamma._internal.commands.sources import run_source, run_source_scan
 from nu.gamma._internal.commands.sync import run_sync, run_watch
 from nu.gamma._internal.commands.tree import (
     run_tree_analyze,
@@ -94,6 +94,8 @@ async def run(args: argparse.Namespace) -> int:
 
     if str(args.command).startswith("project-"):
         return run_project(args)
+    if args.command == "source-scan":
+        return await run_source_scan(args)
     if str(args.command).startswith("source-"):
         return run_source(args)
 

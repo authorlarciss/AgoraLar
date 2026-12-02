@@ -222,6 +222,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="шаблон осей для источника (список: agoralar init --list)",
     )
     source_add.set_defaults(command="source-add")
+    source_scan = source_sub.add_parser("scan", help="просканировать источник в кэш")
+    source_scan.add_argument("id")
+    source_scan.set_defaults(command="source-scan")
     source_list = source_sub.add_parser("list", help="список источников")
     source_list.add_argument("--json", action="store_true")
     source_list.set_defaults(command="source-list")
