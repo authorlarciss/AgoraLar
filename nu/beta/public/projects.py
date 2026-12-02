@@ -298,6 +298,36 @@ class ProjectRegistry:
             shutil.rmtree(record.data_dir, ignore_errors=True)
         return record
 
+    def rename(self, project_id: str, name: str) -> tuple[ProjectRecord, str | None]:
+        """Переименовать проект: id не меняется, имя — атрибут (ADR-0046 §2).
+
+        Возвращает запись и предупреждение, если имя уже занято другим
+        проектом: совпадение разрешено, но молчать о нём нельзя.
+        """
+        clean = name.strip()
+        if not clean:
+            raise ValueError("project name must not be empty")
+        record = self.get(project_id)
+        if record is None:
+            raise ValueError(f"unknown project: {project_id!r}")
+        clash = next(
+            (item for item in self.list() if item.id != project_id and item.name == clean), None
+        )
+        from dataclasses import replace as dataclass_replace
+
+        from nu.beta.public.settings import load_settings, save_settings, settings_path
+
+        if settings_path(record.data_dir).is_file():
+            save_settings(
+                record.data_dir, dataclass_replace(load_settings(record.data_dir), name=clean)
+            )
+        with closing(self._connect()) as connection, connection:
+            connection.execute("UPDATE projects SET name = ? WHERE id = ?", (clean, project_id))
+        updated = self.get(project_id)
+        assert updated is not None
+        warning = f"имя {clean!r} уже занято проектом {clash.id}" if clash is not None else None
+        return updated, warning
+
     def settings(self) -> Mapping[str, str]:
         """Настройки приложения из `meta` (кроме версии)."""
         with closing(self._connect()) as connection, connection:

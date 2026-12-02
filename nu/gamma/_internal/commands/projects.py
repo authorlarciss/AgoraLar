@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from nu.psi.contracts.beta import (
     ProjectRecord,
@@ -53,6 +54,12 @@ def run_project(args: argparse.Namespace) -> int:
                 return 1
             print(json.dumps(_dump(found), ensure_ascii=False, indent=2))
             return 0
+        if args.command == "project-rename":
+            record, warning = registry.rename(args.id, args.name)
+            if warning:
+                print(f"warning: {warning}", file=sys.stderr)
+            print(f"renamed {record.id} -> {record.name}")
+            return 0
         if args.command == "project-remove":
             record = registry.remove(args.id, delete_data=args.delete_data)
             suffix = " (данные удалены)" if args.delete_data else " (данные сохранены)"
@@ -64,6 +71,67 @@ def run_project(args: argparse.Namespace) -> int:
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+
+
+async def run_project_sync(args: argparse.Namespace) -> int:
+    """Синхронизация импортированного проекта с его источником (опция).
+
+    По умолчанию — план; запись только по `--apply`. Правки в модели после
+    импорта могут быть затёрты: предупреждаем всегда (ADR-0046 §5).
+    """
+    from nu.beta.public.settings import load_settings
+    from nu.gamma._internal.commands.sync import _sync_once
+    from nu.psi.product import build_product
+
+    registry = ProjectRegistry()
+    record = registry.get(args.id)
+    if record is None:
+        print(f"not found: {args.id}", file=sys.stderr)
+        return 1
+    if record.kind != "internal":
+        print(
+            "error: синхронизация доступна только импортированному проекту; "
+            "для внешней папки работает agoralar source scan",
+            file=sys.stderr,
+        )
+        return 2
+    if not record.imported_from:
+        print("error: у проекта нет источника (imported_from)", file=sys.stderr)
+        return 2
+    root = Path(record.imported_from)
+    if not root.is_dir():
+        print(f"error: папка источника недоступна: {root}", file=sys.stderr)
+        return 2
+    settings = load_settings(record.data_dir)
+    profile = settings.profile
+    if profile is None:
+        print(
+            "error: у проекта нет профиля источника — синхронизировать нечем",
+            file=sys.stderr,
+        )
+        return 2
+
+    config = settings.as_config(store="sqlite", data=record.vault_path)
+    product = build_product("sqlite", {"path": str(record.vault_path)}, config=config)
+    print(f"project: {record.id} ({record.name})")
+    print(f"source: {root}")
+    print(
+        "warning: синхронизация перезапишет модель проекта данными источника; "
+        "правки, сделанные после импорта, могут быть потеряны",
+        file=sys.stderr,
+    )
+    sync_args = argparse.Namespace(
+        source=profile.source,
+        root=root,
+        source_id=record.source_id or record.id,
+        apply=args.apply,
+        incomplete=False,
+        option=[],
+        levels=None,
+        code=[],
+        state_file=record.data_dir / "sync.json",
+    )
+    return await _sync_once(sync_args, product, config)
 
 
 async def run_project_import(args: argparse.Namespace) -> int:

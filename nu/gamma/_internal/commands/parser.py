@@ -211,6 +211,16 @@ def build_parser() -> argparse.ArgumentParser:
     project_relink.add_argument("id")
     project_relink.add_argument("path", type=Path)
     project_relink.set_defaults(command="project-relink")
+    project_rename = project_sub.add_parser("rename", help="переименовать (id не меняется)")
+    project_rename.add_argument("id")
+    project_rename.add_argument("name")
+    project_rename.set_defaults(command="project-rename")
+    project_sync = project_sub.add_parser(
+        "sync", help="синхронизировать импортированный проект с источником (опция)"
+    )
+    project_sync.add_argument("id")
+    project_sync.add_argument("--apply", action="store_true", help="записать изменения")
+    project_sync.set_defaults(command="project-sync")
     project_import = project_sub.add_parser(
         "import", help="импортировать источник в новый внутренний проект (ADR-0046)"
     )
