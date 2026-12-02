@@ -1219,3 +1219,32 @@ def test_import_endpoint_errors(
         port, "POST", "/api/v1/projects/import", body={"source_id": source["id"]}
     )
     assert status == 422 and body["error"]["code"] == "invalid_import"
+
+
+async def test_setup_writes_project_settings_not_archive_config(tmp_path: Path) -> None:
+    """ADR-0029 §3: мастер не создаёт `agoralar.toml` в папке источника."""
+    from nu.gamma.public.http_api import HttpApi
+    from nu.psi import build_product
+    from nu.psi.contracts.alpha import Config
+
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    settings_dir = tmp_path / "projects" / "p1"
+    settings_dir.mkdir(parents=True)
+    from dataclasses import replace
+
+    product = replace(
+        build_product(config=Config(store="json", data=tmp_path / "vault.json")), base=archive
+    )
+    api = HttpApi(product, settings_dir=settings_dir)
+    response = await api.handle(
+        "POST", "/api/v1/setup/apply", json.dumps({"template": "obsidian-vault"}).encode()
+    )
+    status, body = response[0], response[1]
+    assert status == 200, body
+    assert not (archive / "agoralar.toml").exists(), "в архиве ничего не создаётся"
+    settings = settings_dir / "project.toml"
+    assert settings.is_file()
+    text = settings.read_text(encoding="utf-8")
+    assert 'template = "obsidian-vault"' in text
+    assert 'mode = "internal"' in text

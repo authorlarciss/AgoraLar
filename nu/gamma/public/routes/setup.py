@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from nu.gamma.public.http_helpers import Response, _dump, _json, _setup_payload, _v1_error
 from nu.psi.contracts.beta import ProjectRegistry, apply_setup, preview_setup, setup_state
 from nu.psi.product import Product
@@ -12,13 +14,18 @@ class SetupRoutes:
 
     product: Product
 
+    def _settings_dir(self) -> Path | None:
+        """Каталог проекта: настройки пишутся туда, а не в папку архива."""
+        value = getattr(self, "settings_dir", None)
+        return Path(value) if value is not None else None
+
     def _v1_setup(self) -> Response:
         """Состояние мастера: нужен ли он и какие шаблоны есть.
 
         Папка — та, что обслуживает сервер (`product.base`), а не присланная
         клиентом: путь по HTTP не принимается (ADR-0020).
         """
-        config_exists, templates = setup_state(self.product.base)
+        config_exists, templates = setup_state(self.product.base, settings_dir=self._settings_dir())
         return 200, {
             "base": str(self.product.base),
             "needs_setup": not config_exists,
@@ -43,7 +50,12 @@ class SetupRoutes:
         if failure is not None or name is None:
             return failure or (400, _v1_error("invalid_template", "template is required"))
         try:
-            view = await preview_setup(self.product.base, name, self.product.core.storage)
+            view = await preview_setup(
+                self.product.base,
+                name,
+                self.product.core.storage,
+                settings_dir=self._settings_dir(),
+            )
         except ValueError as error:
             return 400, _v1_error("unknown_template", str(error))
         return 200, _setup_payload(view)
@@ -53,7 +65,12 @@ class SetupRoutes:
         if failure is not None or name is None:
             return failure or (400, _v1_error("invalid_template", "template is required"))
         try:
-            view, errors = await apply_setup(self.product.base, name, self.product.core.storage)
+            view, errors = await apply_setup(
+                self.product.base,
+                name,
+                self.product.core.storage,
+                settings_dir=self._settings_dir(),
+            )
         except ValueError as error:
             return 400, _v1_error("unknown_template", str(error))
         if errors:

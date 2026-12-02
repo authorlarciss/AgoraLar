@@ -107,8 +107,12 @@ class HttpApi(
         ui_dir: Path | None = None,
         ui_description: str = "builtin (deprecated fallback)",
         session_auth: bool = False,
+        settings_dir: Path | None = None,
     ) -> None:
         self.product = product
+        #: Каталог настроек проекта (`projects/<id>`): мастер первого запуска
+        #: пишет `project.toml` туда, а не в папку архива (ADR-0029 §3).
+        self.settings_dir = Path(settings_dir) if settings_dir is not None else None
         self.token = token or None
         #: Внешний интерфейс (ADR-0023, S2): свой каталог сборки вместо
         #: встроенной статики. `None` — встроенный клиент.

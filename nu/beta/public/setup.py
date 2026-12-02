@@ -44,9 +44,11 @@ class SetupPreview:
     profile: str | None = None
 
 
-def setup_state(base: Path) -> tuple[bool, tuple[TemplateCard, ...]]:
+def setup_state(
+    base: Path, *, settings_dir: Path | None = None
+) -> tuple[bool, tuple[TemplateCard, ...]]:
     """Нужен ли мастер и какие шаблоны есть."""
-    exists = (Path(base) / CONFIG_FILE).is_file()
+    exists = _settings_file(base, settings_dir).is_file()
     cards = tuple(
         TemplateCard(
             name=item.name,
@@ -59,6 +61,15 @@ def setup_state(base: Path) -> tuple[bool, tuple[TemplateCard, ...]]:
     return exists, cards
 
 
+def _settings_file(base: Path, settings_dir: Path | None) -> Path:
+    """Где живут настройки: `project.toml` в данных проекта или legacy-конфиг."""
+    if settings_dir is not None:
+        from nu.beta.public.settings import settings_path
+
+        return settings_path(Path(settings_dir))
+    return Path(base) / CONFIG_FILE
+
+
 def _missing(
     schema_axes: tuple[str, ...], schema_scalars: tuple[str, ...], template: Template
 ) -> tuple[tuple[AxisDefinition, ...], tuple[ScalarDefinition, ...]]:
@@ -67,7 +78,13 @@ def _missing(
     return axes, scalars
 
 
-async def preview_setup(base: Path, template_name: str, engine: IStorageEngine) -> SetupPreview:
+async def preview_setup(
+    base: Path,
+    template_name: str,
+    engine: IStorageEngine,
+    *,
+    settings_dir: Path | None = None,
+) -> SetupPreview:
     """Показать, что будет добавлено; ничего не пишет."""
     template = load_template(template_name)
     schema = await engine.get_schema()
@@ -78,7 +95,7 @@ async def preview_setup(base: Path, template_name: str, engine: IStorageEngine) 
     )
     return SetupPreview(
         base=str(Path(base)),
-        config_exists=(Path(base) / CONFIG_FILE).is_file(),
+        config_exists=_settings_file(base, settings_dir).is_file(),
         template=template.name,
         axes_to_add=tuple(item.name for item in axes),
         scalars_to_add=tuple(item.name for item in scalars),
@@ -91,11 +108,18 @@ async def apply_setup(
     base: Path,
     template_name: str,
     engine: IStorageEngine,
+    *,
+    settings_dir: Path | None = None,
 ) -> tuple[SetupPreview, tuple[DomainError, ...]]:
-    """Записать конфиг (если его нет) и добавить недостающие оси/скаляры."""
+    """Добавить оси/скаляры шаблона и записать настройки проекта.
+
+    Настройки пишутся в `projects/<id>/project.toml` (ADR-0029 §3,
+    ADR-0046 §7): в папке-источнике не появляется ничего. `settings_dir`
+    без значения — legacy-путь `--data`/демо, где конфиг лежит рядом.
+    """
     template = load_template(template_name)
     target = Path(base)
-    preview_data = await preview_setup(target, template_name, engine)
+    preview_data = await preview_setup(target, template_name, engine, settings_dir=settings_dir)
 
     errors: list[DomainError] = []
     schema = await engine.get_schema()
@@ -110,16 +134,34 @@ async def apply_setup(
         found = await engine.add_scalar(scalar)
         errors.extend(found)
 
-    config = target / CONFIG_FILE
+    config = _settings_file(target, settings_dir)
     if not config.is_file():
-        from nu.psi.contracts.alpha import Config
-        from nu.psi.contracts.iota import save_config
+        if settings_dir is not None:
+            from nu.beta.public.settings import ProjectSettings, save_settings
 
-        target.mkdir(parents=True, exist_ok=True)
-        save_config(
-            Config(store=template.store, plugins=dict(template.plugins), profile=template.profile),
-            config,
-        )
+            save_settings(
+                Path(settings_dir),
+                ProjectSettings(
+                    name=target.name or None,
+                    mode="internal",
+                    profile=template.profile,
+                    plugins={key: dict(value) for key, value in template.plugins.items()},
+                    template=template.name,
+                ),
+            )
+        else:
+            from nu.psi.contracts.alpha import Config
+            from nu.psi.contracts.iota import save_config
+
+            target.mkdir(parents=True, exist_ok=True)
+            save_config(
+                Config(
+                    store=template.store,
+                    plugins=dict(template.plugins),
+                    profile=template.profile,
+                ),
+                config,
+            )
     return preview_data, tuple(errors)
 
 
