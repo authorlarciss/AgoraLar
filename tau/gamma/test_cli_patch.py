@@ -20,7 +20,7 @@ def run_in(tmp_path: Path, *argv: str) -> int:
 
 
 def seed(tmp_path: Path) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     assert run_in(tmp_path, "put", "--id", "n1", "--kind", "note", "--facet", "tags=old") == 0
     assert run_in(tmp_path, "put", "--id", "n2", "--kind", "note") == 0
 
@@ -62,7 +62,7 @@ def test_patch_applies_and_undo_reverts(tmp_path: Path, capsys: pytest.CaptureFi
 def test_patch_reports_source_owned_facets(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     (tmp_path / "vault").mkdir(exist_ok=True)
     (tmp_path / "vault" / "a.md").write_text("---\ntags: [from-source]\n---\n", encoding="utf-8")
     assert run_in(tmp_path, "sync", "--source", "markdown", "--apply") == 0
@@ -95,14 +95,14 @@ def test_patch_reports_source_owned_facets(
 
 
 def test_undo_on_empty_journal(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     capsys.readouterr()
     assert run_in(tmp_path, "undo") == 0
     assert "журнал пуст" in capsys.readouterr().out
 
 
 def test_patch_requires_operations(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     capsys.readouterr()
     assert run_in(tmp_path, "patch", "--filter", "tags:exists") == 2
     assert "нужен хотя бы один" in capsys.readouterr().err

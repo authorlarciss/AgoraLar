@@ -104,7 +104,7 @@ def test_report_counts_sparsity() -> None:
 def test_visualize_writes_standalone_report(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     with in_project(tmp_path) as product:
         errors = asyncio.run(
             product.core.storage.bulk_upsert(
@@ -139,7 +139,7 @@ def test_visualize_writes_standalone_report(
 
 
 def test_visualize_custom_output(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
     capsys.readouterr()
     assert run_in(tmp_path, "visualize", "--output", "out/report.html") == 0
     assert (tmp_path / "out" / "report.html").is_file(), "каталог отчёта создаётся сам"

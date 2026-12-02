@@ -33,7 +33,7 @@ def test_every_template_has_a_valid_profile(name: str) -> None:
 def test_init_writes_profile_into_config(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     out = capsys.readouterr().out
     assert "profile obsidian-notes (markdown)" in out
 
@@ -53,7 +53,7 @@ def test_init_list_shows_profiles(tmp_path: Path, capsys: pytest.CaptureFixture[
 
 
 def test_repeat_init_adds_profile_without_touching_rest(tmp_path: Path) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
     target = tmp_path / "agoralar.toml"
     target.write_text(
         'store = "sqlite"\n\n[plugins.filesystem]\nroot = "library"\n'
@@ -61,7 +61,7 @@ def test_repeat_init_adds_profile_without_touching_rest(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    assert run_in(tmp_path, "init", "--template", "video-archive", "--force") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive", "--force") == 0
     config = load_config(target)
     assert config.profile is not None
     assert config.profile.name == "video-archive"

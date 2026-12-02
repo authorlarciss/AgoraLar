@@ -34,7 +34,7 @@ def test_markdown_template_syncs_links_and_tags(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     make_vault(tmp_path / "vault")
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     config = load_config(tmp_path / "agoralar.toml")
     assert config.plugins["markdown"]["root"] == "vault"
     capsys.readouterr()
@@ -58,7 +58,7 @@ def test_markdown_template_syncs_links_and_tags(
 
 def test_markdown_sync_is_idempotent(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     make_vault(tmp_path / "vault")
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     assert run_in(tmp_path, "sync", "--source", "markdown", "--apply") == 0
     capsys.readouterr()
 

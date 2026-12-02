@@ -34,7 +34,7 @@ cp -R "$ROOT/examples/demo/library" "$WORK/library"
 cd "$WORK"
 
 step "1/6 шаблон: схема и конфиг из video-archive"
-cli init --template video-archive
+cli init --local --template video-archive
 
 step "2/6 дерево файлов → объекты (источник только читает)"
 cli sync --apply

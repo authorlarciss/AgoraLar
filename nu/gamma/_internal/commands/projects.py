@@ -45,7 +45,8 @@ def run_project(args: argparse.Namespace) -> int:
             else:
                 for item in records:
                     state = "" if item.exists else " (недоступен: relink)"
-                    print(f"{item.id} {item.name} {item.path}{state}")
+                    where = str(item.path) if item.path is not None else str(item.data_dir)
+                    print(f"{item.id} {item.name} {where}{state}")
             return 0
         if args.command == "project-show":
             found = registry.get(args.id)

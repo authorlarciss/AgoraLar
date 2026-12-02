@@ -195,7 +195,7 @@ def run_in(tmp_path: Path, *argv: str) -> int:
 def test_cli_is_dry_run_by_default_and_reads_root_from_config(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
     make_files(tmp_path, "library/c/noir/VTA One/a_1600000000.mp4")
     assert run_in(tmp_path, "sync", "--apply") == 0
     capsys.readouterr()

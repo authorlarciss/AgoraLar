@@ -94,7 +94,9 @@ async def run(args: argparse.Namespace) -> int:
         project_product = build_product(
             "sqlite", {"path": str(record.vault_path)}, config=project_config
         )
-        return await run_serve(args, replace(project_product, base=record.path), project_config)
+        return await run_serve(
+            args, replace(project_product, base=record.path or record.data_dir), project_config
+        )
 
     if args.command == "project-sync":
         return await run_project_sync(args)

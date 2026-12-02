@@ -18,10 +18,13 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
+from nu.psi.contracts.alpha import SourceProfile
+
 #: Версия схемы реестра. Меняется вместе с миграцией.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 #: Имя реестра в data-каталоге.
 REGISTRY_NAME = "registry.sqlite"
@@ -114,7 +117,7 @@ class ProjectRecord:
     """
 
     id: str
-    path: Path
+    path: Path | None
     name: str
     last_opened: str | None
     kind: str = "external"
@@ -126,7 +129,7 @@ class ProjectRecord:
         """Данные на месте: у внутреннего проекта — каталог, у внешнего — папка."""
         if self.kind == "internal":
             return self.data_dir.is_dir()
-        return self.path.is_dir()
+        return self.path is not None and self.path.is_dir()
 
     @property
     def data_dir(self) -> Path:
@@ -160,7 +163,7 @@ class ProjectRegistry:
             )
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS projects ("
-                "id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, "
+                "id TEXT PRIMARY KEY, path TEXT UNIQUE, name TEXT NOT NULL, "
                 "last_opened TEXT, imported_from TEXT, source_id TEXT, "
                 "kind TEXT NOT NULL DEFAULT 'external')"
             )
@@ -175,7 +178,7 @@ class ProjectRegistry:
                     connection.execute(f"ALTER TABLE projects ADD COLUMN {column} TEXT")
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS sources ("
-                "id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, "
+                "id TEXT PRIMARY KEY, path TEXT UNIQUE, name TEXT NOT NULL, "
                 "profile TEXT, template TEXT, last_scan TEXT, last_opened TEXT)"
             )
             source_columns = {
@@ -184,14 +187,32 @@ class ProjectRegistry:
             }
             if "template" not in source_columns:
                 connection.execute("ALTER TABLE sources ADD COLUMN template TEXT")
+            # v4: у внутреннего проекта нет папки-источника — path может быть
+            # NULL (провенанс живёт в imported_from). SQLite не умеет снять
+            # NOT NULL, поэтому таблица пересобирается.
             current = connection.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()
             version = int(current["value"]) if current is not None else SCHEMA_VERSION
+            if version < 4:
+                connection.execute(
+                    "CREATE TABLE IF NOT EXISTS projects_v4 ("
+                    "id TEXT PRIMARY KEY, path TEXT UNIQUE, name TEXT NOT NULL, "
+                    "last_opened TEXT, imported_from TEXT, source_id TEXT, "
+                    "kind TEXT NOT NULL DEFAULT 'external')"
+                )
+                connection.execute(
+                    "INSERT OR REPLACE INTO projects_v4 "
+                    "(id, path, name, last_opened, imported_from, source_id, kind) "
+                    "SELECT id, path, name, last_opened, imported_from, source_id, kind "
+                    "FROM projects"
+                )
+                connection.execute("DROP TABLE projects")
+                connection.execute("ALTER TABLE projects_v4 RENAME TO projects")
             connection.execute(
                 "INSERT INTO meta (key, value) VALUES ('version', ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (str(SCHEMA_VERSION),),
             )
-            self._version = version
+            self._version = SCHEMA_VERSION
 
     @property
     def version(self) -> int:
@@ -200,7 +221,7 @@ class ProjectRegistry:
     def _record(self, row: sqlite3.Row) -> ProjectRecord:
         return ProjectRecord(
             id=str(row["id"]),
-            path=Path(str(row["path"])),
+            path=Path(str(row["path"])) if row["path"] else None,
             name=str(row["name"]),
             last_opened=str(row["last_opened"]) if row["last_opened"] else None,
             kind=str(row["kind"]) if row["kind"] else "external",
@@ -296,6 +317,39 @@ class ProjectRegistry:
             connection.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         if delete_data:
             shutil.rmtree(record.data_dir, ignore_errors=True)
+        return record
+
+    def create_project(
+        self,
+        name: str,
+        *,
+        profile: SourceProfile | None = None,
+        plugins: Mapping[str, Mapping[str, Any]] | None = None,
+    ) -> ProjectRecord:
+        """Создать пустой внутренний проект: данные в XDG, папки-источника нет."""
+        from nu.beta.public.settings import ProjectSettings, ensure_layout, save_settings
+
+        label = name.strip() or "project"
+        project_id = make_id(label)
+        data_dir = project_data_dir(project_id)
+        ensure_layout(data_dir)
+        save_settings(
+            data_dir,
+            ProjectSettings(
+                name=label,
+                mode="internal",
+                profile=profile,
+                plugins={key: dict(value) for key, value in (plugins or {}).items()},
+            ),
+        )
+        with closing(self._connect()) as connection, connection:
+            connection.execute(
+                "INSERT INTO projects (id, path, name, last_opened, kind) "
+                "VALUES (?, NULL, ?, ?, 'internal')",
+                (project_id, label, _now()),
+            )
+        record = self.get(project_id)
+        assert record is not None
         return record
 
     def rename(self, project_id: str, name: str) -> tuple[ProjectRecord, str | None]:
@@ -412,7 +466,7 @@ def import_source(
         connection.execute(
             "INSERT INTO projects (id, path, name, last_opened, imported_from, source_id, kind) "
             "VALUES (?, ?, ?, ?, ?, ?, 'internal')",
-            (project_id, str(source.path), label, stamp, str(source.path), source.id),
+            (project_id, None, label, stamp, str(source.path), source.id),
         )
     record = registry.get(project_id)
     assert record is not None

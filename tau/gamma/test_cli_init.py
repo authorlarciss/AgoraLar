@@ -54,7 +54,7 @@ def test_init_list_mentions_both_templates(
 
 
 def test_init_creates_config_and_schema(tmp_path: Path) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
 
     config = load_config(tmp_path / "agoralar.toml")
     assert config.store == "sqlite"
@@ -70,7 +70,7 @@ def test_init_creates_config_and_schema(tmp_path: Path) -> None:
 
 
 def test_init_does_not_create_objects(tmp_path: Path) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     with in_project(tmp_path) as product:
         assert sync(product.core.count()) == 0, "шаблон создаёт схему, но не данные"
 
@@ -78,26 +78,26 @@ def test_init_does_not_create_objects(tmp_path: Path) -> None:
 def test_init_refuses_to_overwrite_without_force(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
     before = (tmp_path / "agoralar.toml").read_text(encoding="utf-8")
 
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 2
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 2
     assert "--force" in capsys.readouterr().err
     assert (tmp_path / "agoralar.toml").read_text(encoding="utf-8") == before
 
 
 def test_init_force_adds_only_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
     capsys.readouterr()
 
-    assert run_in(tmp_path, "init", "--template", "video-archive", "--force") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive", "--force") == 0
     printed = capsys.readouterr().out
     assert "added 0" in printed
     assert "оси неизменяемы" in printed
 
 
 def test_init_unknown_template(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run_in(tmp_path, "init", "--template", "nope") == 2
+    assert run_in(tmp_path, "init", "--local", "--template", "nope") == 2
     assert "video-archive" in capsys.readouterr().err
 
 
@@ -109,7 +109,7 @@ def test_init_without_template_or_list(tmp_path: Path, capsys: pytest.CaptureFix
 def test_links_prints_incoming_references(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run_in(tmp_path, "init", "--template", "video-archive") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
     with in_project(tmp_path) as product:
         # Ось `related` объявлена шаблоном video-archive.
         assert (
@@ -142,7 +142,43 @@ def test_links_prints_incoming_references(
 
 
 def test_links_on_empty_store(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert run_in(tmp_path, "init", "--template", "obsidian-vault") == 0
+    assert run_in(tmp_path, "init", "--local", "--template", "obsidian-vault") == 0
     capsys.readouterr()
     assert run_in(tmp_path, "links", "--id", "nobody") == 0
     assert "# total=0" in capsys.readouterr().out
+
+
+def test_init_creates_project_in_data_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """По умолчанию `init` создаёт проект в данных приложения (ADR-0046 §7)."""
+    home = tmp_path / "home"
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(home / "data"))
+    monkeypatch.setenv("AGORALAR_CONFIG_HOME", str(home / "config"))
+    monkeypatch.setenv("AGORALAR_CACHE_HOME", str(home / "cache"))
+    work = tmp_path / "work"
+    work.mkdir()
+
+    assert run_in(work, "init", "--template", "video-archive", "--name", "Библиотека") == 0
+    out = capsys.readouterr().out
+    assert "project " in out
+    assert "data " in out
+    assert "serve --project" in out
+    assert not (work / "agoralar.toml").exists(), "в папке ничего не создаётся"
+
+    from nu.beta.public.projects import ProjectRegistry
+
+    record = ProjectRegistry().list()[0]
+    assert record.kind == "internal"
+    assert record.path is None
+    assert record.name == "Библиотека"
+    settings = (record.data_dir / "project.toml").read_text(encoding="utf-8")
+    assert 'mode = "internal"' in settings
+    assert "source_profile" in settings
+
+
+def test_init_local_still_writes_config(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """`--local` — legacy-путь для демо и CI: конфиг рядом с папкой."""
+    assert run_in(tmp_path, "init", "--local", "--template", "video-archive") == 0
+    assert (tmp_path / "agoralar.toml").is_file()
+    assert "config" in capsys.readouterr().out

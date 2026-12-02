@@ -57,10 +57,42 @@ def test_ids_differ_for_same_name(xdg: Path, tmp_path: Path) -> None:
     assert second.name == "arch"
 
 
-def test_schema_version_is_three(xdg: Path, tmp_path: Path) -> None:
+def test_schema_version_is_four(xdg: Path, tmp_path: Path) -> None:
     registry = SourceRegistry()
     registry.add(folder(tmp_path, "arch"))
-    assert SCHEMA_VERSION == 3
+    assert SCHEMA_VERSION == 4
+
+
+def test_migration_makes_path_nullable(xdg: Path) -> None:
+    """Реестр v3 знал только внешние проекты: путь был обязателен."""
+    import sqlite3
+
+    from nu.beta.public.projects import registry_path
+
+    path = registry_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(path)
+    connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    connection.execute("INSERT INTO meta VALUES ('version', '3')")
+    connection.execute(
+        "CREATE TABLE projects (id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, "
+        "name TEXT NOT NULL, last_opened TEXT, imported_from TEXT, source_id TEXT, "
+        "kind TEXT NOT NULL DEFAULT 'external')"
+    )
+    connection.execute("INSERT INTO projects (id, path, name) VALUES ('p1', '/tmp/x', 'old')")
+    connection.commit()
+    connection.close()
+
+    from nu.beta.public.projects import ProjectRegistry
+
+    registry = ProjectRegistry()
+    assert registry.version == 4
+    record = registry.get("p1")
+    assert record is not None
+    assert record.kind == "external"
+    internal = registry.create_project("новый")
+    assert internal.kind == "internal"
+    assert internal.path is None
 
 
 def test_add_list_get_by_path(xdg: Path, tmp_path: Path) -> None:

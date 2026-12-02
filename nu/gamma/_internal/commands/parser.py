@@ -20,8 +20,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", type=Path, help="путь к agoralar.toml")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    init = subparsers.add_parser("init", help="создать конфиг и схему из шаблона")
+    init = subparsers.add_parser(
+        "init", help="создать проект из шаблона (по умолчанию — в данных приложения)"
+    )
     init.add_argument("--template", help="имя шаблона (список: --list)")
+    init.add_argument("--name", help="имя проекта (по умолчанию — имя текущего каталога)")
+    init.add_argument(
+        "--local",
+        action="store_true",
+        help="legacy: agoralar.toml в текущей папке (демо и CI)",
+    )
     init.add_argument("--list", dest="list_templates", action="store_true", help="показать шаблоны")
     init.add_argument(
         "--force",

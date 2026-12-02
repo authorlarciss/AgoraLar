@@ -119,11 +119,11 @@ def test_add_rejects_missing_directory(xdg: Path) -> None:
 
 def test_settings_and_schema_version(xdg: Path) -> None:
     registry = ProjectRegistry()
-    assert registry.version == 3
+    assert registry.version == 4
     registry.set_setting("store", "sqlite")
     assert registry.settings() == {"store": "sqlite"}
     with pytest.raises(ValueError, match="managed by migrations"):
-        registry.set_setting("version", "4")
+        registry.set_setting("version", "5")
 
 
 def test_custom_registry_path_is_isolated(xdg: Path, tmp_path: Path) -> None:

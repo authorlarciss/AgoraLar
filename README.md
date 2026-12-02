@@ -163,16 +163,27 @@ Wayland QtWebEngine бывает показывает пустое окно: п�
 make demo    # шаблон → синхронизация каталога → запрос → связи, ~10 секунд
 ```
 
-Своё хранилище:
+Своё хранилище — два шага: добавить источник (папку) и, если нужно,
+импортировать его в проект. В папке архива продукт не создаёт ничего
+(ADR-0029, ADR-0046):
 
 ```bash
-agoralar init --list                      # шаблоны: video-archive, obsidian-vault, skill-tree
-agoralar init --template video-archive    # agoralar.toml + оси в сторе
+agoralar init --list                          # шаблоны: video-archive, obsidian-vault, skill-tree
+agoralar source add ~/library --template video-archive
+agoralar source scan <id>                     # индекс в кэш, отчёт: объекты, виды
+agoralar project import <id> --name "Библиотека"   # данные переезжают в приложение
+agoralar serve --project <id>                 # окно/браузер поверх проекта
+```
+
+Для черновика рядом с архивом (демо, CI) остался прежний путь:
+
+```bash
+agoralar init --local --template video-archive   # agoralar.toml в текущей папке
 mkdir -p library/collection-a/noir/"VTA Night City"
-# ... положить файлы в library/<collection>/<section>/<title>/ ...
-agoralar sync --apply                     # дерево файлов → объекты (файлы не меняются)
+agoralar sync --apply
 agoralar query --filter section:contains=noir
-agoralar links --id <id>                  # кто ссылается на объект
+agoralar links --id <id>
+```
 
 Заметки Obsidian — то же самое, но источник `markdown`:
 
