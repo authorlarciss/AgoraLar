@@ -91,3 +91,7 @@ class SourceProfile:
     #: Код из названия раскладывается в оси (ADR-0042):
     #: `{"VTA": {"type": "video", "purpose": "treat"}}`.
     code_axes: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    #: Ось, куда пишется снятый код («V», «VT»). Пусто — код только снимается.
+    #: Коды снимаются на всех уровнях глубины (ADR-0047), в ось попадает код
+    #: последнего уровня: он и есть «код объекта».
+    code_axis: str | None = None

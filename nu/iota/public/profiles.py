@@ -41,6 +41,7 @@ FIELDS = frozenset(
         "text_axes",
         "zone",
         "code_axes",
+        "code_axis",
     }
 )
 
@@ -152,6 +153,7 @@ def parse_profile(data: Mapping[str, Any], *, origin: str = "профиль") ->
         text_axes=_flag(data, "text_axes", origin=origin, default=False),
         zones=_zones(data.get("zone", ()), origin=origin),
         code_axes=_code_axes(data.get("code_axes", {}), origin=origin),
+        code_axis=_optional_string(data, "code_axis", origin=origin),
     )
 
 
@@ -285,6 +287,8 @@ def render_profile(profile: SourceProfile, *, table: str = PROFILE_TABLE) -> str
         lines.append("strip_codes = false")
     if profile.text_axes:
         lines.append("text_axes = true")
+    if profile.code_axis is not None:
+        lines.append(f"code_axis = {_quote(profile.code_axis)}")
     if profile.code_axes:
         lines.extend(("", f"[{table}.code_axes]"))
         for code, mapping in sorted(profile.code_axes.items()):

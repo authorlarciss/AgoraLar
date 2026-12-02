@@ -86,6 +86,7 @@ VIDEO_ARCHIVE = Template(
         name="video-archive",
         source="filesystem",
         default_kind="video",
+        code_axis="code",
         exclude=("**/Thumbs.db", "**/.DS_Store"),
         depth=(
             DepthLevel(axis="collection"),

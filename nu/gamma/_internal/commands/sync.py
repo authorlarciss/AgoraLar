@@ -59,6 +59,8 @@ def _sync_options(args: argparse.Namespace, config: Config) -> dict[str, object]
         options["codes"] = codes
     if config.profile is not None:
         options.setdefault("strip_codes", config.profile.strip_codes)
+        if config.profile.code_axis:
+            options.setdefault("code_axis", config.profile.code_axis)
         if config.profile.text_axes:
             options.setdefault("text_axes", True)
         if config.profile.code_axes:

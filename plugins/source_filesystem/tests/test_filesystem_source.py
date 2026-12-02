@@ -270,3 +270,45 @@ async def test_text_axes_replace_scalars(tmp_path: Path) -> None:
     path_value = entity.facets["path"][0]
     assert isinstance(path_value, TextValue)
     assert path_value.value.startswith("Owner/Video/")
+
+
+async def test_codes_are_stripped_on_every_level(tmp_path: Path) -> None:
+    """ADR-0047: код снимается со всех уровней, а не только с title."""
+    folder = tmp_path / "Video" / "V Treat" / "VT Anime"
+    folder.mkdir(parents=True)
+    (folder / "f.mp4").write_bytes(b"x")
+    src = source(
+        tmp_path,
+        levels=("collection", "section", "title"),
+        text_axes=True,
+        code_axis="code",
+    )
+    entity = await anext(src.scan())
+    values = {
+        axis: [getattr(item, "value", None) for item in facets]
+        for axis, facets in entity.facets.items()
+    }
+    assert values["section"] == ["Treat"]
+    assert values["title"] == ["Anime"]
+    assert values["code"] == ["VT"]
+    assert values["collection"] == ["Video"]
+
+
+async def test_single_letter_code_is_a_code(tmp_path: Path) -> None:
+    """«V» — код (Video), а не часть названия."""
+    folder = tmp_path / "Video" / "V Treat" / "Anime"
+    folder.mkdir(parents=True)
+    (folder / "f.mp4").write_bytes(b"x")
+    src = source(
+        tmp_path,
+        levels=("collection", "section", "title"),
+        text_axes=True,
+        code_axis="code",
+    )
+    entity = await anext(src.scan())
+    values = {
+        axis: [getattr(item, "value", None) for item in facets]
+        for axis, facets in entity.facets.items()
+    }
+    assert values["section"] == ["Treat"]
+    assert values["code"] == ["V"]
