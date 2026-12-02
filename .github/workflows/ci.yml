@@ -341,8 +341,12 @@ jobs:
           # опубликовать вручную, а хеш пересобранного колеса не обязан
           # совпадать. `--check-url` здесь не годится — он падает на
           # несовпадении хеша вместо пропуска.
+          # JSON-эндпоинт PyPI отдаёт файл с задержкой (как и в bundle):
+          # 404 на /pypi/<pkg>/<ver>/json не значит «не опубликовано».
+          # Проверяем simple-индекс — по нему и работает установка.
           already_published() {
-            curl -fsS -o /dev/null "https://pypi.org/pypi/$1/$2/json"
+            curl -fsS -m 10 "https://pypi.org/simple/$1/" \
+              | grep -q "^$1-$2-\|>$1-$2-"
           }
           publish() {
             local file project version pattern
