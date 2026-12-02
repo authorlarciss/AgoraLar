@@ -54,6 +54,9 @@ class ProjectSettings:
     plugins: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     #: Декларативные шаблоны объектов (ADR-0037): имя → спецификация формы.
     templates: Mapping[str, Any] = field(default_factory=dict)
+    #: Шаблон, из которого создан проект: по нему чинится недостающая схема
+    #: (скаляры `title`, оси `path`/`filename`) при синхронизации (ADR-0046).
+    template: str | None = None
 
     def as_config(self, *, store: str, data: Path) -> Config:
         """Собрать `Config` продукта из настроек проекта."""
@@ -92,6 +95,9 @@ def parse_settings(text: str, *, source: Path | None = None) -> ProjectSettings:
     name = section.get("name")
     if name is not None and (not isinstance(name, str) or not name.strip()):
         raise SettingsError(f"{where}: project.name must be a non-empty string")
+    template = section.get("template")
+    if template is not None and (not isinstance(template, str) or not template.strip()):
+        raise SettingsError(f"{where}: project.template must be a non-empty string")
     mode = section.get("mode", DEFAULT_MODE)
     if mode not in MODES:
         raise SettingsError(f"{where}: project.mode must be one of {', '.join(MODES)}")
@@ -117,7 +123,12 @@ def parse_settings(text: str, *, source: Path | None = None) -> ProjectSettings:
 
     templates = _templates(raw.get("templates", {}), where=where)
     return ProjectSettings(
-        name=name, mode=mode, profile=profile, plugins=plugins, templates=templates
+        name=name,
+        mode=mode,
+        profile=profile,
+        plugins=plugins,
+        templates=templates,
+        template=str(template) if template else None,
     )
 
 
@@ -165,6 +176,8 @@ def render_settings(settings: ProjectSettings) -> str:
     if settings.name:
         lines.append(f'name = "{settings.name}"')
     lines.append(f'mode = "{settings.mode}"')
+    if settings.template:
+        lines.append(f'template = "{settings.template}"')
     if settings.profile is not None:
         lines.append("")
         lines.append(render_profile(settings.profile).rstrip("\n"))

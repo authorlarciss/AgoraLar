@@ -63,6 +63,8 @@ async def run_source_scan(args: argparse.Namespace) -> int:
     product = build_product("sqlite", {"path": str(database)}, config=config)
     for axis in template.axes:
         await product.core.add_axis(axis)
+    for scalar in template.scalars:
+        await product.core.add_scalar(scalar)
 
     profile = template.profile
     if profile is None:  # pragma: no cover - шаблоны без профиля не сканируются

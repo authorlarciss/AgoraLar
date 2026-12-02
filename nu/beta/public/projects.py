@@ -325,6 +325,7 @@ class ProjectRegistry:
         *,
         profile: SourceProfile | None = None,
         plugins: Mapping[str, Mapping[str, Any]] | None = None,
+        template: str | None = None,
     ) -> ProjectRecord:
         """Создать пустой внутренний проект: данные в XDG, папки-источника нет."""
         from nu.beta.public.settings import ProjectSettings, ensure_layout, save_settings
@@ -340,6 +341,7 @@ class ProjectRegistry:
                 mode="internal",
                 profile=profile,
                 plugins={key: dict(value) for key, value in (plugins or {}).items()},
+                template=template,
             ),
         )
         with closing(self._connect()) as connection, connection:
@@ -457,6 +459,7 @@ def import_source(
             mode="internal",
             profile=template.profile,
             plugins={key: dict(value) for key, value in template.plugins.items()},
+            template=template.name,
         )
     save_settings(data_dir, settings)
     shutil.copy2(database, data_dir / "vault.sqlite3")

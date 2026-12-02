@@ -114,6 +114,16 @@ async def run_project_sync(args: argparse.Namespace) -> int:
 
     config = settings.as_config(store="sqlite", data=record.vault_path)
     product = build_product("sqlite", {"path": str(record.vault_path)}, config=config)
+    if settings.template:
+        # Проекты, созданные до появления поля template, и кэши, заведённые без
+        # скаляров, лечим здесь: схема догоняется из шаблона, повтор — не ошибка.
+        from nu.psi.contracts.iota import load_template
+
+        template = load_template(settings.template)
+        for axis in template.axes:
+            await product.core.add_axis(axis)
+        for scalar in template.scalars:
+            await product.core.add_scalar(scalar)
     print(f"project: {record.id} ({record.name})")
     print(f"source: {root}")
     print(
@@ -132,7 +142,22 @@ async def run_project_sync(args: argparse.Namespace) -> int:
         code=[],
         state_file=record.data_dir / "sync.json",
     )
-    return await _sync_once(sync_args, product, config)
+    from axislar_core.beta.public.sync import SyncError
+
+    try:
+        return await _sync_once(sync_args, product, config)
+    except SyncError as error:
+        print(f"error: {error}", file=sys.stderr)
+        print(
+            "error: схема проекта не совпадает с тем, что пишет источник. "
+            "Скорее всего профиль источника создан без текстовых осей "
+            "(text_axes), и источник пишет скаляры path/filename. "
+            "Варианты: 1) пересоздать проект — agoralar project import "
+            f"{record.source_id or '<source>'} --yes; 2) объявить недостающее: "
+            "agoralar schema add-scalar --name <имя>",
+            file=sys.stderr,
+        )
+        return 2
 
 
 async def run_project_import(args: argparse.Namespace) -> int:

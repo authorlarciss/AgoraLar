@@ -51,7 +51,10 @@ async def run_init(args: argparse.Namespace) -> int:
         registry = ProjectRegistry()
         label = args.name or Path.cwd().name or template.name
         record = registry.create_project(
-            label, profile=template.profile, plugins=dict(template.plugins)
+            label,
+            profile=template.profile,
+            plugins=dict(template.plugins),
+            template=template.name,
         )
         settings = load_settings(record.data_dir)
         product = build_product(
