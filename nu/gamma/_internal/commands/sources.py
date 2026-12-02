@@ -15,6 +15,7 @@ def _dump(record: SourceRecord) -> dict[str, object]:
         "path": str(record.path),
         "name": record.name,
         "profile": record.profile,
+        "template": record.template,
         "last_scan": record.last_scan,
         "last_opened": record.last_opened,
         "exists": record.exists,
@@ -27,7 +28,7 @@ def run_source(args: argparse.Namespace) -> int:
     registry = SourceRegistry()
     try:
         if args.command == "source-add":
-            record = registry.add(args.path, name=args.name, profile=None)
+            record = registry.add(args.path, name=args.name, template=args.template)
             state = "" if record.exists else " (папка недоступна)"
             print(f"{record.id} {record.path}{state}")
             return 0

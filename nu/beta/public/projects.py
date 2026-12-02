@@ -163,8 +163,14 @@ class ProjectRegistry:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS sources ("
                 "id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, "
-                "profile TEXT, last_scan TEXT, last_opened TEXT)"
+                "profile TEXT, template TEXT, last_scan TEXT, last_opened TEXT)"
             )
+            source_columns = {
+                str(row["name"])
+                for row in connection.execute("PRAGMA table_info(sources)").fetchall()
+            }
+            if "template" not in source_columns:
+                connection.execute("ALTER TABLE sources ADD COLUMN template TEXT")
             current = connection.execute("SELECT value FROM meta WHERE key = 'version'").fetchone()
             version = int(current["value"]) if current is not None else SCHEMA_VERSION
             connection.execute(
@@ -307,6 +313,7 @@ class SourceRecord:
     path: Path
     name: str
     profile: str | None
+    template: str | None
     last_scan: str | None
     last_opened: str | None
 
@@ -339,6 +346,7 @@ class SourceRegistry:
             path=Path(str(row["path"])),
             name=str(row["name"]),
             profile=str(row["profile"]) if row["profile"] else None,
+            template=str(row["template"]) if row["template"] else None,
             last_scan=str(row["last_scan"]) if row["last_scan"] else None,
             last_opened=str(row["last_opened"]) if row["last_opened"] else None,
         )
@@ -365,7 +373,12 @@ class SourceRegistry:
         return None if row is None else self._record(row)
 
     def add(
-        self, path: Path | str, *, name: str | None = None, profile: str | None = None
+        self,
+        path: Path | str,
+        *,
+        name: str | None = None,
+        profile: str | None = None,
+        template: str | None = None,
     ) -> SourceRecord:
         """Добавить источник; повторный путь обновляет отметку открытия."""
         target = Path(path).expanduser().resolve()
@@ -376,9 +389,9 @@ class SourceRegistry:
         if existing is not None:
             with self._connect() as connection:
                 connection.execute(
-                    "UPDATE sources SET last_opened = ?, profile = COALESCE(?, profile) "
-                    "WHERE id = ?",
-                    (stamp, profile, existing.id),
+                    "UPDATE sources SET last_opened = ?, profile = COALESCE(?, profile), "
+                    "template = COALESCE(?, template) WHERE id = ?",
+                    (stamp, profile, template, existing.id),
                 )
             return self.get(existing.id) or existing
 

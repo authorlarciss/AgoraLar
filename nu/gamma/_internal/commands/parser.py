@@ -217,6 +217,10 @@ def build_parser() -> argparse.ArgumentParser:
     source_add = source_sub.add_parser("add", help="добавить папку-источник")
     source_add.add_argument("path", type=Path)
     source_add.add_argument("--name", help="имя источника (по умолчанию — имя папки)")
+    source_add.add_argument(
+        "--template",
+        help="шаблон осей для источника (список: agoralar init --list)",
+    )
     source_add.set_defaults(command="source-add")
     source_list = source_sub.add_parser("list", help="список источников")
     source_list.add_argument("--json", action="store_true")

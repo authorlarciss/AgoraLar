@@ -35,6 +35,7 @@ def args(**kwargs: object) -> argparse.Namespace:
         "id": None,
         "json": False,
         "delete_cache": False,
+        "template": None,
     }
     base.update(kwargs)
     return argparse.Namespace(**base)
