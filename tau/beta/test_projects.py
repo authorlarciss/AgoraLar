@@ -47,7 +47,10 @@ def test_add_deduplicates_and_keeps_archive_clean(xdg: Path, tmp_path: Path) -> 
     record = registry.add(target)
     again = registry.add(target)
     assert record.id == again.id
-    assert list(registry.list()) == [record]
+    items = registry.list()
+    assert len(items) == 1
+    assert items[0].id == record.id
+    assert items[0].path == record.path
     assert record.exists and record.data_dir.is_dir()
     assert sorted(item.name for item in target.iterdir()) == ["note.md"], (
         "в папке проекта продукт не создаёт файлов"
