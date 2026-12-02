@@ -11,9 +11,12 @@ from nu.psi.contracts.beta import ProjectRecord, ProjectRegistry
 def dump_project(record: ProjectRecord) -> dict[str, Any]:
     return {
         "id": record.id,
-        "path": str(record.path),
+        "path": str(record.path) if record.path is not None else None,
         "name": record.name,
         "last_opened": record.last_opened,
+        "kind": record.kind,
+        "imported_from": record.imported_from,
+        "source_id": record.source_id,
         "exists": record.exists,
         "data_dir": str(record.data_dir),
     }

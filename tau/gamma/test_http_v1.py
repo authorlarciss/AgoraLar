@@ -1067,3 +1067,91 @@ async def test_objects_sort_by_axis(tmp_path: Path) -> None:
     assert status == 200
     assert [row["id"] for row in payload["objects"]] == ["e2", "e1"]
     assert _json.dumps(payload), "ответ сериализуется"
+
+
+def test_sources_endpoints_are_separate_from_projects(
+    server: tuple[int, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0046: источник — отдельная сущность со своим реестром."""
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("AGORALAR_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setenv("AGORALAR_CONFIG_HOME", str(tmp_path / "config"))
+    port, _ = server
+    archive = tmp_path / "archive"
+    archive.mkdir()
+
+    status, created, _ = request(
+        port,
+        "POST",
+        "/api/v1/folders",
+        body={"path": str(archive), "name": "Архив", "template": "obsidian-vault"},
+    )
+    assert status == 201, created
+    assert created["name"] == "Архив"
+    assert created["template"] == "obsidian-vault"
+    assert created["exists"] is True
+    source_id = created["id"]
+
+    status, listed, _ = request(port, "GET", "/api/v1/folders")
+    assert status == 200
+    assert [item["id"] for item in listed["sources"]] == [source_id]
+
+    from urllib.parse import quote
+
+    status, one, _ = request(port, "GET", f"/api/v1/folders/{quote(source_id)}")
+    assert status == 200
+    assert one["path"] == str(archive)
+
+    status, projects, _ = request(port, "GET", "/api/v1/projects")
+    assert status == 200
+    assert projects["projects"] == [], "источник не превращается в проект"
+
+    status, removed, _ = request(port, "DELETE", f"/api/v1/folders/{quote(source_id)}")
+    assert status == 200
+    assert removed["removed"]["id"] == source_id
+    assert removed["cache_deleted"] is False
+
+
+def test_sources_reject_bad_payload_and_unknown_id(
+    server: tuple[int, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(tmp_path / "data"))
+    port, _ = server
+    status, body, _ = request(port, "POST", "/api/v1/folders", body={"path": ""})
+    assert status == 400 and body["error"]["code"] == "invalid_path"
+
+    status, body, _ = request(port, "POST", "/api/v1/folders", body={"path": "/tmp", "name": 1})
+    assert status == 400 and body["error"]["code"] == "invalid_name"
+
+    status, body, _ = request(port, "POST", "/api/v1/folders", body={"path": "/tmp", "template": 1})
+    assert status == 400 and body["error"]["code"] == "invalid_template"
+
+    status, body, _ = request(port, "POST", "/api/v1/folders", body={"path": "/nope/absent"})
+    assert status == 422 and body["error"]["code"] == "invalid_source"
+
+    status, body, _ = request(port, "GET", "/api/v1/folders/missing")
+    assert status == 404 and body["error"]["code"] == "not_found"
+
+    status, body, _ = request(port, "DELETE", "/api/v1/folders/missing")
+    assert status == 404
+
+
+def test_projects_payload_has_provenance(
+    server: tuple[int, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Импортированный проект: kind/internal и источник видны shell."""
+    from nu.beta.public.projects import ProjectRegistry
+
+    monkeypatch.setenv("AGORALAR_DATA_HOME", str(tmp_path / "data"))
+    record = ProjectRegistry().create_project("Импорт", profile=None, plugins=None)
+    port, _ = server
+    from urllib.parse import quote
+
+    status, reply, _ = request(port, "GET", f"/api/v1/projects/{quote(record.id)}")
+    assert status == 200
+    assert reply["kind"] == "internal"
+    assert reply["path"] is None
+    assert reply["imported_from"] is None
+    status, listed, _ = request(port, "GET", "/api/v1/projects")
+    assert status == 200
+    assert listed["projects"][0]["kind"] == "internal"

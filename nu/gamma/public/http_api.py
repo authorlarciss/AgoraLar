@@ -13,7 +13,7 @@ import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, unquote
 
 from nu.gamma.public.api_contract import API_HEADER, API_VERSION, ENDPOINTS, accepts_api
 from nu.gamma.public.http_helpers import (  # noqa: F401 - реэкспорт для клиентов
@@ -47,6 +47,7 @@ from nu.gamma.public.routes.legacy import LegacyRoutes
 from nu.gamma.public.routes.objects import ObjectRoutes
 from nu.gamma.public.routes.projects import ProjectRoutes
 from nu.gamma.public.routes.setup import SetupRoutes
+from nu.gamma.public.routes.sources import SourceRoutes
 from nu.gamma.public.routes.static import StaticRoutes
 from nu.gamma.public.routes.stats import StatsRoutes
 from nu.gamma.public.routes.sync import SyncRoutes
@@ -85,6 +86,7 @@ class HttpApi(
     ArtifactRoutes,
     ObjectRoutes,
     ProjectRoutes,
+    SourceRoutes,
     SyncRoutes,
     SetupRoutes,
     StatsRoutes,
@@ -136,7 +138,9 @@ class HttpApi(
     ) -> Response:
         """Обработать один запрос."""
         route = path.split("?", 1)[0].rstrip("/") or "/"
-        parts = [part for part in route.split("/") if part]
+        # id в пути бывают не-ASCII (технический id проекта: slug + дата):
+        # сегменты приходят percent-encoded, искать надо раскодированными.
+        parts = [unquote(part) for part in route.split("/") if part]
 
         if method == "OPTIONS" and (route == "/api/v1" or route.startswith("/api/v1/")):
             return self._preflight(headers)
@@ -311,6 +315,19 @@ class HttpApi(
             return await self._stream_artifact(parts[1])
         if head == "objects" and len(parts) == 3 and parts[2] == "analyze" and method == "POST":
             return await self._v1_analyze_object(parts[1], body)
+        # Внешние источники (ADR-0046) — папки-архивы. Путь `folders`, а не
+        # `sources`: `/api/v1/sources` уже занят списком плагинов-источников
+        # (его читает UI 0.5.0). Перенос — после UI 0.6.0, см. PLAN §3.9.
+        if head == "folders" and len(parts) == 1:
+            if method == "GET":
+                return self._v1_folders()
+            if method == "POST":
+                return self._v1_add_folder(body)
+        if head == "folders" and len(parts) == 2:
+            if method == "GET":
+                return self._v1_folder(parts[1])
+            if method == "DELETE":
+                return self._v1_remove_folder(parts[1], params)
         if head == "projects" and len(parts) == 1:
             if method == "GET":
                 return self._v1_projects()
