@@ -364,13 +364,18 @@ jobs:
               pattern="dist/$(basename "$file" | cut -d- -f1)-${version}*"
               # Гонка: файл мог появиться между проверкой и загрузкой.
               # «File already exists» при живом файле в индексе — не ошибка.
-              if ! uv publish --trusted-publishing always $pattern; then
-                if already_published "$project" "$version"; then
-                  echo "skip после загрузки: $project $version уже в индексе"
+              # Ошибку «file already exists» считаем успехом по её тексту:
+              # сеть для fallback-проверки не нужна и не подводит.
+              if ! output=$(uv publish --trusted-publishing always $pattern 2>&1); then
+                if printf '%s' "$output" | grep -qi 'already exists'; then
+                  echo "skip: $project $version уже на PyPI (file already exists)"
                 else
+                  printf '%s\n' "$output" >&2
                   echo "publish failed: $project $version" >&2
                   return 1
                 fi
+              else
+                printf '%s\n' "$output"
               fi
             done
           }
