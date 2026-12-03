@@ -288,7 +288,8 @@ jobs:
             echo "publish: $name"
             for file in plugins/$name/dist/*; do
               project=$(basename "$file" | cut -d- -f1 | tr '_' '-')
-              version=$(basename "$file" | cut -d- -f2)
+              # `cut -f2` у sdist даёт «0.87.0.tar.gz»: снимаем расширение.
+              version=$(basename "$file" | cut -d- -f2 | sed 's/\.tar\.gz$//; s/\.whl$//; s/\.zip$//')
               if curl -fsS -o /dev/null "https://pypi.org/pypi/$project/$version/json"; then
                 echo "skip: $project $version уже в индексе"
                 continue
