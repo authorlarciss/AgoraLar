@@ -7,6 +7,17 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 
 Продукт ответвлён от шаблона BaseLar v0.7.4; историю шаблона см. в BaseLar.
 
+## [0.87.1] - 2026-12-03
+
+### Fixed
+
+- **Коды на самом деле снимаются.** 0.87.0 содержала ADR-0047 в продукте, но
+  сборка ставила плагин `agoralar-source-filesystem` из PyPI (0.4.0), где
+  правила прежние: `V Treat` и `VT Anime` оставались с кодами. Плагин
+  выпущен как **0.4.2**, зависимость поднята до `>=0.4.2,<0.5`.
+- Проверка на релизном артефакте: `V Treat` → `section=Treat` + `code=V`,
+  `VT Anime` → `section=Anime` + `code=VT`.
+
 ## [0.87.0] - 2026-12-02
 
 ### Changed
