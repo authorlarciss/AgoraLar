@@ -148,7 +148,14 @@ jobs:
           done
           echo "PyPI не отдал agoralar $version за 10 минут" >&2
           exit 1
+      - name: Download built distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - name: Build portable bundle
+        env:
+          WHEELHOUSE: dist
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"

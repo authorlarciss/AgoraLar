@@ -38,8 +38,22 @@ python_url="https://github.com/astral-sh/python-build-standalone/releases/downlo
 curl -fsSL "$python_url" | tar -xz -C "$work"
 mv "$work/python" "$stage/python"
 
-"$stage/python/bin/python3" -m pip install -q --disable-pip-version-check \
-  --no-warn-script-location --target "$stage/lib" "agoralar[ui]==$VERSION"
+install_package() {
+  "$stage/python/bin/python3" -m pip install -q --disable-pip-version-check \
+    --no-cache-dir --no-warn-script-location --target "$stage/lib" "agoralar[ui]==$VERSION" "$@"
+}
+# Основной путь — PyPI, как у пользователя. Если simple-индекс PyPI ещё не
+# отдал версию (CDN отстаёт), берём те же колёса из dist-артефакта job'а:
+# артефакт собран из этого же коммита, подмена источника видна в логе.
+if ! install_package; then
+  if [ -n "${WHEELHOUSE:-}" ] && [ -d "$WHEELHOUSE" ]; then
+    echo "bundle: PyPI не отдал $VERSION, ставлю из $WHEELHOUSE"
+    install_package --no-index --find-links "$WHEELHOUSE"
+  else
+    echo "bundle: не удалось поставить agoralar==$VERSION" >&2
+    exit 1
+  fi
+fi
 # Скрипты от pip содержат абсолютный shebang сборочного каталога; их заменяют
 # обёртки ниже, поэтому каталог не тащим в архив.
 rm -rf "$stage/lib/bin"
