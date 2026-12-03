@@ -361,7 +361,16 @@ jobs:
               # дистрибутив с его PEP 740 sidecar-аттестацией и загружает
               # их вместе (uv >= 0.9.12).
               pattern="dist/$(basename "$file" | cut -d- -f1)-${version}*"
-              uv publish --trusted-publishing always $pattern
+              # Гонка: файл мог появиться между проверкой и загрузкой.
+              # «File already exists» при живом файле в индексе — не ошибка.
+              if ! uv publish --trusted-publishing always $pattern; then
+                if already_published "$project" "$version"; then
+                  echo "skip после загрузки: $project $version уже в индексе"
+                else
+                  echo "publish failed: $project $version" >&2
+                  return 1
+                fi
+              fi
             done
           }
           publish dist/agoralar-*.whl dist/agoralar-*.tar.gz
